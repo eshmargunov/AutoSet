@@ -55,12 +55,63 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 
 If muscle-group tagging from free-exercise-db turns out insufficient for the selection algorithm, consider supplementing with the muscle-group mapping from [exercemus/exercises](https://github.com/exercemus/exercises) (note: exercise data there is individually licensed per exercise — check terms before reusing beyond metadata/tagging structure).
 
+**Considered and rejected**: [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (1,324 exercises, multilingual instructions including Russian). Rejected for MVP because: the underlying data traces back to ExerciseDB v1 with unclear commercial-reuse terms, the repository itself currently has no LICENSE file, and the exercise media (images/GIFs) was removed from the repo due to disputed ownership — so it provides no usable media anyway. Since the app is planned to have a paid version, this risk isn't worth taking. Its multilingual instructions (6 languages incl. Russian) are a nice reference for *what* a Russian translation could look like, but should not be copied verbatim — if/when Russian localization is needed, translate free-exercise-db's own instructions instead (e.g. via LLM), which carries no inherited rights ambiguity.
+
+## Onboarding (first launch)
+
+Before the main flow is usable, a first-launch onboarding sets up:
+- Basic profile info (name, weight, height, fitness level)
+- Weekly schedule: which muscle groups are trained on which days (e.g. "Mon: chest + triceps", "Wed: back + biceps", "Fri: legs + shoulders")
+
+Both are editable later from the Profile screen — onboarding is just the first-time setup, not a one-time locked choice.
+
+## Navigation
+
+A left-side drawer menu gives access to secondary screens, alongside the main 5-screen workout flow (where the user spends ~80% of their time):
+
+- **Workout history** — list of past sessions (date, muscle groups trained, duration, volume); tapping a session opens a read-only detail view (same shape as the workout screen, but showing what was actually logged).
+- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced — informational only in MVP, not yet used by the selection algorithm), plus access to edit the weekly schedule set up during onboarding.
+
+## Screens (MVP)
+
+Core use case: user arrives at the gym and starts a workout.
+
+1. **Muscle group selection** — driven by a user-defined weekly schedule (e.g. "Mon: chest + triceps", "Wed: back + biceps", "Fri: legs + shoulders"), but the user can override the suggested groups for that day and pick manually.
+2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
+3. **Workout screen (main)** — the generated exercise list for the session (e.g. 2 back + 2 biceps exercises). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
+4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Returns to screen 3.
+5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and closes the workout loop.
+
+## Exercise selection algorithm (MVP)
+
+Deliberately the simplest version that still honors the core value proposition (variety, no manual planning):
+
+**Rule**: for each selected muscle group, pick 2 exercises at random from that group's pool, excluding exercises used in the last **N = 3** sessions that trained that muscle group.
+
+```
+function selectExercises(muscleGroups, N = 3):
+  result = []
+  for group in muscleGroups:
+    recentlyUsed = getExerciseIdsUsedInLastNSessions(group, N)
+    pool = getExercisesByMuscleGroup(group) - recentlyUsed
+
+    if pool.size < 2:
+      # fallback: not enough fresh exercises left (small muscle group,
+      # limited data) — ignore the exclusion rather than block the workout
+      pool = getExercisesByMuscleGroup(group)
+
+    result.append(randomSample(pool, 2))
+  return result
+```
+
+- `N = 3` is a simple constant, easy to tune later — not user-configurable in MVP.
+- The fallback (drop the exclusion filter if the pool is too small) prevents the app from failing to generate a workout for muscle groups with few tagged exercises in free-exercise-db.
+- No weighting by "effectiveness", equipment availability, or compound-vs-isolation priority in MVP — purely random within the filtered pool. These are candidates for a smarter v2 algorithm.
+
 ## Open questions (to resolve before/during MVP design)
 
-- How many exercises should be selected per muscle group per session?
-- How is "recently used" defined — last session only, or last N sessions / last N days?
-- Should the user be able to swap out an auto-selected exercise if they don't like it (e.g. no equipment available)?
-- How is exercise "effectiveness" ranked when the app picks from the pool (e.g. compound movements prioritized over isolation)?
+- Should equipment availability (e.g. no barbell at this gym) factor into the exercise pool? Not addressed in MVP — assumes all equipment is available.
+- Smarter ranking (compound vs. isolation, effectiveness scoring) is deferred to a post-MVP version of the algorithm.
 
 ## Success metric
 

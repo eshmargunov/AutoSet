@@ -4,7 +4,7 @@ This file is an instruction guide for Claude Code, opencode, and other AI assist
 
 ## About the project
 
-See [PRODUCT.md](./PRODUCT.md) for the product concept, target audience, and MVP feature list.
+See [PRODUCT.md](./PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design.
 
 A mobile app for gym workouts. It allows users to:
 - log workouts (exercises, sets, weight, reps)
