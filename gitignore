@@ -1,0 +1,36 @@
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+android/
+ios/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# macOS
+.DS_Store
+
+# Env
+.env
+.env.local
+
+# Testing
+coverage/
+
+# Editor
+.vscode/
+.idea/
+
+# Local DB / debug
+*.db
+*.sqlite
