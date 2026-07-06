@@ -1,0 +1,32 @@
+{
+  "name": "gym-app",
+  "version": "1.0.0",
+  "main": "app/_layout.tsx",
+  "scripts": {
+    "start": "npx expo start",
+    "android": "npx expo run:android",
+    "ios": "npx expo run:ios",
+    "test": "jest",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "expo": "~52.0.0",
+    "expo-router": "~4.0.0",
+    "expo-sqlite": "~15.0.0",
+    "@react-navigation/native": "^6.1.0",
+    "zustand": "^5.0.0",
+    "native-wind": "^2.0.0",
+    "react-native-gifted-charts": "^6.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.12",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.2",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "jest": "^29.7.0",
+    "@testing-library/react-native": "^12.8.0"
+  },
+  "private": true
+}
