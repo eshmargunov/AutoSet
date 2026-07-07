@@ -34,3 +34,6 @@ coverage/
 # Local DB / debug
 *.db
 *.sqlite
+
+# Downloaded by scripts/generate-exercise-seed.mjs — see src/db/seed/
+/assets/exercises/

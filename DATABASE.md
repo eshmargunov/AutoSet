@@ -18,7 +18,7 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 | created_at | timestamp | |
 
 ### muscle_groups
-Lookup table normalizing muscle names — used for the schedule, the selection algorithm, and exercise tagging. Avoids free-text typos and makes filtering/indexing straightforward. Seed values come from the distinct `primaryMuscles`/`secondaryMuscles` values in free-exercise-db (chest, back, biceps, triceps, shoulders, quadriceps, hamstrings, calves, abdominals, glutes, forearms, lower back, traps, adductors, abductors, neck).
+Lookup table normalizing muscle names — used for the schedule, the selection algorithm, and exercise tagging. Avoids free-text typos and makes filtering/indexing straightforward. Seed values come from the distinct `primaryMuscles`/`secondaryMuscles` values in free-exercise-db — 17 values, confirmed against the actual dataset: abdominals, abductors, adductors, biceps, calves, chest, forearms, glutes, hamstrings, lats, lower back, middle back, neck, quadriceps, shoulders, traps, triceps. (Note: there is no generic "back" — the dataset splits it into `lats`/`middle back`/`lower back`.)
 
 | Field | Type | Notes |
 |---|---|---|

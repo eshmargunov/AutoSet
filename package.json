@@ -9,7 +9,8 @@
     "test": "jest",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "seed:fetch": "node scripts/generate-exercise-seed.mjs"
   },
   "dependencies": {
     "expo": "~52.0.0",
