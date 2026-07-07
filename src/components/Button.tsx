@@ -1,4 +1,4 @@
-import { View, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 interface ButtonProps {
   title: string;
@@ -6,16 +6,25 @@ interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'danger';
 }
 
-export function Button({ title, onPress, variant = 'primary' }: ButtonProps) {
-  const colors = {
-    primary: '#6200EE',
-    secondary: '#757575',
-    danger: '#B00020',
-  };
+const textColors = {
+  primary: 'text-white',
+  secondary: 'text-white',
+  danger: 'text-white',
+};
 
+const backgroundColors = {
+  primary: 'bg-[#6200EE]',
+  secondary: 'bg-[#757575]',
+  danger: 'bg-[#B00020]',
+};
+
+export function Button({ title, onPress, variant = 'primary' }: ButtonProps) {
   return (
-    <View style={{ paddingVertical: 14, paddingHorizontal: 24, borderRadius: 8 }}>
-      <Text style={{ color: colors[variant], fontWeight: '600' }}>{title}</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      className={`items-center rounded-lg px-6 py-3.5 active:opacity-80 ${backgroundColors[variant]}`}
+    >
+      <Text className={`font-semibold ${textColors[variant]}`}>{title}</Text>
+    </Pressable>
   );
 }

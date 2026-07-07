@@ -16,27 +16,18 @@ export function Input({
   error,
 }: InputProps) {
   return (
-    <View style={{ marginBottom: 16 }}>
-      {label && (
-        <Text style={{ fontSize: 14, fontWeight: '600', marginBottom: 4 }}>
-          {label}
-        </Text>
-      )}
+    <View className="mb-4">
+      {label && <Text className="mb-1 text-sm font-semibold">{label}</Text>}
       <TextInput
-        value={value ?? ''}
+        value={value !== undefined ? String(value) : ''}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor="#999"
-        style={{
-          borderWidth: 1,
-          borderColor: error ? '#B00020' : '#ddd',
-          borderRadius: 8,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-          backgroundColor: '#fff',
-        }}
+        className={`rounded-lg border bg-white px-3.5 py-2.5 ${
+          error ? 'border-[#B00020]' : 'border-[#ddd]'
+        }`}
       />
-      {error && <Text style={{ color: '#B00020', fontSize: 12, marginTop: 4 }}>{error}</Text>}
+      {error && <Text className="mt-1 text-xs text-[#B00020]">{error}</Text>}
     </View>
   );
 }

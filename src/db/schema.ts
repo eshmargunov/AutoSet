@@ -1,0 +1,203 @@
+import { relations } from 'drizzle-orm';
+import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+// One row — MVP is single-user (local, offline-first, no auth/multi-account).
+export const users = sqliteTable('users', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  firstName: text('first_name').notNull(),
+  lastName: text('last_name').notNull(),
+  heightCm: real('height_cm').notNull(),
+  weightKg: real('weight_kg').notNull(),
+  fitnessLevel: text('fitness_level', {
+    enum: ['beginner', 'intermediate', 'advanced'],
+  }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
+
+// Lookup table normalizing muscle names, seeded from free-exercise-db's
+// distinct primaryMuscles/secondaryMuscles values.
+export const muscleGroups = sqliteTable('muscle_groups', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull().unique(),
+});
+
+// Seeded from free-exercise-db at first launch / build time.
+export const exercises = sqliteTable('exercises', {
+  id: text('id').primaryKey(), // reuses the dataset's own exercise id
+  name: text('name').notNull(),
+  category: text('category').notNull(),
+  equipment: text('equipment'),
+  level: text('level', { enum: ['beginner', 'intermediate', 'expert'] }).notNull(),
+  force: text('force'),
+  mechanic: text('mechanic'),
+  instructions: text('instructions', { mode: 'json' }).$type<string[]>().notNull(),
+  previewImagePath: text('preview_image_path').notNull(),
+  targetSetsDefault: integer('target_sets_default').notNull(),
+  targetRepsDefault: integer('target_reps_default').notNull(),
+});
+
+// Which muscle groups an exercise trains (maps to the dataset's
+// primaryMuscles/secondaryMuscles arrays).
+export const exerciseMuscles = sqliteTable(
+  'exercise_muscles',
+  {
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    muscleGroupId: integer('muscle_group_id')
+      .notNull()
+      .references(() => muscleGroups.id),
+    role: text('role', { enum: ['primary', 'secondary'] }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.exerciseId, table.muscleGroupId] })],
+);
+
+// The user's weekly split, set up during onboarding and editable from Profile.
+// One row per (day, muscle group) — a day can map to more than one group.
+export const schedule = sqliteTable('schedule', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id),
+  dayOfWeek: text('day_of_week', {
+    enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
+  }).notNull(),
+  muscleGroupId: integer('muscle_group_id')
+    .notNull()
+    .references(() => muscleGroups.id),
+});
+
+// One row per gym visit — this is "workout history"; history is just a query
+// over completed sessions, not a separate table.
+export const workoutSessions = sqliteTable('workout_sessions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => users.id),
+  startedAt: integer('started_at', { mode: 'timestamp' }).notNull(),
+  endedAt: integer('ended_at', { mode: 'timestamp' }),
+  status: text('status', { enum: ['in_progress', 'completed'] }).notNull(),
+});
+
+// Which muscle group(s) the user picked on screen 1 for this session (may
+// differ from the exercises' own tags if the fallback logic kicks in).
+export const workoutSessionMuscleGroups = sqliteTable(
+  'workout_session_muscle_groups',
+  {
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => workoutSessions.id),
+    muscleGroupId: integer('muscle_group_id')
+      .notNull()
+      .references(() => muscleGroups.id),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.muscleGroupId] })],
+);
+
+// The generated exercise list for a session (screen 3) — one row per
+// exercise assigned to that workout.
+export const workoutExercises = sqliteTable('workout_exercises', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  sessionId: integer('session_id')
+    .notNull()
+    .references(() => workoutSessions.id),
+  exerciseId: text('exercise_id')
+    .notNull()
+    .references(() => exercises.id),
+  position: integer('position').notNull(),
+  targetSets: integer('target_sets').notNull(),
+  targetReps: integer('target_reps').notNull(),
+  completed: integer('completed', { mode: 'boolean' }).notNull().default(false),
+});
+
+// Actual logged performance — one row per set, since weight/reps vary
+// set-to-set.
+export const sets = sqliteTable('sets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  workoutExerciseId: integer('workout_exercise_id')
+    .notNull()
+    .references(() => workoutExercises.id),
+  setNumber: integer('set_number').notNull(),
+  weight: real('weight').notNull(),
+  reps: integer('reps').notNull(),
+  completedAt: integer('completed_at', { mode: 'timestamp' }),
+});
+
+export const usersRelations = relations(users, ({ many }) => ({
+  schedule: many(schedule),
+  workoutSessions: many(workoutSessions),
+}));
+
+export const muscleGroupsRelations = relations(muscleGroups, ({ many }) => ({
+  exerciseMuscles: many(exerciseMuscles),
+  schedule: many(schedule),
+  workoutSessionMuscleGroups: many(workoutSessionMuscleGroups),
+}));
+
+export const exercisesRelations = relations(exercises, ({ many }) => ({
+  exerciseMuscles: many(exerciseMuscles),
+  workoutExercises: many(workoutExercises),
+}));
+
+export const exerciseMusclesRelations = relations(exerciseMuscles, ({ one }) => ({
+  exercise: one(exercises, {
+    fields: [exerciseMuscles.exerciseId],
+    references: [exercises.id],
+  }),
+  muscleGroup: one(muscleGroups, {
+    fields: [exerciseMuscles.muscleGroupId],
+    references: [muscleGroups.id],
+  }),
+}));
+
+export const scheduleRelations = relations(schedule, ({ one }) => ({
+  user: one(users, { fields: [schedule.userId], references: [users.id] }),
+  muscleGroup: one(muscleGroups, {
+    fields: [schedule.muscleGroupId],
+    references: [muscleGroups.id],
+  }),
+}));
+
+// "Exercises used in the last N sessions for muscle group X" (PRODUCT.md
+// selection algorithm) is answered by walking this chain:
+// sets -> workoutExercises -> workoutSessions (ordered by startedAt desc,
+// status = 'completed', limit N) -> exercises -> exerciseMuscles (filtered
+// by muscleGroupId).
+export const workoutSessionsRelations = relations(workoutSessions, ({ one, many }) => ({
+  user: one(users, { fields: [workoutSessions.userId], references: [users.id] }),
+  muscleGroups: many(workoutSessionMuscleGroups),
+  exercises: many(workoutExercises),
+}));
+
+export const workoutSessionMuscleGroupsRelations = relations(
+  workoutSessionMuscleGroups,
+  ({ one }) => ({
+    session: one(workoutSessions, {
+      fields: [workoutSessionMuscleGroups.sessionId],
+      references: [workoutSessions.id],
+    }),
+    muscleGroup: one(muscleGroups, {
+      fields: [workoutSessionMuscleGroups.muscleGroupId],
+      references: [muscleGroups.id],
+    }),
+  }),
+);
+
+export const workoutExercisesRelations = relations(workoutExercises, ({ one, many }) => ({
+  session: one(workoutSessions, {
+    fields: [workoutExercises.sessionId],
+    references: [workoutSessions.id],
+  }),
+  exercise: one(exercises, {
+    fields: [workoutExercises.exerciseId],
+    references: [exercises.id],
+  }),
+  sets: many(sets),
+}));
+
+export const setsRelations = relations(sets, ({ one }) => ({
+  workoutExercise: one(workoutExercises, {
+    fields: [sets.workoutExerciseId],
+    references: [workoutExercises.id],
+  }),
+}));
