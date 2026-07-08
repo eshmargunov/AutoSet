@@ -31,16 +31,18 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 - [ ] Figma mockups / sketches for the 5 main screens + onboarding + drawer menu
 - [ ] Color scheme, typography, icons
 
-## Stage 4 — MVP development — not started
+## Stage 4 — MVP development — in progress
 
-Actual coding hasn't started. Recommended to do this in **Claude Code** (or opencode), pointed at the repo with all four markdown files already in place, so the agent has full context. Suggested order, based on what's already decided:
+Being built in Claude Code, pointed at the repo with all four markdown files already in place. Suggested order, based on what's already decided:
 
-1. Project scaffold (navigation, theme, empty screens) per CLAUDE.md structure
-2. DB setup: schema + migrations + seed script importing free-exercise-db into SQLite
-3. Onboarding flow (profile + weekly schedule setup)
-4. Main workout flow: muscle group selection → loading → exercise list (with logging) → exercise detail → summary
-5. Drawer menu: workout history, profile (incl. schedule editing)
-6. Rest timer, local notifications
+1. [x] Project scaffold (navigation, theme, empty screens) per CLAUDE.md structure
+2. [x] DB setup: schema + migrations + seed script importing free-exercise-db into SQLite
+3. [x] Onboarding flow (profile + weekly schedule setup) — verified working end-to-end on Android emulator
+4. [ ] Main workout flow: muscle group selection → loading → exercise list (with logging) → exercise detail → summary
+5. [ ] Drawer menu: workout history, profile (incl. schedule editing)
+6. [ ] Rest timer, local notifications
+
+Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
 ## Stage 5 — Testing — not started
 
