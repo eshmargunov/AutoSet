@@ -89,7 +89,7 @@ export const exercisesSeed: ExerciseSeed[] = [
       "Lie down on the floor and secure your feet. Your legs should be bent at the knees.",
       "Place your hands behind or to the side of your head. You will begin with your back on the ground. This will be your starting position.",
       "Flex your hips and spine to raise your torso toward your knees.",
-      "At the top of the contraction your torso should be perpendicular to the ground. Reverse the motion, going only \u00be of the way down.",
+      "At the top of the contraction your torso should be perpendicular to the ground. Reverse the motion, going only ¾ of the way down.",
       "Repeat for the recommended amount of repetitions."
     ],
     "previewImagePath": "3_4_Sit-Up/0.jpg",
@@ -2225,7 +2225,7 @@ export const exercisesSeed: ExerciseSeed[] = [
     "mechanic": "compound",
     "instructions": [
       "Sit next to a low pulley sideways (with legs stretched in front of you or crossed) and grasp the single hand cable attachment with the arm nearest to the cable. Tip: If you can adjust the pulley's height, you can use a flat bench to sit on instead.",
-      "Position the elbow against your side with the elbow bent at 90\u00b0 and the arm pointing towards the pulley. This will be your starting position.",
+      "Position the elbow against your side with the elbow bent at 90° and the arm pointing towards the pulley. This will be your starting position.",
       "Pull the single hand cable attachment toward your body by internally rotating your shoulder until your forearm is across your abs. You will be creating an imaginary semi-circle. Tip: The forearm should be perpendicular to your torso at all times.",
       "Slowly go back to the initial position.",
       "Repeat for the recommended amount of repetitions and then repeat the movement with the next arm."
@@ -9663,7 +9663,7 @@ export const exercisesSeed: ExerciseSeed[] = [
     "force": "pull",
     "mechanic": "isolation",
     "instructions": [
-      "Connect a standard handle to a tower, and\u2014if possible\u2014position the cable to shoulder height. If not, a low pulley will suffice.",
+      "Connect a standard handle to a tower, and—if possible—position the cable to shoulder height. If not, a low pulley will suffice.",
       "With your side to the cable, grab the handle with both hands and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable.",
       "With your feet positioned hip-width apart and knees slightly bent, hold the cable to the middle of your chest. This will be your starting position.",
       "Press the cable away from your chest, fully extending both arms. You core should be tight and engaged.",
@@ -12635,7 +12635,7 @@ export const exercisesSeed: ExerciseSeed[] = [
     "mechanic": null,
     "instructions": [
       "Roller skating is a fun activity which can be effective in improving cardiorespiratory fitness and muscular endurance. It requires relatively good balance and coordination. It is necessary to learn the basics of skating including turning and stopping and to wear protective gear to avoid possible injury.",
-      "You can skate at a comfortable pace for 30 minutes straight. If you want a cardio challenge, do interval skating \u2014 speed skate two minutes of every five minutes, using the remaining three minutes to recover. A 150 lb person will typically burn about 175 calories in 30 minutes skating at a comfortable pace, similar to brisk walking."
+      "You can skate at a comfortable pace for 30 minutes straight. If you want a cardio challenge, do interval skating — speed skate two minutes of every five minutes, using the remaining three minutes to recover. A 150 lb person will typically burn about 175 calories in 30 minutes skating at a comfortable pace, similar to brisk walking."
     ],
     "previewImagePath": "Skating/0.jpg",
     "targetSetsDefault": 3,
@@ -16090,11 +16090,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
     "role": "primary"
   },
   {
-    "exerciseId": "All_Fours_Quad_Stretch",
-    "muscleGroupId": 14,
-    "role": "secondary"
-  },
-  {
     "exerciseId": "Alternate_Hammer_Curl",
     "muscleGroupId": 4,
     "role": "primary"
@@ -17040,11 +17035,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
     "role": "secondary"
   },
   {
-    "exerciseId": "Barbell_Step_Ups",
-    "muscleGroupId": 14,
-    "role": "secondary"
-  },
-  {
     "exerciseId": "Barbell_Walking_Lunge",
     "muscleGroupId": 14,
     "role": "primary"
@@ -17232,11 +17222,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
   {
     "exerciseId": "Bent-Arm_Barbell_Pullover",
     "muscleGroupId": 6,
-    "role": "secondary"
-  },
-  {
-    "exerciseId": "Bent-Arm_Barbell_Pullover",
-    "muscleGroupId": 10,
     "role": "secondary"
   },
   {
@@ -18587,11 +18572,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
   {
     "exerciseId": "Clean_and_Press",
     "muscleGroupId": 14,
-    "role": "secondary"
-  },
-  {
-    "exerciseId": "Clean_and_Press",
-    "muscleGroupId": 15,
     "role": "secondary"
   },
   {
@@ -20960,11 +20940,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
     "role": "secondary"
   },
   {
-    "exerciseId": "Hurdle_Hops",
-    "muscleGroupId": 9,
-    "role": "secondary"
-  },
-  {
     "exerciseId": "Hyperextensions_Back_Extensions",
     "muscleGroupId": 11,
     "role": "primary"
@@ -21968,11 +21943,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
     "exerciseId": "Kneeling_Hip_Flexor",
     "muscleGroupId": 14,
     "role": "primary"
-  },
-  {
-    "exerciseId": "Kneeling_Hip_Flexor",
-    "muscleGroupId": 14,
-    "role": "secondary"
   },
   {
     "exerciseId": "Kneeling_Jump_Squat",
@@ -26596,11 +26566,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
   },
   {
     "exerciseId": "Snatch_Deadlift",
-    "muscleGroupId": 9,
-    "role": "secondary"
-  },
-  {
-    "exerciseId": "Snatch_Deadlift",
     "muscleGroupId": 11,
     "role": "secondary"
   },
@@ -26922,11 +26887,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
   {
     "exerciseId": "Split_Snatch",
     "muscleGroupId": 8,
-    "role": "secondary"
-  },
-  {
-    "exerciseId": "Split_Snatch",
-    "muscleGroupId": 9,
     "role": "secondary"
   },
   {
@@ -28373,11 +28333,6 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = [
     "exerciseId": "Upper_Back_Stretch",
     "muscleGroupId": 12,
     "role": "primary"
-  },
-  {
-    "exerciseId": "Upper_Back_Stretch",
-    "muscleGroupId": 12,
-    "role": "secondary"
   },
   {
     "exerciseId": "Upright_Barbell_Row",

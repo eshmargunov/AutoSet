@@ -1,30 +1,51 @@
-import { View, Text, FlatList } from 'react-native';
 import { useRouter } from 'expo-router';
+import { FlatList, Pressable, Text, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 
 export default function WorkoutsScreen() {
   const router = useRouter();
+  const { user } = useCurrentUser();
+  const { inProgressSessionId, history, isStarting, start } = useHomeWorkout(user?.id);
+
+  async function handlePress() {
+    if (inProgressSessionId) {
+      router.push(`/workout/${inProgressSessionId}`);
+      return;
+    }
+    const sessionId = await start();
+    router.push(`/workout/${sessionId}`);
+  }
 
   return (
-    <View style={{ flex: 1, padding: 20 }}>
-      <Text style={{ fontSize: 24, fontWeight: 'bold' }}>Workouts</Text>
+    <View className="flex-1 bg-white p-5 pt-16">
+      <Text className="mb-5 text-2xl font-bold">Workouts</Text>
 
+      <View className="mb-6">
+        <Button
+          title={
+            isStarting ? 'Starting...' : inProgressSessionId ? 'Resume Workout' : 'Start Workout'
+          }
+          onPress={handlePress}
+        />
+      </View>
+
+      <Text className="mb-2 text-sm font-semibold text-[#757575]">History</Text>
       <FlatList
-        data={[]} // TODO: Загрузить из DB через api.ts
+        data={history}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => (
-          <View style={{
-            padding: 15,
-            borderBottomWidth: 1,
-            borderBottomColor: '#eee',
-            backgroundColor: '#f5f5f5'
-          }}
+          <Pressable
+            className="border-b border-[#eee] py-3 active:opacity-60"
+            onPress={() => router.push(`/workout/${item.id}`)}
           >
-            <Text>{item.name}</Text>
-            <Text onPress={() => router.push(`/workout/${item.id}`)} style={{ color: 'blue', marginTop: 5 }}>
-              Tap to view details →
-            </Text>
-          </View>
+            <Text className="font-semibold">{item.muscleGroupNames.join(' + ')}</Text>
+            <Text className="text-[#757575]">{item.startedAt.toLocaleDateString()}</Text>
+          </Pressable>
         )}
+        ListEmptyComponent={<Text className="text-[#757575]">No workouts yet</Text>}
       />
     </View>
   );

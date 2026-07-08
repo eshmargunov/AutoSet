@@ -73,23 +73,24 @@ async function main() {
     targetRepsDefault: TARGET_REPS_DEFAULT,
   }));
 
-  const exerciseMusclesSeed = [];
+  // Keyed by exerciseId+muscleGroupId (the table's own primary key) since a
+  // handful of dataset entries list the same muscle in both primaryMuscles
+  // and secondaryMuscles, which would otherwise produce a duplicate-PK row
+  // and abort the seed insert. Primary wins if a muscle appears in both.
+  const exerciseMusclesMap = new Map();
   for (const e of exercises) {
     for (const m of e.primaryMuscles ?? []) {
-      exerciseMusclesSeed.push({
-        exerciseId: e.id,
-        muscleGroupId: muscleIds.get(m),
-        role: 'primary',
-      });
+      const key = `${e.id}|${muscleIds.get(m)}`;
+      exerciseMusclesMap.set(key, { exerciseId: e.id, muscleGroupId: muscleIds.get(m), role: 'primary' });
     }
     for (const m of e.secondaryMuscles ?? []) {
-      exerciseMusclesSeed.push({
-        exerciseId: e.id,
-        muscleGroupId: muscleIds.get(m),
-        role: 'secondary',
-      });
+      const key = `${e.id}|${muscleIds.get(m)}`;
+      if (!exerciseMusclesMap.has(key)) {
+        exerciseMusclesMap.set(key, { exerciseId: e.id, muscleGroupId: muscleIds.get(m), role: 'secondary' });
+      }
     }
   }
+  const exerciseMusclesSeed = [...exerciseMusclesMap.values()];
 
   console.log(`Downloading ${exercises.length} preview images into ${IMAGES_DIR}...`);
   await mkdir(IMAGES_DIR, { recursive: true });
