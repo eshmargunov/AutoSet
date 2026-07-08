@@ -9,8 +9,9 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 - MVP feature list — defined
 - Screens and navigation (5-screen main flow + onboarding + drawer menu with history/profile) — defined
 - Exercise selection algorithm (MVP version: 2 random exercises per muscle group, excluding last 3 sessions) — defined
+- Muscle group rotation (MVP version: fixed 3-way rotation — Back+Biceps / Chest+Triceps / Legs+Shoulders — cycled by session history, no user-defined schedule) — defined, replacing an earlier day-of-week schedule design that didn't hold up (a user isn't guaranteed to train on the days they picked)
 - Data source decision: **free-exercise-db** (public domain), chosen specifically because the app is planned to have a paid version — an alternative dataset (hasaneyldrm/exercises-dataset) was considered and rejected due to unclear commercial rights on the underlying data and no media actually being shipped
-- Database schema (9 entities) — defined in DATABASE.md
+- Database schema (8 entities) — defined in DATABASE.md
 
 ## Stage 1 — Tech stack ✅ done
 
@@ -37,12 +38,14 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 
 1. [x] Project scaffold (navigation, theme, empty screens) per CLAUDE.md structure
 2. [x] DB setup: schema + migrations + seed script importing free-exercise-db into SQLite
-3. [x] Onboarding flow (profile + weekly schedule setup) — verified working end-to-end on Android emulator
-4. [ ] Main workout flow: muscle group selection → loading → exercise list (with logging) → exercise detail → summary
-5. [ ] Drawer menu: workout history, profile (incl. schedule editing)
+3. [x] Onboarding flow (profile only — no weekly schedule setup, see note below) — verified working end-to-end on Android emulator
+4. [ ] Main workout flow: muscle group selection (automatic, history-based rotation) → loading → exercise list (with logging) → exercise detail → summary
+5. [ ] Drawer menu: workout history, profile
 6. [ ] Rest timer, local notifications
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
+
+Note: the original onboarding design (item 3) included a weekly schedule step — assigning muscle groups to specific days of the week, backed by a `schedule` DB table. This was removed before Stage 4 item 4 was built: nothing guarantees a user actually trains on the days they picked, so the mapping broke the first time a session was skipped or moved. Replaced with a fully automatic, history-based muscle group rotation (see PRODUCT.md and DATABASE.md) — no schedule table, no onboarding step for it.
 
 ## Stage 5 — Testing — not started
 
@@ -58,3 +61,4 @@ Note: paid version is planned — revisit Google Play monetization setup (in-app
 - Exercise substitution on the workout screen — out of MVP
 - Fitness level influencing the selection algorithm — informational only in MVP
 - Russian localization of exercise instructions — deferred; if pursued, translate free-exercise-db's own instructions rather than reusing any other dataset's translated text
+- Workout selection algorithm — the fixed 3-way muscle group rotation (Back+Biceps / Chest+Triceps / Legs+Shoulders, cycled by session history) stays as the MVP default. Designing a smarter algorithm for how workouts are actually picked is deferred — to be discussed in a separate conversation.

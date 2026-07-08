@@ -15,7 +15,7 @@ Most workout-tracking apps require the user to manually build and manage their o
 The core differentiator is **smart exercise selection**, not just logging:
 
 - The app maintains a large, well-structured exercise database (tagged by muscle group, equipment, movement pattern).
-- At the start of a workout, the user picks a muscle group (or a few).
+- At the start of a workout, the app automatically picks which muscle group(s) to train that session, based on training history — no manual planning or schedule setup required.
 - The app automatically selects a relevant, effective set of exercises for that session — instead of the user manually assembling a routine.
 - The selection logic avoids repeating the same exercises used in the previous session(s) for that muscle group, encouraging variety and more complete muscle development over time.
 
@@ -59,28 +59,53 @@ If muscle-group tagging from free-exercise-db turns out insufficient for the sel
 
 ## Onboarding (first launch)
 
-Before the main flow is usable, a first-launch onboarding sets up:
-- Basic profile info (name, weight, height, fitness level)
-- Weekly schedule: which muscle groups are trained on which days (e.g. "Mon: chest + triceps", "Wed: back + biceps", "Fri: legs + shoulders")
+Before the main flow is usable, a first-launch onboarding sets up basic profile
+info only (name, weight, height, fitness level). Editable later from the
+Profile screen — onboarding is just the first-time setup, not a one-time
+locked choice.
 
-Both are editable later from the Profile screen — onboarding is just the first-time setup, not a one-time locked choice.
+There is deliberately no weekly schedule setup: an earlier design asked the
+user to assign muscle groups to specific days of the week, but nothing
+guarantees someone actually trains on the days they picked — the mapping
+breaks the first time a session is skipped or moved. Muscle group selection is
+instead fully automatic, based on training history (see "Screens" and
+"Exercise selection algorithm" below).
 
 ## Navigation
 
 A left-side drawer menu gives access to secondary screens, alongside the main 5-screen workout flow (where the user spends ~80% of their time):
 
 - **Workout history** — list of past sessions (date, muscle groups trained, duration, volume); tapping a session opens a read-only detail view (same shape as the workout screen, but showing what was actually logged).
-- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced — informational only in MVP, not yet used by the selection algorithm), plus access to edit the weekly schedule set up during onboarding.
+- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced — informational only in MVP, not yet used by the selection algorithm).
 
 ## Screens (MVP)
 
 Core use case: user arrives at the gym and starts a workout.
 
-1. **Muscle group selection** — driven by a user-defined weekly schedule (e.g. "Mon: chest + triceps", "Wed: back + biceps", "Fri: legs + shoulders"), but the user can override the suggested groups for that day and pick manually.
+1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
 3. **Workout screen (main)** — the generated exercise list for the session (e.g. 2 back + 2 biceps exercises). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
 4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Returns to screen 3.
 5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and closes the workout loop.
+
+## Muscle group rotation (MVP)
+
+Which muscle group(s) to train each session is chosen automatically from a
+fixed 3-way rotation, cycled by session order rather than calendar day:
+
+1. Back + Biceps
+2. Chest + Triceps
+3. Legs + Shoulders
+
+To pick the next session's groups: find the most recent **completed**
+workout session, match the muscle groups it trained against the 3 rotation
+entries above (best overlap), and advance to the next entry (wrapping
+around). If there is no completed session yet (the user's very first
+workout), default to entry 1 — **Back + Biceps**.
+
+This requires no schedule setup and no user input: it's derived entirely from
+workout history, so a skipped or reordered session just shifts the rotation
+rather than breaking it.
 
 ## Exercise selection algorithm (MVP)
 

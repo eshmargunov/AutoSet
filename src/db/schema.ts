@@ -52,21 +52,6 @@ export const exerciseMuscles = sqliteTable(
   (table) => [primaryKey({ columns: [table.exerciseId, table.muscleGroupId] })],
 );
 
-// The user's weekly split, set up during onboarding and editable from Profile.
-// One row per (day, muscle group) — a day can map to more than one group.
-export const schedule = sqliteTable('schedule', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  userId: integer('user_id')
-    .notNull()
-    .references(() => users.id),
-  dayOfWeek: text('day_of_week', {
-    enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
-  }).notNull(),
-  muscleGroupId: integer('muscle_group_id')
-    .notNull()
-    .references(() => muscleGroups.id),
-});
-
 // One row per gym visit — this is "workout history"; history is just a query
 // over completed sessions, not a separate table.
 export const workoutSessions = sqliteTable('workout_sessions', {
@@ -124,13 +109,11 @@ export const sets = sqliteTable('sets', {
 });
 
 export const usersRelations = relations(users, ({ many }) => ({
-  schedule: many(schedule),
   workoutSessions: many(workoutSessions),
 }));
 
 export const muscleGroupsRelations = relations(muscleGroups, ({ many }) => ({
   exerciseMuscles: many(exerciseMuscles),
-  schedule: many(schedule),
   workoutSessionMuscleGroups: many(workoutSessionMuscleGroups),
 }));
 
@@ -146,14 +129,6 @@ export const exerciseMusclesRelations = relations(exerciseMuscles, ({ one }) => 
   }),
   muscleGroup: one(muscleGroups, {
     fields: [exerciseMuscles.muscleGroupId],
-    references: [muscleGroups.id],
-  }),
-}));
-
-export const scheduleRelations = relations(schedule, ({ one }) => ({
-  user: one(users, { fields: [schedule.userId], references: [users.id] }),
-  muscleGroup: one(muscleGroups, {
-    fields: [schedule.muscleGroupId],
     references: [muscleGroups.id],
   }),
 }));
