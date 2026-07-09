@@ -21,6 +21,8 @@
 
 // ---------- Raw shape from free-exercise-db ----------
 
+import { PATTERNS, REGIONS, type Pattern, type Priority, type Region } from '../../features/workout/taxonomy';
+
 export interface RawExercise {
   id: string;
   name: string;
@@ -33,40 +35,12 @@ export interface RawExercise {
   category: string;
 }
 
-// ---------- Taxonomy (authoritative vocabularies) ----------
-// Keep these closed sets — the seed script should assert every derived value
-// is a member, so a typo in a rule fails loudly instead of polluting the DB.
-
-export const REGIONS = [
-  'chest_upper', 'chest_mid', 'chest_lower',
-  'back_vertical', 'back_horizontal', 'back_lower', 'traps', 'posterior_chain',
-  'delt_front', 'delt_side', 'delt_rear',
-  'quad', 'quad_unilateral', 'quad_isolation',
-  'ham_hinge', 'ham_curl',
-  'glute',
-  'bicep', 'bicep_stretch',
-  'tricep', 'tricep_longhead',
-  'calf_gastroc', 'calf_soleus',
-] as const;
-export type Region = (typeof REGIONS)[number];
-
-export const PATTERNS = [
-  // push
-  'horizontal_press', 'incline_press', 'decline_press', 'chest_fly',
-  'overhead_press', 'lateral_raise', 'front_raise', 'rear_delt', 'upright_row',
-  // pull
-  'vertical_pull', 'horizontal_pull', 'straight_arm', 'shrug',
-  // legs / posterior chain
-  'squat', 'lunge', 'leg_press', 'knee_extension',
-  'hip_hinge', 'knee_flexion', 'hip_thrust', 'glute_kickback',
-  'calf_raise',
-  // arms
-  'curl', 'hammer_curl', 'preacher_curl', 'concentration_curl',
-  'pushdown', 'skullcrusher', 'overhead_extension', 'close_grip_press', 'dip',
-] as const;
-export type Pattern = (typeof PATTERNS)[number];
-
-export type Priority = 1 | 2 | 3;
+// Region/Pattern/Priority live in features/workout/taxonomy.ts — the single
+// source of truth shared with scoring.ts (see ALGORITHM.md's "Open coupling
+// note"). Re-exported here so existing `import { Region } from './enrichment'`
+// call sites keep working.
+export { REGIONS, PATTERNS };
+export type { Region, Pattern, Priority };
 
 export const EXCLUDE_REASONS = [
   'category', 'technical_lift', 'odd_object', 'partner_required',

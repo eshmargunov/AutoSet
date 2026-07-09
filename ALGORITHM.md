@@ -161,19 +161,43 @@ Use `poolExercises(enriched)` to get the selectable set.
       broadened technical filter (clean/snatch/jerk/muscle-up/get-up regardless of
       equipment), non-gym implements, and partner-required. Done in `enrichment.ts`.
 - [x] **Substring-collision bug** — fixed with word-boundary matcher.
-- [ ] **Schema:** add `priority` (int), `region` (text, null), `pattern` (text,
-      null), `excludeFromPool` (bool), `excludeReason` (text, null) columns to
-      `src/db/schema.ts`.
-- [ ] **Wire enrichment into the seed script:**
-      `enrichAll(raw)` → `assertEnrichment(rows)` (CI gate) → `db.insert`. Feed
-      `poolExercises(...)` (not the raw table) into `buildWorkout`.
+- [x] **Schema:** `priority` (int), `region` (text, null), `pattern` (text,
+      null), `excludeFromPool` (bool), `excludeReason` (text, null) columns
+      added to `src/db/schema.ts` (migration `0002_silly_the_hunter.sql`).
+      `force`/`mechanic` also tightened from plain `text` to enums, and
+      `priority` typed `.$type<1 | 2 | 3>()`, so the DB row's TS type lines up
+      with `scoring.ts`'s `Exercise` without casts.
+- [x] **Wire enrichment into the seed script** — `src/db/seed.ts` reconstructs
+      `RawExercise[]` from the generated seed data, runs
+      `enrichAll(raw)` → `assertEnrichment(rows)` (CI gate), then inserts.
+      `src/features/workout/api.ts`'s `selectExercisesForMuscleGroup` filters
+      out `excludeFromPool` exercises and picks via `pickForGroup` (scoring +
+      softmax + MMR) instead of pure random sampling.
 - [ ] **Human review** — eyeball the 45 staples and the `priority: 1` bucket, and
       skim the 289 excluded to confirm nothing useful was cut.
-- [ ] **Recency vs dominance tuning** — a P3 staple can still repeat across a
-      week (soft penalty < its base score). If repeats feel too frequent, raise
-      `RECENCY_PENALTY` or `temperature`. Working as designed, just a dial.
+- [x] **Recency vs dominance tuning** — validated with a simulation
+      (`__tests__/scoring.test.ts`, "recency/temperature tuning") against the
+      worst case for repetition: a 3-exercise pool with one dominant P3
+      staple. With the current defaults (`RECENCY_PENALTY = [1.5, 0.8, 0.35]`,
+      `temperature = 0.2`) the staple wins ~87% of cold-start picks, repeats
+      immediately only ~16% of the time, and is back in favor ~85% of the
+      time two sessions later — dominant but not deterministic, with a real
+      (not just theoretical) recency effect. No constant change was needed;
+      the simulation is now a permanent regression test with tolerance bounds
+      so a future change to those constants that breaks either property (all
+      one exercise, or no dominance at all) fails loudly.
 - [ ] **Calibrate heuristics** — `goalFit` / `levelFit` are constant stubs.
-- [ ] **Unit tests** — deterministic selection via injected `rng`.
+- [x] **Unit tests** — `__tests__/scoring.test.ts` and `__tests__/enrichment.test.ts`,
+      all deterministic via an injected seeded `rng` (mulberry32). Covers
+      `scoreExercise`'s individual terms, `softmaxSample`'s greedy-limit and
+      determinism, `pickForGroup`'s MMR diversity / dislikes fallback /
+      equipment hard-filter, `buildWorkout`'s compounds-first ordering, and
+      `enrichment.ts`'s pattern/region/priority classification (incl. a
+      regression test for the machine/chin substring-collision bug),
+      exclusion rules, and the `assertEnrichment` CI gate.
+- [x] **Centralize `Region`/`Pattern`/`Priority`** — moved to
+      `src/features/workout/taxonomy.ts`; both `scoring.ts` and
+      `enrichment.ts` import from there (see "Open coupling note" below).
 - [ ] **(Optional)** — prune remaining `pattern: null` in-pool oddballs
       (e.g. `Neck_Press`, `Isometric_Wipers`); replace rule-based `similarity`
       with embeddings post-MVP.
@@ -219,8 +243,13 @@ const workout = buildWorkout(
 );
 ```
 
-### Open coupling note
+### Open coupling note — resolved
 
-`scoring.ts` re-declares the `region`/`pattern` types as `string`. If you want
-strict typing end-to-end, centralize `Region` / `Pattern` / `Priority` (e.g. in
-a shared `types.ts`) and import them in both modules.
+`Region` / `Pattern` / `Priority` are centralized in
+`src/features/workout/taxonomy.ts`. `scoring.ts` imports them directly;
+`enrichment.ts` imports and re-exports them (so existing
+`import { Region } from './enrichment'` call sites keep working). The DB
+columns (`region`, `pattern`) stay plain nullable `text` — `assertEnrichment`
+at seed time is the guarantee that every stored value is a taxonomy member, so
+call sites that read from the DB (e.g. `workout/api.ts`) cast once at the
+read boundary instead of widening the schema's column types.

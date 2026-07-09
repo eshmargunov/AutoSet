@@ -7,9 +7,11 @@
 // A second exercise per group is chosen with Maximal Marginal Relevance so it
 // complements rather than duplicates the first.
 //
-// region / pattern / priority come from src/db/seed/enrichment.ts. The string
-// unions below mirror that module's taxonomy; if you centralize the taxonomy,
-// import Region/Pattern/Priority from there instead of re-declaring.
+// region / pattern / priority are enrichment fields (derived at seed time by
+// src/db/seed/enrichment.ts). Region/Pattern/Priority themselves live in
+// ./taxonomy.ts — the single source of truth shared by both modules.
+
+import type { Pattern, Priority, Region } from './taxonomy';
 
 // ---------- Types ----------
 
@@ -29,9 +31,9 @@ export interface Exercise {
   category: string;
 
   // Enrichment fields (derived at seed time by enrichment.ts).
-  priority?: 1 | 2 | 3;   // 3 = staple movement, 1 = optional. Default 1.
-  region?: string | null; // sub-region, e.g. 'chest_upper', 'back_vertical'
-  pattern?: string | null;// movement pattern, e.g. 'horizontal_press', 'hip_hinge'
+  priority?: Priority;   // 3 = staple movement, 1 = optional. Default 1.
+  region?: Region | null;
+  pattern?: Pattern | null;
 }
 
 export interface SessionRecord {

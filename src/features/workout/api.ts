@@ -15,6 +15,7 @@ import {
 import { MUSCLE_GROUP_ROTATION } from './rotation';
 import { pickForGroup } from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
+import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
 
 // Matches the length of scoring.ts's RECENCY_PENALTY table (soft recency
@@ -138,6 +139,10 @@ async function selectExercisesForMuscleGroup(ctx: WorkoutContext, muscleGroupId:
 
   const scoringPool: ScoringExercise[] = pool.map((e) => ({
     ...e,
+    // The DB stores region/pattern as plain text; assertEnrichment (run at
+    // seed time) guarantees every value is a member of the closed taxonomy.
+    region: e.region as Region | null,
+    pattern: e.pattern as Pattern | null,
     primaryMuscles: primaryMusclesById.get(e.id) ?? [],
     secondaryMuscles: [],
   }));
