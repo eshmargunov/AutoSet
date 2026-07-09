@@ -195,6 +195,12 @@ Use `poolExercises(enriched)` to get the selectable set.
       `enrichment.ts`'s pattern/region/priority classification (incl. a
       regression test for the machine/chin substring-collision bug),
       exclusion rules, and the `assertEnrichment` CI gate.
+      `__tests__/seed-enrichment.integration.test.ts` additionally runs the
+      exact `src/db/seed.ts` reconstruction + `enrichAll` pipeline against the
+      real 873-exercise generated dataset and asserts it reproduces the
+      584/873 pool, the 289-exclusion breakdown, all 45 staples, and the
+      pattern-coverage numbers this doc quotes — so those numbers can't
+      silently drift as the dataset or rules change.
 - [x] **Centralize `Region`/`Pattern`/`Priority`** — moved to
       `src/features/workout/taxonomy.ts`; both `scoring.ts` and
       `enrichment.ts` import from there (see "Open coupling note" below).
