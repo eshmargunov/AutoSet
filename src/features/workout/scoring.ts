@@ -232,3 +232,28 @@ export function buildWorkout(
   }
   return result;
 }
+
+// ---------- Session exercise budget ----------
+//
+// A session always has between MIN and MAX exercises total, regardless of
+// how many distinct muscle-group tags it touches (e.g. a "legs" day may span
+// 7 DB muscle-group rows — quads, hamstrings, glutes, calves, adductors,
+// abductors — while a "chest" day spans only 1-2).
+
+export const MIN_SESSION_EXERCISES = 5;
+export const MAX_SESSION_EXERCISES = 7;
+
+/**
+ * Spreads a session's exercise budget across `groupCount` muscle groups as
+ * evenly as possible, so every group gets at least one exercise (this holds
+ * as long as groupCount <= MAX_SESSION_EXERCISES, true for every rotation
+ * entry today) while the total stays within [MIN_SESSION_EXERCISES,
+ * MAX_SESSION_EXERCISES].
+ */
+export function distributeExerciseCounts(groupCount: number): number[] {
+  if (groupCount === 0) return [];
+  const total = Math.min(MAX_SESSION_EXERCISES, Math.max(MIN_SESSION_EXERCISES, groupCount));
+  const base = Math.floor(total / groupCount);
+  const remainder = total - base * groupCount;
+  return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0));
+}

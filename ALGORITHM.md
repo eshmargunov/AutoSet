@@ -75,6 +75,75 @@ normalization → re-tune `temperature`.
 
 ---
 
+## 1a. Muscle-group rotation & session volume
+
+### Rotation: Push / Pull / Legs
+
+`src/features/workout/rotation.ts` defines `MUSCLE_GROUP_ROTATION`, grouped by
+**movement pattern**, not raw body part:
+
+| Day | DB muscle-group tags | Tag count |
+|---|---|---|
+| Push | chest, shoulders, triceps | 3 |
+| Pull | lats, middle back, lower back, biceps | 4 |
+| Legs | quadriceps, hamstrings, glutes, calves, adductors, abductors | 6 |
+
+Shoulders sit on **Push**, not Legs — they're heavily recruited as synergists
+in bench/overhead press, not in squats or hinges, so grouping by "what moves
+together" beats grouping by an earlier, more arbitrary 3-way split (the
+original "Back + Biceps / Chest + Triceps / Legs + Shoulders" MVP draft,
+which bolted shoulders onto leg day purely to balance tag counts — see
+PRODUCT.md's git history for that version).
+
+**Why PPL specifically:** the frequency literature of the last ~20 years
+(Schoenfeld et al.'s 2016 meta-analysis and follow-up work) consistently
+shows training a muscle **2×/week beats 1×/week at equal weekly volume** for
+hypertrophy — it beats the classic 5-day "bro split" (one body part per day,
+each hit once a week). A 3-entry rotation naturally delivers this: used
+~6×/week it cycles Push→Pull→Legs→Push→Pull→Legs (2×/week per muscle); used
+~3×/week it still gives a clean 1×/week full-body rotation, which is still a
+reasonable floor.
+
+`api.ts`'s `determineNextRotationEntry` finds which rotation entry the most
+recent **completed** session best overlaps with muscle-group-wise, then
+advances to the next entry (wrapping around). No completed session yet (first
+-ever workout) → defaults to entry 0 (**Push**). A skipped or reordered
+session just shifts the rotation rather than breaking it — no calendar/
+schedule state to get out of sync.
+
+### Session volume: always 5–7 exercises total
+
+A session is **5 to 7 exercises total, never fewer, never more** — regardless
+of how many DB muscle-group tags the active rotation entry touches. This
+replaced an earlier version that picked a fixed 2 exercises per muscle-group
+tag, which produced wildly inconsistent session lengths purely as a side
+effect of how many tags free-exercise-db happens to use for a given body
+region (Push's 3 tags → 4 exercises, Legs' 6-7 tags → 12-14) — not a real
+training-volume decision.
+
+`distributeExerciseCounts(groupCount)` in `scoring.ts` implements this:
+
+```
+total = clamp(groupCount, MIN=5, MAX=7)
+base  = floor(total / groupCount)
+remainder = total - base * groupCount   // first `remainder` groups get +1
+```
+
+This guarantees every muscle-group tag in the session gets **at least one**
+exercise (holds as long as `groupCount <= MAX_SESSION_EXERCISES`, true for
+all three rotation entries today — Push→5, Pull→5, Legs→6) while the total
+stays in `[5, 7]`. `startWorkoutSession` computes this once per session and
+passes each group's count into `selectExercisesForMuscleGroup`, which forwards
+it to `pickForGroup` as `count`.
+
+5–7 lines up with typical evidence-based hypertrophy volume landmarks for a
+single session touching 2–3 muscle groups (roughly 10–20 weekly sets per
+muscle spread over ~2 sessions/week implies a handful of exercises per
+session, not a dozen) — it's a reasonable session length for a solo gym-goer
+without turning into a multi-hour bro-split day.
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -151,6 +220,11 @@ Use `poolExercises(enriched)` to get the selectable set.
     they fall back to `force` + muscle overlap in `similarity()`.
   - Priority split: `3` → 45 staples, `2` → standard equipped strength work,
     `1` → everything else in-pool.
+- **Push/Pull/Legs rotation + 5–7 exercise session volume** (see §1a) —
+  `rotation.ts` groups by movement pattern instead of raw body part;
+  `distributeExerciseCounts` in `scoring.ts` replaces the old fixed
+  "2 exercises per muscle-group tag" rule that made sessions swing from 4 to
+  14 exercises depending on how many tags a rotation entry happened to touch.
 
 ---
 
@@ -232,17 +306,23 @@ await db.insert(exercises).values(enriched); // store all, including excluded (f
 
 ### Wiring example (generating a session)
 
+Per-group `count` comes from `distributeExerciseCounts`, not a fixed number —
+see §1a. The actual call site (`workout/api.ts`) loops per DB muscle-group tag
+rather than calling `buildWorkout` directly, but the shape is the same:
+
 ```typescript
-import { buildWorkout } from '@/features/workout/scoring';
+import { buildWorkout, distributeExerciseCounts } from '@/features/workout/scoring';
 import { poolExercises } from '@/db/seed/enrichment';
 
 const selectable = poolExercises(allExercises); // drop excludeFromPool === true
+const groups = [
+  { group: 'chest', muscles: ['chest'] },
+  { group: 'shoulders', muscles: ['shoulders'] },
+  { group: 'triceps', muscles: ['triceps'] },
+];
+const counts = distributeExerciseCounts(groups.length); // e.g. [2, 2, 1] -> 5 total
 const workout = buildWorkout(
-  [
-    { group: 'chest',   muscles: ['chest'],               count: 2 },
-    { group: 'triceps', muscles: ['triceps'],             count: 2 },
-    { group: 'back',    muscles: ['lats', 'middle back'], count: 2 },
-  ],
+  groups.map((g, i) => ({ ...g, count: counts[i] })),
   selectable,
   ctx,                                  // goal, level, equipment, history, likes, dislikes
   { temperature: 0.2, lambda: 0.7 },

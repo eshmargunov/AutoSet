@@ -13,7 +13,7 @@ import {
 } from '@/db/schema';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
-import { pickForGroup } from './scoring';
+import { distributeExerciseCounts, pickForGroup } from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
@@ -21,7 +21,6 @@ import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './
 // Matches the length of scoring.ts's RECENCY_PENALTY table (soft recency
 // penalty over the last few sessions).
 const RECENT_SESSIONS_TO_EXCLUDE = 3;
-const EXERCISES_PER_MUSCLE_GROUP = 2;
 
 async function getMuscleGroupIdsByNames(names: readonly string[]): Promise<number[]> {
   const rows = await db
@@ -104,7 +103,11 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   };
 }
 
-async function selectExercisesForMuscleGroup(ctx: WorkoutContext, muscleGroupId: number): Promise<Exercise[]> {
+async function selectExercisesForMuscleGroup(
+  ctx: WorkoutContext,
+  muscleGroupId: number,
+  count: number,
+): Promise<Exercise[]> {
   const poolRows = await db
     .select()
     .from(exercises)
@@ -147,7 +150,7 @@ async function selectExercisesForMuscleGroup(ctx: WorkoutContext, muscleGroupId:
     secondaryMuscles: [],
   }));
 
-  const picked = new Set(pickForGroup(scoringPool, ctx, EXERCISES_PER_MUSCLE_GROUP).map((e) => e.id));
+  const picked = new Set(pickForGroup(scoringPool, ctx, count).map((e) => e.id));
   return pool.filter((e) => picked.has(e.id));
 }
 
@@ -203,9 +206,11 @@ export async function startWorkoutSession(userId: number): Promise<number> {
     .insert(workoutSessionMuscleGroups)
     .values(muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })));
 
+  const counts = distributeExerciseCounts(muscleGroupIds.length);
+
   let position = 0;
-  for (const muscleGroupId of muscleGroupIds) {
-    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupId);
+  for (let i = 0; i < muscleGroupIds.length; i++) {
+    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i]);
     for (const exercise of selected) {
       await db.insert(workoutExercises).values({
         sessionId: session.id,

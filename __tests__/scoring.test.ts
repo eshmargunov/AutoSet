@@ -3,8 +3,12 @@
 // across runs/machines, per ALGORITHM.md's "Unit tests — deterministic
 // selection via injected rng" item.
 
+import { MUSCLE_GROUP_ROTATION } from '../src/features/workout/rotation';
 import {
   buildWorkout,
+  distributeExerciseCounts,
+  MAX_SESSION_EXERCISES,
+  MIN_SESSION_EXERCISES,
   pickForGroup,
   scoreExercise,
   softmaxSample,
@@ -245,6 +249,62 @@ describe('buildWorkout', () => {
     const result = buildWorkout(groups, pool, makeContext(), { rng: mulberry32(1) });
     expect(result.get('chest')?.map((e) => e.id)).toEqual(['chest-ex']);
     expect(result.get('back')?.map((e) => e.id)).toEqual(['back-ex']);
+  });
+});
+
+describe('distributeExerciseCounts', () => {
+  test('every real rotation entry lands within [MIN, MAX] and covers every group', () => {
+    for (const entry of MUSCLE_GROUP_ROTATION) {
+      const counts = distributeExerciseCounts(entry.muscleNames.length);
+      const total = counts.reduce((a, b) => a + b, 0);
+      expect(counts).toHaveLength(entry.muscleNames.length);
+      expect(counts.every((c) => c >= 1)).toBe(true);
+      expect(total).toBeGreaterThanOrEqual(MIN_SESSION_EXERCISES);
+      expect(total).toBeLessThanOrEqual(MAX_SESSION_EXERCISES);
+    }
+  });
+
+  test('a single muscle group gets the full minimum budget', () => {
+    expect(distributeExerciseCounts(1)).toEqual([MIN_SESSION_EXERCISES]);
+  });
+
+  test('exactly MAX_SESSION_EXERCISES groups get exactly one exercise each', () => {
+    expect(distributeExerciseCounts(MAX_SESSION_EXERCISES)).toEqual(Array(MAX_SESSION_EXERCISES).fill(1));
+  });
+
+  test('zero groups yields an empty distribution', () => {
+    expect(distributeExerciseCounts(0)).toEqual([]);
+  });
+
+  test('for every groupCount in the documented-safe range [1, MAX], the split is as even as possible', () => {
+    for (let groupCount = 1; groupCount <= MAX_SESSION_EXERCISES; groupCount++) {
+      const counts = distributeExerciseCounts(groupCount);
+      const total = counts.reduce((a, b) => a + b, 0);
+
+      expect(counts).toHaveLength(groupCount);
+      expect(total).toBeGreaterThanOrEqual(MIN_SESSION_EXERCISES);
+      expect(total).toBeLessThanOrEqual(MAX_SESSION_EXERCISES);
+      expect(counts.every((c) => c >= 1)).toBe(true); // every group covered
+      // "as even as possible": no two groups differ by more than one exercise.
+      expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  // Documents a real limitation rather than hiding it: the docstring on
+  // distributeExerciseCounts says full coverage "holds as long as groupCount
+  // <= MAX_SESSION_EXERCISES" — no rotation entry exceeds that today (max is
+  // Legs at 6), but if one ever grows past 7 muscle-group tags, the total
+  // stays capped at MAX and the excess groups silently get 0 exercises. This
+  // pins down that exact behavior so a future change is a deliberate choice,
+  // not a surprise.
+  test('beyond MAX_SESSION_EXERCISES groups, the total stays capped and the excess groups get 0', () => {
+    const groupCount = MAX_SESSION_EXERCISES + 3;
+    const counts = distributeExerciseCounts(groupCount);
+    const total = counts.reduce((a, b) => a + b, 0);
+
+    expect(counts).toHaveLength(groupCount);
+    expect(total).toBe(MAX_SESSION_EXERCISES);
+    expect(counts.filter((c) => c === 0)).toHaveLength(groupCount - MAX_SESSION_EXERCISES);
   });
 });
 

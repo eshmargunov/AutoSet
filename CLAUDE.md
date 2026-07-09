@@ -4,7 +4,7 @@ This file is an instruction guide for Claude Code, opencode, and other AI assist
 
 ## About the project
 
-See [PRODUCT.md](./PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design.
+See [PRODUCT.md](./docs/PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design.
 
 A mobile app for gym workouts. It allows users to:
 - log workouts (exercises, sets, weight, reps)
@@ -93,6 +93,13 @@ npm run typecheck    # type check
 4. When adding a screen — immediately wire it into navigation and verify route types
 5. DB schema changes — always accompany with a migration, never break existing user data
 6. Follow the folder structure above — do not create arbitrary new top-level directories without good reason
+7. Muscle-group rotation is **Push / Pull / Legs**, cycled by session order, and a
+   session is always **5–7 exercises total** — never a fixed count per muscle
+   group. Both rules live in `src/features/workout/rotation.ts` and
+   `distributeExerciseCounts()` in `src/features/workout/scoring.ts`
+   respectively; see [ALGORITHM.md](./ALGORITHM.md) §1a for the rationale. Do
+   not reintroduce a hardcoded per-group exercise count — that's what
+   produced 4/8/14-exercise sessions before this was fixed.
 
 ## Current MVP status
 
