@@ -28,12 +28,22 @@ export const exercises = sqliteTable('exercises', {
   category: text('category').notNull(),
   equipment: text('equipment'),
   level: text('level', { enum: ['beginner', 'intermediate', 'expert'] }).notNull(),
-  force: text('force'),
-  mechanic: text('mechanic'),
+  force: text('force', { enum: ['push', 'pull', 'static'] }),
+  mechanic: text('mechanic', { enum: ['compound', 'isolation'] }),
   instructions: text('instructions', { mode: 'json' }).$type<string[]>().notNull(),
   previewImagePath: text('preview_image_path').notNull(),
   targetSetsDefault: integer('target_sets_default').notNull(),
   targetRepsDefault: integer('target_reps_default').notNull(),
+
+  // Enrichment fields derived at seed time (src/db/seed/enrichment.ts) — see
+  // ALGORITHM.md. Not shipped by free-exercise-db itself.
+  priority: integer('priority').notNull().default(1).$type<1 | 2 | 3>(),
+  region: text('region'),
+  pattern: text('pattern'),
+  excludeFromPool: integer('exclude_from_pool', { mode: 'boolean' }).notNull().default(false),
+  excludeReason: text('exclude_reason', {
+    enum: ['category', 'technical_lift', 'odd_object', 'partner_required'],
+  }),
 });
 
 // Which muscle groups an exercise trains (maps to the dataset's

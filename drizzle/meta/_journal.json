@@ -15,6 +15,13 @@
       "when": 1783537677436,
       "tag": "0001_new_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1783569741486,
+      "tag": "0002_silly_the_hunter",
+      "breakpoints": true
     }
   ]
 }

@@ -6,15 +6,19 @@ import {
   exercises,
   muscleGroups,
   sets,
+  users,
   workoutExercises,
   workoutSessionMuscleGroups,
   workoutSessions,
 } from '@/db/schema';
-import { sampleRandom } from '@/utils/random';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
+import { pickForGroup } from './scoring';
+import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
 
+// Matches the length of scoring.ts's RECENCY_PENALTY table (soft recency
+// penalty over the last few sessions).
 const RECENT_SESSIONS_TO_EXCLUDE = 3;
 const EXERCISES_PER_MUSCLE_GROUP = 2;
 
@@ -56,7 +60,18 @@ async function determineNextRotationEntry(userId: number) {
   return MUSCLE_GROUP_ROTATION[(bestIndex + 1) % MUSCLE_GROUP_ROTATION.length];
 }
 
-async function getExcludedExerciseIds(userId: number, muscleGroupId: number): Promise<Set<string>> {
+// free-exercise-db's `level` vocabulary (see scoring.ts) uses 'expert' where
+// the user-facing fitness level uses 'advanced'.
+function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): ScoringLevel {
+  return level === 'advanced' ? 'expert' : level;
+}
+
+// Builds the scoring context shared across all muscle groups in a session:
+// user level, recent history (for the soft recency penalty), and available
+// equipment. Likes/dislikes aren't tracked by the app yet, so those stay empty.
+async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
+  const [user] = await db.select({ fitnessLevel: users.fitnessLevel }).from(users).where(eq(users.id, userId));
+
   const recentSessions = await db
     .select({ id: workoutSessions.id })
     .from(workoutSessions)
@@ -64,37 +79,71 @@ async function getExcludedExerciseIds(userId: number, muscleGroupId: number): Pr
     .orderBy(desc(workoutSessions.startedAt))
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
 
-  if (recentSessions.length === 0) return new Set();
+  const history: SessionRecord[] = [];
+  for (const s of recentSessions) {
+    const rows = await db
+      .select({ exerciseId: workoutExercises.exerciseId })
+      .from(workoutExercises)
+      .where(eq(workoutExercises.sessionId, s.id));
+    history.push({ date: 0, exerciseIds: rows.map((r) => r.exerciseId) });
+  }
 
-  const rows = await db
-    .select({ exerciseId: workoutExercises.exerciseId })
-    .from(workoutExercises)
-    .innerJoin(exerciseMuscles, eq(exerciseMuscles.exerciseId, workoutExercises.exerciseId))
-    .where(
-      and(
-        inArray(
-          workoutExercises.sessionId,
-          recentSessions.map((s) => s.id),
-        ),
-        eq(exerciseMuscles.muscleGroupId, muscleGroupId),
-      ),
-    );
+  const equipmentRows = await db.selectDistinct({ equipment: exercises.equipment }).from(exercises);
+  const availableEquipment = new Set(
+    equipmentRows.map((r) => r.equipment).filter((e): e is string => e !== null),
+  );
 
-  return new Set(rows.map((r) => r.exerciseId));
+  return {
+    goal: 'hypertrophy',
+    level: toScoringLevel(user?.fitnessLevel ?? 'beginner'),
+    availableEquipment,
+    history,
+    likes: new Set(),
+    dislikes: new Set(),
+  };
 }
 
-async function selectExercisesForMuscleGroup(userId: number, muscleGroupId: number): Promise<Exercise[]> {
+async function selectExercisesForMuscleGroup(ctx: WorkoutContext, muscleGroupId: number): Promise<Exercise[]> {
   const poolRows = await db
     .select()
     .from(exercises)
     .innerJoin(exerciseMuscles, eq(exerciseMuscles.exerciseId, exercises.id))
     .where(eq(exerciseMuscles.muscleGroupId, muscleGroupId));
 
-  const pool = poolRows.map((row) => row.exercises);
-  const excluded = await getExcludedExerciseIds(userId, muscleGroupId);
-  const filteredPool = pool.filter((exercise) => !excluded.has(exercise.id));
+  // poolExercises() is generic over the closed Enrichment taxonomy (region/
+  // pattern), which the exercises table stores as plain nullable text —
+  // filter inline rather than widening the schema's column types for this.
+  const pool = poolRows.map((row) => row.exercises).filter((e) => !e.excludeFromPool);
+  if (pool.length === 0) return [];
 
-  return sampleRandom(filteredPool.length >= EXERCISES_PER_MUSCLE_GROUP ? filteredPool : pool, EXERCISES_PER_MUSCLE_GROUP);
+  const primaryMuscleRows = await db
+    .select({ exerciseId: exerciseMuscles.exerciseId, name: muscleGroups.name })
+    .from(exerciseMuscles)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(
+      and(
+        inArray(
+          exerciseMuscles.exerciseId,
+          pool.map((e) => e.id),
+        ),
+        eq(exerciseMuscles.role, 'primary'),
+      ),
+    );
+  const primaryMusclesById = new Map<string, string[]>();
+  for (const row of primaryMuscleRows) {
+    const list = primaryMusclesById.get(row.exerciseId) ?? [];
+    list.push(row.name);
+    primaryMusclesById.set(row.exerciseId, list);
+  }
+
+  const scoringPool: ScoringExercise[] = pool.map((e) => ({
+    ...e,
+    primaryMuscles: primaryMusclesById.get(e.id) ?? [],
+    secondaryMuscles: [],
+  }));
+
+  const picked = new Set(pickForGroup(scoringPool, ctx, EXERCISES_PER_MUSCLE_GROUP).map((e) => e.id));
+  return pool.filter((e) => picked.has(e.id));
 }
 
 export async function getInProgressSession(userId: number): Promise<{ id: number } | null> {
@@ -138,6 +187,7 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
 export async function startWorkoutSession(userId: number): Promise<number> {
   const entry = await determineNextRotationEntry(userId);
   const muscleGroupIds = await getMuscleGroupIdsByNames(entry.muscleNames);
+  const ctx = await buildWorkoutContext(userId);
 
   const [session] = await db
     .insert(workoutSessions)
@@ -150,7 +200,7 @@ export async function startWorkoutSession(userId: number): Promise<number> {
 
   let position = 0;
   for (const muscleGroupId of muscleGroupIds) {
-    const selected = await selectExercisesForMuscleGroup(userId, muscleGroupId);
+    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupId);
     for (const exercise of selected) {
       await db.insert(workoutExercises).values({
         sessionId: session.id,
