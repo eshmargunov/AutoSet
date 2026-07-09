@@ -3,12 +3,16 @@ import { Image, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { exerciseImages } from '@/db/seed/imageMap.generated';
+import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
+import { useExerciseDislike } from '@/features/workout/hooks/useExerciseDislike';
 
 export default function ExerciseDetailScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const router = useRouter();
+  const { user } = useCurrentUser();
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
+  const dislike = useExerciseDislike(user?.id, exerciseId);
 
   if (isLoading || !exercise) {
     return (
@@ -42,6 +46,14 @@ export default function ExerciseDetailScreen() {
       ))}
 
       <View className="mt-4">
+        <Button
+          title={dislike.isDisliked ? 'Excluded — tap to include again' : "Don't suggest this exercise again"}
+          variant={dislike.isDisliked ? 'secondary' : 'danger'}
+          onPress={dislike.toggle}
+        />
+      </View>
+
+      <View className="mt-3">
         <Button title="Back to workout" variant="secondary" onPress={() => router.back()} />
       </View>
     </ScrollView>

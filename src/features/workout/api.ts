@@ -2,6 +2,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
+  exerciseDislikes,
   exerciseMuscles,
   exercises,
   muscleGroups,
@@ -67,8 +68,9 @@ function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): Scorin
 }
 
 // Builds the scoring context shared across all muscle groups in a session:
-// user level, recent history (for the soft recency penalty), and available
-// equipment. Likes/dislikes aren't tracked by the app yet, so those stay empty.
+// user level, recent history (for the soft recency penalty), available
+// equipment, and disliked exercises. Likes aren't tracked by the app yet, so
+// that set stays empty.
 async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   const [user] = await db.select({ fitnessLevel: users.fitnessLevel }).from(users).where(eq(users.id, userId));
 
@@ -93,13 +95,18 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     equipmentRows.map((r) => r.equipment).filter((e): e is string => e !== null),
   );
 
+  const dislikedRows = await db
+    .select({ exerciseId: exerciseDislikes.exerciseId })
+    .from(exerciseDislikes)
+    .where(eq(exerciseDislikes.userId, userId));
+
   return {
     goal: 'hypertrophy',
     level: toScoringLevel(user?.fitnessLevel ?? 'beginner'),
     availableEquipment,
     history,
     likes: new Set(),
-    dislikes: new Set(),
+    dislikes: new Set(dislikedRows.map((r) => r.exerciseId)),
   };
 }
 
@@ -295,4 +302,26 @@ export async function finishWorkoutSession(sessionId: number): Promise<void> {
 export async function getExerciseDetail(exerciseId: string): Promise<Exercise | null> {
   const [row] = await db.select().from(exercises).where(eq(exercises.id, exerciseId));
   return row ?? null;
+}
+
+export async function isExerciseDisliked(userId: number, exerciseId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ exerciseId: exerciseDislikes.exerciseId })
+    .from(exerciseDislikes)
+    .where(and(eq(exerciseDislikes.userId, userId), eq(exerciseDislikes.exerciseId, exerciseId)))
+    .limit(1);
+  return row !== undefined;
+}
+
+export async function dislikeExercise(userId: number, exerciseId: string): Promise<void> {
+  await db
+    .insert(exerciseDislikes)
+    .values({ userId, exerciseId, createdAt: new Date() })
+    .onConflictDoNothing();
+}
+
+export async function undislikeExercise(userId: number, exerciseId: string): Promise<void> {
+  await db
+    .delete(exerciseDislikes)
+    .where(and(eq(exerciseDislikes.userId, userId), eq(exerciseDislikes.exerciseId, exerciseId)));
 }

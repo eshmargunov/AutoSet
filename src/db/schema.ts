@@ -62,6 +62,24 @@ export const exerciseMuscles = sqliteTable(
   (table) => [primaryKey({ columns: [table.exerciseId, table.muscleGroupId] })],
 );
 
+// Exercises the user has explicitly opted out of ("don't show me this
+// again") — feeds WorkoutContext.dislikes in scoring.ts, which hard-excludes
+// the exercise from selection unless the muscle group's pool would otherwise
+// fall short of its target count.
+export const exerciseDislikes = sqliteTable(
+  'exercise_dislikes',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],
+);
+
 // One row per gym visit — this is "workout history"; history is just a query
 // over completed sessions, not a separate table.
 export const workoutSessions = sqliteTable('workout_sessions', {
@@ -120,6 +138,12 @@ export const sets = sqliteTable('sets', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   workoutSessions: many(workoutSessions),
+  exerciseDislikes: many(exerciseDislikes),
+}));
+
+export const exerciseDislikesRelations = relations(exerciseDislikes, ({ one }) => ({
+  user: one(users, { fields: [exerciseDislikes.userId], references: [users.id] }),
+  exercise: one(exercises, { fields: [exerciseDislikes.exerciseId], references: [exercises.id] }),
 }));
 
 export const muscleGroupsRelations = relations(muscleGroups, ({ many }) => ({
