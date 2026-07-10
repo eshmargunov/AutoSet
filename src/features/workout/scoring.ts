@@ -257,3 +257,23 @@ export function distributeExerciseCounts(groupCount: number): number[] {
   const remainder = total - base * groupCount;
   return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0));
 }
+
+// ---------- Preference rows -> WorkoutContext.likes / .dislikes ----------
+
+/**
+ * Splits flat exercise_preferences rows (one row per exercise per user, see
+ * schema.ts) into the two Sets WorkoutContext expects. Pulled out of
+ * workout/api.ts's buildWorkoutContext so this mapping is unit-testable
+ * without a real database — api.ts can't be exercised in Jest as-is (it pulls
+ * in the expo-sqlite native client at import time).
+ */
+export function splitPreferences(
+  rows: Array<{ exerciseId: string; preference: 'liked' | 'disliked' }>,
+): { likes: Set<string>; dislikes: Set<string> } {
+  const likes = new Set<string>();
+  const dislikes = new Set<string>();
+  for (const row of rows) {
+    (row.preference === 'liked' ? likes : dislikes).add(row.exerciseId);
+  }
+  return { likes, dislikes };
+}

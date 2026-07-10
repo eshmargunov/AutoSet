@@ -2,8 +2,8 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
-  exerciseDislikes,
   exerciseMuscles,
+  exercisePreferences,
   exercises,
   muscleGroups,
   sets,
@@ -14,7 +14,7 @@ import {
 } from '@/db/schema';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
-import { distributeExerciseCounts, pickForGroup } from './scoring';
+import { distributeExerciseCounts, pickForGroup, splitPreferences } from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
@@ -69,8 +69,7 @@ function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): Scorin
 
 // Builds the scoring context shared across all muscle groups in a session:
 // user level, recent history (for the soft recency penalty), available
-// equipment, and disliked exercises. Likes aren't tracked by the app yet, so
-// that set stays empty.
+// equipment, and the user's liked/disliked exercises.
 async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   const [user] = await db.select({ fitnessLevel: users.fitnessLevel }).from(users).where(eq(users.id, userId));
 
@@ -95,18 +94,19 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     equipmentRows.map((r) => r.equipment).filter((e): e is string => e !== null),
   );
 
-  const dislikedRows = await db
-    .select({ exerciseId: exerciseDislikes.exerciseId })
-    .from(exerciseDislikes)
-    .where(eq(exerciseDislikes.userId, userId));
+  const preferenceRows = await db
+    .select({ exerciseId: exercisePreferences.exerciseId, preference: exercisePreferences.preference })
+    .from(exercisePreferences)
+    .where(eq(exercisePreferences.userId, userId));
+  const { likes, dislikes } = splitPreferences(preferenceRows);
 
   return {
     goal: 'hypertrophy',
     level: toScoringLevel(user?.fitnessLevel ?? 'beginner'),
     availableEquipment,
     history,
-    likes: new Set(),
-    dislikes: new Set(dislikedRows.map((r) => r.exerciseId)),
+    likes,
+    dislikes,
   };
 }
 
@@ -304,24 +304,35 @@ export async function getExerciseDetail(exerciseId: string): Promise<Exercise | 
   return row ?? null;
 }
 
-export async function isExerciseDisliked(userId: number, exerciseId: string): Promise<boolean> {
+export type ExercisePreference = 'liked' | 'disliked' | null;
+
+export async function getExercisePreference(userId: number, exerciseId: string): Promise<ExercisePreference> {
   const [row] = await db
-    .select({ exerciseId: exerciseDislikes.exerciseId })
-    .from(exerciseDislikes)
-    .where(and(eq(exerciseDislikes.userId, userId), eq(exerciseDislikes.exerciseId, exerciseId)))
+    .select({ preference: exercisePreferences.preference })
+    .from(exercisePreferences)
+    .where(and(eq(exercisePreferences.userId, userId), eq(exercisePreferences.exerciseId, exerciseId)))
     .limit(1);
-  return row !== undefined;
+  return row?.preference ?? null;
 }
 
-export async function dislikeExercise(userId: number, exerciseId: string): Promise<void> {
+// Upsert: liking an exercise you'd previously disliked (or vice versa)
+// overwrites the row rather than stacking — a preference is one or the other.
+export async function setExercisePreference(
+  userId: number,
+  exerciseId: string,
+  preference: 'liked' | 'disliked',
+): Promise<void> {
   await db
-    .insert(exerciseDislikes)
-    .values({ userId, exerciseId, createdAt: new Date() })
-    .onConflictDoNothing();
+    .insert(exercisePreferences)
+    .values({ userId, exerciseId, preference, createdAt: new Date() })
+    .onConflictDoUpdate({
+      target: [exercisePreferences.userId, exercisePreferences.exerciseId],
+      set: { preference, createdAt: new Date() },
+    });
 }
 
-export async function undislikeExercise(userId: number, exerciseId: string): Promise<void> {
+export async function clearExercisePreference(userId: number, exerciseId: string): Promise<void> {
   await db
-    .delete(exerciseDislikes)
-    .where(and(eq(exerciseDislikes.userId, userId), eq(exerciseDislikes.exerciseId, exerciseId)));
+    .delete(exercisePreferences)
+    .where(and(eq(exercisePreferences.userId, userId), eq(exercisePreferences.exerciseId, exerciseId)));
 }

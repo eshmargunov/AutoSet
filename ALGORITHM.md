@@ -278,15 +278,16 @@ Use `poolExercises(enriched)` to get the selectable set.
 - [x] **Centralize `Region`/`Pattern`/`Priority`** — moved to
       `src/features/workout/taxonomy.ts`; both `scoring.ts` and
       `enrichment.ts` import from there (see "Open coupling note" below).
-- [x] **Wire up `ctx.dislikes`** — was hardcoded to an empty `Set` (scoring
-      supported it, nothing fed it). Added the `exercise_dislikes` table
-      (migration `0003_nosy_wallflower.sql`, composite PK on
-      `user_id, exercise_id`), `dislikeExercise` / `undislikeExercise` /
-      `isExerciseDisliked` in `workout/api.ts`, `buildWorkoutContext` now
-      populates `ctx.dislikes` from it, and a toggle button on the exercise
-      detail screen ("Don't suggest this exercise again" /
-      `useExerciseDislike` hook). `ctx.likes` is still hardcoded empty — no
-      product ask for a "like" signal yet.
+- [x] **Wire up `ctx.likes` / `ctx.dislikes`** — both were hardcoded to empty
+      `Set`s (scoring supported them, nothing fed them). Added the
+      `exercise_preferences` table (migration `0003_boring_lifeguard.sql`,
+      composite PK on `user_id, exercise_id`, `preference: 'liked' | 'disliked'`
+      — one row per exercise per user, so a preference can't be both at once;
+      liking something previously disliked overwrites the row via
+      `onConflictDoUpdate`). `getExercisePreference` / `setExercisePreference` /
+      `clearExercisePreference` in `workout/api.ts`; `buildWorkoutContext`
+      splits the rows into `ctx.likes` / `ctx.dislikes`. UI: a Like/Dislike
+      button pair on the exercise detail screen (`useExercisePreference` hook).
 - [ ] **(Optional)** — prune remaining `pattern: null` in-pool oddballs
       (e.g. `Neck_Press`, `Isometric_Wipers`); replace rule-based `similarity`
       with embeddings post-MVP.

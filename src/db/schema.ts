@@ -62,12 +62,15 @@ export const exerciseMuscles = sqliteTable(
   (table) => [primaryKey({ columns: [table.exerciseId, table.muscleGroupId] })],
 );
 
-// Exercises the user has explicitly opted out of ("don't show me this
-// again") — feeds WorkoutContext.dislikes in scoring.ts, which hard-excludes
-// the exercise from selection unless the muscle group's pool would otherwise
-// fall short of its target count.
-export const exerciseDislikes = sqliteTable(
-  'exercise_dislikes',
+// A user's explicit opinion on a specific exercise — feeds
+// WorkoutContext.likes / .dislikes in scoring.ts: 'liked' gives a scoring
+// bonus, 'disliked' hard-excludes the exercise from selection (unless the
+// muscle group's pool would otherwise fall short of its target count). One
+// row per (user, exercise) — a preference can only be one or the other, not
+// both, so liking an exercise you'd previously disliked overwrites the row
+// rather than stacking.
+export const exercisePreferences = sqliteTable(
+  'exercise_preferences',
   {
     userId: integer('user_id')
       .notNull()
@@ -75,6 +78,7 @@ export const exerciseDislikes = sqliteTable(
     exerciseId: text('exercise_id')
       .notNull()
       .references(() => exercises.id),
+    preference: text('preference', { enum: ['liked', 'disliked'] }).notNull(),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],
@@ -138,12 +142,12 @@ export const sets = sqliteTable('sets', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   workoutSessions: many(workoutSessions),
-  exerciseDislikes: many(exerciseDislikes),
+  exercisePreferences: many(exercisePreferences),
 }));
 
-export const exerciseDislikesRelations = relations(exerciseDislikes, ({ one }) => ({
-  user: one(users, { fields: [exerciseDislikes.userId], references: [users.id] }),
-  exercise: one(exercises, { fields: [exerciseDislikes.exerciseId], references: [exercises.id] }),
+export const exercisePreferencesRelations = relations(exercisePreferences, ({ one }) => ({
+  user: one(users, { fields: [exercisePreferences.userId], references: [users.id] }),
+  exercise: one(exercises, { fields: [exercisePreferences.exerciseId], references: [exercises.id] }),
 }));
 
 export const muscleGroupsRelations = relations(muscleGroups, ({ many }) => ({

@@ -1,75 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "1d12777d-23f1-4d0a-89c7-5b4a11a6cb65",
+  "id": "66a9ba36-9d02-42b1-8abc-3448e384b4f6",
   "prevId": "870dd68c-fbcf-41a0-bed9-071971aa21fe",
   "tables": {
-    "exercise_dislikes": {
-      "name": "exercise_dislikes",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "exercise_id": {
-          "name": "exercise_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "exercise_dislikes_user_id_users_id_fk": {
-          "name": "exercise_dislikes_user_id_users_id_fk",
-          "tableFrom": "exercise_dislikes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "exercise_dislikes_exercise_id_exercises_id_fk": {
-          "name": "exercise_dislikes_exercise_id_exercises_id_fk",
-          "tableFrom": "exercise_dislikes",
-          "tableTo": "exercises",
-          "columnsFrom": [
-            "exercise_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "exercise_dislikes_user_id_exercise_id_pk": {
-          "columns": [
-            "user_id",
-            "exercise_id"
-          ],
-          "name": "exercise_dislikes_user_id_exercise_id_pk"
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "exercise_muscles": {
       "name": "exercise_muscles",
       "columns": {
@@ -131,6 +65,79 @@
             "muscle_group_id"
           ],
           "name": "exercise_muscles_exercise_id_muscle_group_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "exercise_preferences": {
+      "name": "exercise_preferences",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "exercise_id": {
+          "name": "exercise_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "preference": {
+          "name": "preference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "exercise_preferences_user_id_users_id_fk": {
+          "name": "exercise_preferences_user_id_users_id_fk",
+          "tableFrom": "exercise_preferences",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "exercise_preferences_exercise_id_exercises_id_fk": {
+          "name": "exercise_preferences_exercise_id_exercises_id_fk",
+          "tableFrom": "exercise_preferences",
+          "tableTo": "exercises",
+          "columnsFrom": [
+            "exercise_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "exercise_preferences_user_id_exercise_id_pk": {
+          "columns": [
+            "user_id",
+            "exercise_id"
+          ],
+          "name": "exercise_preferences_user_id_exercise_id_pk"
         }
       },
       "uniqueConstraints": {},

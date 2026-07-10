@@ -5,14 +5,14 @@ import { Button } from '@/components/Button';
 import { exerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
-import { useExerciseDislike } from '@/features/workout/hooks/useExerciseDislike';
+import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
 
 export default function ExerciseDetailScreen() {
   const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
   const router = useRouter();
   const { user } = useCurrentUser();
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
-  const dislike = useExerciseDislike(user?.id, exerciseId);
+  const preference = useExercisePreference(user?.id, exerciseId);
 
   if (isLoading || !exercise) {
     return (
@@ -45,12 +45,21 @@ export default function ExerciseDetailScreen() {
         </Text>
       ))}
 
-      <View className="mt-4">
-        <Button
-          title={dislike.isDisliked ? 'Excluded — tap to include again' : "Don't suggest this exercise again"}
-          variant={dislike.isDisliked ? 'secondary' : 'danger'}
-          onPress={dislike.toggle}
-        />
+      <View className="mt-4 flex-row gap-3">
+        <View className="flex-1">
+          <Button
+            title={preference.preference === 'liked' ? 'Liked' : 'Like this exercise'}
+            variant={preference.preference === 'liked' ? 'success' : 'secondary'}
+            onPress={preference.like}
+          />
+        </View>
+        <View className="flex-1">
+          <Button
+            title={preference.preference === 'disliked' ? "Won't suggest again" : "Don't suggest again"}
+            variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
+            onPress={preference.dislike}
+          />
+        </View>
       </View>
 
       <View className="mt-3">

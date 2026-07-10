@@ -34,7 +34,7 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 3. Automatic exercise selection for the session, based on:
    - selected muscle group(s)
    - a soft, decaying penalty (not a hard exclusion) for exercises used in the last few sessions for that muscle group, so variety doesn't fight progressive overload
-   - a hard exclusion for exercises the user has explicitly disliked (see "Exercise dislikes" below)
+   - a soft boost for exercises the user has liked, and a hard exclusion for exercises they've disliked (see "Exercise likes/dislikes" below)
 4. Workout logging: sets, reps, weight per exercise
 5. Rest timer between sets
 6. Workout history (past sessions, what was done and when)
@@ -86,7 +86,7 @@ Core use case: user arrives at the gym and starts a workout.
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
 3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
-4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Also where the user can dislike the exercise (see "Exercise dislikes" below). Returns to screen 3.
+4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Also where the user can like or dislike the exercise (see "Exercise likes/dislikes" below). Returns to screen 3.
 5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and closes the workout loop.
 
 ## Muscle group rotation
@@ -132,9 +132,10 @@ training-volume decision.
 Within that budget, exercises aren't picked purely at random. Each candidate
 gets a relevance score (curated "how staple is this movement" priority,
 compound-movement bonus, a soft penalty for recent repeats that decays over
-~3 sessions rather than a hard exclusion, fit to the user's goal and level,
-and a hard filter for unavailable equipment), then one is sampled with
-probability weighted by that score — good exercises come up more often but
+~3 sessions rather than a hard exclusion, a boost if the user has liked this
+exercise, fit to the user's goal and level, and a hard filter for
+unavailable equipment or exercises the user has disliked), then one is
+sampled with probability weighted by that score — good exercises come up more often but
 not always, so variety survives without forcing a swap on every session
 (important, since **progressive overload — adding weight/reps on the same
 lift over time — drives results more than exercise choice does**). When two
@@ -144,25 +145,31 @@ variations back to back). Full detail, scoring weights, and the underlying
 research/tuning are in `ALGORITHM.md` (engineering design doc, not
 duplicated here).
 
-## Exercise dislikes
+## Exercise likes/dislikes
 
 The auto-selected exercise database has broad coverage (~870 movements), so
 it inevitably includes plenty of legitimate but less-familiar variants
 (e.g. Good Morning, Floor Press) alongside the obvious defaults — not
 "wrong" exercises, just not what a given user personally wants to see. Since
 substitution (picking a specific replacement) is out of MVP scope, the
-lighter-weight fix is exclusion: from the exercise detail screen, the user
-can mark "don't suggest this exercise again," which permanently removes it
-from *their own* selection pool (undoable from the same screen). This is a
-hard exclusion — unlike the soft recency penalty above — but only kicks in
-once the user has explicitly opted out, and only for that user.
+exercise detail screen instead offers two lightweight signals, per exercise,
+per user:
+
+- **Like** — a soft boost, so this specific exercise is favored more often
+  (still probabilistic, not "always pick this").
+- **Dislike** ("don't suggest again") — a hard exclusion from *that user's*
+  own selection pool, unlike the soft recency penalty above.
+
+A preference is one or the other, not both (liking something you'd
+previously disliked overwrites the dislike), and both are undoable from the
+same screen. Neither affects any other user.
 
 ## Open questions (to resolve before/during MVP design)
 
 - Should equipment availability (e.g. no barbell at this gym) factor into the exercise pool? Not addressed in MVP — assumes all equipment is available.
-- Personalization beyond the current goal/level/history/dislikes signal (e.g.
-  adapting to reported fatigue, or the mirror-image "like this exercise more"
-  boost) is deferred to a post-MVP version of the algorithm.
+- Personalization beyond the current goal/level/history/likes/dislikes signal
+  (e.g. adapting to reported fatigue) is deferred to a post-MVP version of
+  the algorithm.
 
 ## Success metric
 

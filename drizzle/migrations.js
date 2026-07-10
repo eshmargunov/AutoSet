@@ -4,7 +4,7 @@ import journal from './meta/_journal.json';
 import m0000 from './0000_abnormal_sunset_bain.sql';
 import m0001 from './0001_new_moondragon.sql';
 import m0002 from './0002_silly_the_hunter.sql';
-import m0003 from './0003_nosy_wallflower.sql';
+import m0003 from './0003_boring_lifeguard.sql';
 
   export default {
     journal,

@@ -12,6 +12,7 @@ import {
   pickForGroup,
   scoreExercise,
   softmaxSample,
+  splitPreferences,
   type Exercise,
   type MuscleGroupRequest,
   type WorkoutContext,
@@ -224,6 +225,29 @@ describe('pickForGroup', () => {
       expect(picked.map((e) => e.id)).toEqual(['available']);
     }
   });
+
+  test('a liked exercise wins over an otherwise-identical unliked one', () => {
+    const liked = makeExercise({ id: 'liked', priority: 2 });
+    const plain = makeExercise({ id: 'plain', priority: 2 });
+    const ctx = makeContext({ likes: new Set(['liked']) });
+    // Near-zero temperature makes the +0.7 like bonus deterministic (no tie).
+    for (let seed = 1; seed <= 10; seed++) {
+      const picked = pickForGroup([liked, plain], ctx, 1, { temperature: 0.001, rng: mulberry32(seed) });
+      expect(picked.map((e) => e.id)).toEqual(['liked']);
+    }
+  });
+
+  test('dislike hard-exclusion takes precedence even if the same exercise is also liked', () => {
+    // Not reachable via the app's own DB layer (exercise_preferences has one
+    // row per exercise per user — see schema.ts), but WorkoutContext itself
+    // doesn't enforce that, so this pins down which signal wins if a caller
+    // ever builds a context with both set for the same id.
+    const conflicted = makeExercise({ id: 'conflicted', priority: 3 });
+    const plain = makeExercise({ id: 'plain', priority: 1 });
+    const ctx = makeContext({ likes: new Set(['conflicted']), dislikes: new Set(['conflicted']) });
+    const picked = pickForGroup([conflicted, plain], ctx, 1, { rng: mulberry32(1) });
+    expect(picked.map((e) => e.id)).toEqual(['plain']);
+  });
 });
 
 describe('buildWorkout', () => {
@@ -305,6 +329,32 @@ describe('distributeExerciseCounts', () => {
     expect(counts).toHaveLength(groupCount);
     expect(total).toBe(MAX_SESSION_EXERCISES);
     expect(counts.filter((c) => c === 0)).toHaveLength(groupCount - MAX_SESSION_EXERCISES);
+  });
+});
+
+describe('splitPreferences', () => {
+  test('empty rows yield empty likes and dislikes', () => {
+    const { likes, dislikes } = splitPreferences([]);
+    expect(likes.size).toBe(0);
+    expect(dislikes.size).toBe(0);
+  });
+
+  test('sorts liked and disliked rows into the matching set', () => {
+    const { likes, dislikes } = splitPreferences([
+      { exerciseId: 'a', preference: 'liked' },
+      { exerciseId: 'b', preference: 'disliked' },
+      { exerciseId: 'c', preference: 'liked' },
+    ]);
+    expect(likes).toEqual(new Set(['a', 'c']));
+    expect(dislikes).toEqual(new Set(['b']));
+  });
+
+  test('likes and dislikes are independent sets, never overlapping for well-formed input', () => {
+    const { likes, dislikes } = splitPreferences([
+      { exerciseId: 'a', preference: 'liked' },
+      { exerciseId: 'b', preference: 'disliked' },
+    ]);
+    for (const id of likes) expect(dislikes.has(id)).toBe(false);
   });
 });
 
