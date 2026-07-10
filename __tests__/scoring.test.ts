@@ -9,6 +9,7 @@ import {
   distributeExerciseCounts,
   MAX_SESSION_EXERCISES,
   MIN_SESSION_EXERCISES,
+  orderSession,
   pickForGroup,
   scoreExercise,
   softmaxSample,
@@ -247,6 +248,40 @@ describe('pickForGroup', () => {
     const ctx = makeContext({ likes: new Set(['conflicted']), dislikes: new Set(['conflicted']) });
     const picked = pickForGroup([conflicted, plain], ctx, 1, { rng: mulberry32(1) });
     expect(picked.map((e) => e.id)).toEqual(['plain']);
+  });
+});
+
+describe('orderSession', () => {
+  // Regression coverage for a bug where workout/api.ts picked exercises via
+  // pickForGroup directly (bypassing buildWorkout, hence bypassing this
+  // function entirely), so real sessions were never actually compounds-first
+  // despite ALGORITHM.md documenting that ordering. api.ts now calls
+  // orderSession explicitly — this test pins down the exported function's
+  // own contract regardless of which call site uses it.
+  test('sorts compounds before isolation, otherwise preserving input order', () => {
+    const iso1 = makeExercise({ id: 'iso1', mechanic: 'isolation' });
+    const comp1 = makeExercise({ id: 'comp1', mechanic: 'compound' });
+    const iso2 = makeExercise({ id: 'iso2', mechanic: 'isolation' });
+    const comp2 = makeExercise({ id: 'comp2', mechanic: 'compound' });
+    expect(orderSession([iso1, comp1, iso2, comp2]).map((e) => e.id)).toEqual([
+      'comp1',
+      'comp2',
+      'iso1',
+      'iso2',
+    ]);
+  });
+
+  test('exercises with no mechanic (null) sort with isolation', () => {
+    const comp = makeExercise({ id: 'comp', mechanic: 'compound' });
+    const none = makeExercise({ id: 'none', mechanic: null });
+    expect(orderSession([none, comp]).map((e) => e.id)).toEqual(['comp', 'none']);
+  });
+
+  test('does not mutate the input array', () => {
+    const input = [makeExercise({ id: 'iso', mechanic: 'isolation' }), makeExercise({ id: 'comp', mechanic: 'compound' })];
+    const inputIds = input.map((e) => e.id);
+    orderSession(input);
+    expect(input.map((e) => e.id)).toEqual(inputIds);
   });
 });
 

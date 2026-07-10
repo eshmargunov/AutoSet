@@ -14,7 +14,7 @@ import {
 } from '@/db/schema';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
-import { distributeExerciseCounts, pickForGroup, splitPreferences } from './scoring';
+import { distributeExerciseCounts, orderSession, pickForGroup, splitPreferences } from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
@@ -157,8 +157,9 @@ async function selectExercisesForMuscleGroup(
     secondaryMuscles: [],
   }));
 
-  const picked = new Set(pickForGroup(scoringPool, ctx, count).map((e) => e.id));
-  return pool.filter((e) => picked.has(e.id));
+  const picked = orderSession(pickForGroup(scoringPool, ctx, count));
+  const poolById = new Map(pool.map((e) => [e.id, e]));
+  return picked.map((e) => poolById.get(e.id)!);
 }
 
 export async function getInProgressSession(userId: number): Promise<{ id: number } | null> {

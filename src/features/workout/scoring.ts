@@ -210,7 +210,7 @@ export function pickForGroup(
 // ---------- Top-level: build a full session ----------
 
 /** Compounds first, then isolation — standard session ordering. */
-function orderSession(exercises: Exercise[]): Exercise[] {
+export function orderSession(exercises: Exercise[]): Exercise[] {
   return [...exercises].sort((a, b) => {
     const rank = (e: Exercise) => (e.mechanic === 'compound' ? 0 : 1);
     return rank(a) - rank(b);

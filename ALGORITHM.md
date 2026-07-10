@@ -288,6 +288,16 @@ Use `poolExercises(enriched)` to get the selectable set.
       `clearExercisePreference` in `workout/api.ts`; `buildWorkoutContext`
       splits the rows into `ctx.likes` / `ctx.dislikes`. UI: a Like/Dislike
       button pair on the exercise detail screen (`useExercisePreference` hook).
+- [x] **Bug: compounds-first ordering never applied to real sessions** —
+      `orderSession` (see "Session ordering" above) was only called from
+      `buildWorkout`, which nothing in `workout/api.ts` actually calls;
+      `selectExercisesForMuscleGroup` picked via `pickForGroup` directly, so
+      real `position` values reflected DB join order, not compound-before-
+      isolation. `orderSession` is now exported from `scoring.ts` and applied
+      in `selectExercisesForMuscleGroup` before returning. Direct unit tests
+      added (`__tests__/scoring.test.ts`, `orderSession` describe block) —
+      previously it was only exercised indirectly through `buildWorkout`,
+      which no production code path uses.
 - [ ] **(Optional)** — prune remaining `pattern: null` in-pool oddballs
       (e.g. `Neck_Press`, `Isometric_Wipers`); replace rule-based `similarity`
       with embeddings post-MVP.
