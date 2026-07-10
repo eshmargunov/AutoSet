@@ -14,14 +14,20 @@ import {
 } from '@/db/schema';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
-import { distributeExerciseCounts, orderSession, pickForGroup, splitPreferences } from './scoring';
+import {
+  distributeExerciseCounts,
+  orderSession,
+  pickForGroup,
+  RECENCY_HISTORY_LENGTH,
+  splitPreferences,
+} from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
 
-// Matches the length of scoring.ts's RECENCY_PENALTY table (soft recency
-// penalty over the last few sessions).
-const RECENT_SESSIONS_TO_EXCLUDE = 3;
+// Derived from scoring.ts's RECENCY_PENALTY table so the two can't drift out
+// of sync (soft recency penalty over the last few sessions).
+const RECENT_SESSIONS_TO_EXCLUDE = RECENCY_HISTORY_LENGTH;
 
 async function getMuscleGroupIdsByNames(names: readonly string[]): Promise<number[]> {
   const rows = await db
@@ -84,12 +90,19 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
 
   const history: SessionRecord[] = [];
-  for (const s of recentSessions) {
-    const rows = await db
-      .select({ exerciseId: workoutExercises.exerciseId })
+  if (recentSessions.length > 0) {
+    const sessionIds = recentSessions.map((s) => s.id);
+    const exerciseRows = await db
+      .select({ sessionId: workoutExercises.sessionId, exerciseId: workoutExercises.exerciseId })
       .from(workoutExercises)
-      .where(eq(workoutExercises.sessionId, s.id));
-    history.push({ date: 0, exerciseIds: rows.map((r) => r.exerciseId) });
+      .where(inArray(workoutExercises.sessionId, sessionIds));
+
+    for (const s of recentSessions) {
+      history.push({
+        date: 0,
+        exerciseIds: exerciseRows.filter((r) => r.sessionId === s.id).map((r) => r.exerciseId),
+      });
+    }
   }
 
   const equipmentRows = await db.selectDistinct({ equipment: exercises.equipment }).from(exercises);

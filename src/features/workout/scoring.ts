@@ -65,6 +65,10 @@ const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, expert
 // degrades gracefully on small pools.
 const RECENCY_PENALTY = [1.5, 0.8, 0.35];
 
+// Exported so api.ts's history-fetch limit can derive from this array's
+// length instead of duplicating it as a separate magic number.
+export const RECENCY_HISTORY_LENGTH = RECENCY_PENALTY.length;
+
 // Similarity weights used by MMR to avoid two near-identical movements.
 const SIM_PATTERN = 0.5;
 const SIM_REGION = 0.4;
