@@ -117,17 +117,29 @@ async function selectExercisesForMuscleGroup(
   ctx: WorkoutContext,
   muscleGroupId: number,
   count: number,
+  excludeIds: ReadonlySet<string>,
 ): Promise<Exercise[]> {
+  // role = 'primary' only: exerciseMuscles also carries 'secondary' rows
+  // (e.g. Bench Press -> triceps), and without this filter an exercise
+  // shows up in every muscle group it merely assists, not just the one it
+  // targets. That both dilutes a group's pool with off-target movements and
+  // — combined with excludeIds below — is what let the same exercise get
+  // picked twice in one session (once per group it happened to touch).
   const poolRows = await db
     .select()
     .from(exercises)
     .innerJoin(exerciseMuscles, eq(exerciseMuscles.exerciseId, exercises.id))
-    .where(eq(exerciseMuscles.muscleGroupId, muscleGroupId));
+    .where(and(eq(exerciseMuscles.muscleGroupId, muscleGroupId), eq(exerciseMuscles.role, 'primary')));
 
   // poolExercises() is generic over the closed Enrichment taxonomy (region/
   // pattern), which the exercises table stores as plain nullable text —
   // filter inline rather than widening the schema's column types for this.
-  const pool = poolRows.map((row) => row.exercises).filter((e) => !e.excludeFromPool);
+  // excludeIds hard-excludes exercises already picked for an earlier muscle
+  // group in this same session (startWorkoutSession loops per DB muscle
+  // group, so nothing else prevents a cross-group duplicate).
+  const pool = poolRows
+    .map((row) => row.exercises)
+    .filter((e) => !e.excludeFromPool && !excludeIds.has(e.id));
   if (pool.length === 0) return [];
 
   const primaryMuscleRows = await db
@@ -207,34 +219,55 @@ export async function startWorkoutSession(userId: number): Promise<number> {
   const entry = await determineNextRotationEntry(userId);
   const muscleGroupIds = await getMuscleGroupIdsByNames(entry.muscleNames);
   const ctx = await buildWorkoutContext(userId);
-
-  const [session] = await db
-    .insert(workoutSessions)
-    .values({ userId, startedAt: new Date(), status: 'in_progress' })
-    .returning();
-
-  await db
-    .insert(workoutSessionMuscleGroups)
-    .values(muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })));
-
   const counts = distributeExerciseCounts(muscleGroupIds.length);
 
-  let position = 0;
+  // Selection is read-only (and awaits the pool/preference queries), so it
+  // happens before the transaction below. usedExerciseIds is threaded
+  // through the loop so a later group in the same session can't re-pick an
+  // exercise an earlier group already claimed.
+  const usedExerciseIds = new Set<string>();
+  const selectedByGroup: Exercise[][] = [];
   for (let i = 0; i < muscleGroupIds.length; i++) {
-    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i]);
-    for (const exercise of selected) {
-      await db.insert(workoutExercises).values({
-        sessionId: session.id,
-        exerciseId: exercise.id,
-        position: position++,
-        targetSets: exercise.targetSetsDefault,
-        targetReps: exercise.targetRepsDefault,
-        completed: false,
-      });
-    }
+    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i], usedExerciseIds);
+    for (const exercise of selected) usedExerciseIds.add(exercise.id);
+    selectedByGroup.push(selected);
   }
 
-  return session.id;
+  // Writes are wrapped in a transaction so a crash/kill mid-session-creation
+  // can't leave an orphaned in_progress session with a partial exercise
+  // list. The expo-sqlite driver runs transactions synchronously (see
+  // drizzle-orm/expo-sqlite's session.js), so the callback must stay
+  // synchronous — .run()/.all() instead of await, per drizzle's documented
+  // pattern for sync SQLite drivers.
+  return db.transaction((tx) => {
+    const [session] = tx
+      .insert(workoutSessions)
+      .values({ userId, startedAt: new Date(), status: 'in_progress' })
+      .returning()
+      .all();
+
+    tx.insert(workoutSessionMuscleGroups)
+      .values(muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })))
+      .run();
+
+    let position = 0;
+    for (const selected of selectedByGroup) {
+      for (const exercise of selected) {
+        tx.insert(workoutExercises)
+          .values({
+            sessionId: session.id,
+            exerciseId: exercise.id,
+            position: position++,
+            targetSets: exercise.targetSetsDefault,
+            targetReps: exercise.targetRepsDefault,
+            completed: false,
+          })
+          .run();
+      }
+    }
+
+    return session.id;
+  });
 }
 
 export async function getWorkoutSession(sessionId: number): Promise<WorkoutSessionDetail | null> {
