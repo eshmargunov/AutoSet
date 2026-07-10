@@ -5,6 +5,7 @@ import m0000 from './0000_abnormal_sunset_bain.sql';
 import m0001 from './0001_new_moondragon.sql';
 import m0002 from './0002_silly_the_hunter.sql';
 import m0003 from './0003_boring_lifeguard.sql';
+import m0004 from './0004_smiling_harry_osborn.sql';
 
   export default {
     journal,
@@ -12,7 +13,8 @@ import m0003 from './0003_boring_lifeguard.sql';
       m0000,
 m0001,
 m0002,
-m0003
+m0003,
+m0004
     }
   }
   

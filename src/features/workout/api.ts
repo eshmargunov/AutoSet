@@ -68,10 +68,13 @@ function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): Scorin
 }
 
 // Builds the scoring context shared across all muscle groups in a session:
-// user level, recent history (for the soft recency penalty), available
-// equipment, and the user's liked/disliked exercises.
+// user goal and level, recent history (for the soft recency penalty),
+// available equipment, and the user's liked/disliked exercises.
 async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
-  const [user] = await db.select({ fitnessLevel: users.fitnessLevel }).from(users).where(eq(users.id, userId));
+  const [user] = await db
+    .select({ fitnessLevel: users.fitnessLevel, goal: users.goal })
+    .from(users)
+    .where(eq(users.id, userId));
 
   const recentSessions = await db
     .select({ id: workoutSessions.id })
@@ -101,7 +104,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   const { likes, dislikes } = splitPreferences(preferenceRows);
 
   return {
-    goal: 'hypertrophy',
+    goal: user?.goal ?? 'hypertrophy',
     level: toScoringLevel(user?.fitnessLevel ?? 'beginner'),
     availableEquipment,
     history,

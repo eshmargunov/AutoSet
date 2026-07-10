@@ -298,6 +298,18 @@ Use `poolExercises(enriched)` to get the selectable set.
       added (`__tests__/scoring.test.ts`, `orderSession` describe block) —
       previously it was only exercised indirectly through `buildWorkout`,
       which no production code path uses.
+- [x] **`ctx.goal` was hardcoded to `'hypertrophy'`** for every user —
+      `users` had a `fitnessLevel` column feeding `ctx.level` but nothing
+      backing `ctx.goal`, so `goalFit`'s strength/endurance branches were
+      dead for every real session. Added a `goal` column to `users`
+      (migration `0004_smiling_harry_osborn.sql`,
+      `enum: ['strength', 'hypertrophy', 'endurance']` — matches
+      `scoring.ts`'s `Goal` type exactly, no translation needed unlike
+      `fitnessLevel` -> `Level`), a segmented-control picker on the
+      onboarding screen next to fitness level, and `buildWorkoutContext` now
+      reads `user.goal` instead of the literal. Existing rows default to
+      `'hypertrophy'` (same as the old hardcoded behavior) via the column
+      default, so no backfill needed.
 - [ ] **(Optional)** — prune remaining `pattern: null` in-pool oddballs
       (e.g. `Neck_Press`, `Isometric_Wipers`); replace rule-based `similarity`
       with embeddings post-MVP.

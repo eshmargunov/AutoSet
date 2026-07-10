@@ -11,6 +11,13 @@ export const users = sqliteTable('users', {
   fitnessLevel: text('fitness_level', {
     enum: ['beginner', 'intermediate', 'advanced'],
   }).notNull(),
+  // Feeds WorkoutContext.goal in scoring.ts (goalFit: strength favors
+  // compounds, endurance favors isolation, hypertrophy is a light middle
+  // ground) — see ALGORITHM.md. Matches scoring.ts's Goal type exactly, no
+  // vocabulary translation needed (unlike fitnessLevel -> Level).
+  goal: text('goal', { enum: ['strength', 'hypertrophy', 'endurance'] })
+    .notNull()
+    .default('hypertrophy'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 

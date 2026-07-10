@@ -61,9 +61,9 @@ If muscle-group tagging from free-exercise-db turns out insufficient for the sel
 ## Onboarding (first launch)
 
 Before the main flow is usable, a first-launch onboarding sets up basic profile
-info only (name, weight, height, fitness level). Editable later from the
-Profile screen — onboarding is just the first-time setup, not a one-time
-locked choice.
+info only (name, weight, height, fitness level, training goal). Editable later
+from the Profile screen — onboarding is just the first-time setup, not a
+one-time locked choice.
 
 There is deliberately no weekly schedule setup: an earlier design asked the
 user to assign muscle groups to specific days of the week, but nothing
@@ -77,7 +77,7 @@ instead fully automatic, based on training history (see "Screens" and
 A left-side drawer menu gives access to secondary screens, alongside the main 5-screen workout flow (where the user spends ~80% of their time):
 
 - **Workout history** — list of past sessions (date, muscle groups trained, duration, volume); tapping a session opens a read-only detail view (same shape as the workout screen, but showing what was actually logged).
-- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced — informational only in MVP, not yet used by the selection algorithm).
+- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced), and training goal (strength / muscle growth / endurance). Both feed the selection algorithm directly (level penalizes exercises above the user, goal shifts the compound-vs-isolation balance) — see "Exercise selection algorithm" below.
 
 ## Screens (MVP)
 
