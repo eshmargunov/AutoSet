@@ -230,6 +230,10 @@ Use `poolExercises(enriched)` to get the selectable set.
 
 ## 4. What's to do
 
+> Decision log, chronological — kept for context on *why* each change
+> happened. For a current, deduplicated list of what's actually still open,
+> see §6 "Known tech debt" instead.
+
 - [x] **`Level` fix** (`advanced` → `expert`) — done in `scoring.ts`.
 - [x] **Stricter filtering** — `excludeFromPool` covers non-strength categories,
       broadened technical filter (clean/snatch/jerk/muscle-up/get-up regardless of
@@ -247,8 +251,7 @@ Use `poolExercises(enriched)` to get the selectable set.
       `src/features/workout/api.ts`'s `selectExercisesForMuscleGroup` filters
       out `excludeFromPool` exercises and picks via `pickForGroup` (scoring +
       softmax + MMR) instead of pure random sampling.
-- [ ] **Human review** — eyeball the 45 staples and the `priority: 1` bucket, and
-      skim the 289 excluded to confirm nothing useful was cut.
+- [ ] **Human review** — still open, see §6 item 1.
 - [x] **Recency vs dominance tuning** — validated with a simulation
       (`__tests__/scoring.test.ts`, "recency/temperature tuning") against the
       worst case for repetition: a 3-exercise pool with one dominant P3
@@ -260,7 +263,7 @@ Use `poolExercises(enriched)` to get the selectable set.
       the simulation is now a permanent regression test with tolerance bounds
       so a future change to those constants that breaks either property (all
       one exercise, or no dominance at all) fails loudly.
-- [ ] **Calibrate heuristics** — `goalFit` / `levelFit` are constant stubs.
+- [ ] **Calibrate heuristics** — still open, see §6 item 2.
 - [x] **Unit tests** — `__tests__/scoring.test.ts` and `__tests__/enrichment.test.ts`,
       all deterministic via an injected seeded `rng` (mulberry32). Covers
       `scoreExercise`'s individual terms, `softmaxSample`'s greedy-limit and
@@ -310,9 +313,7 @@ Use `poolExercises(enriched)` to get the selectable set.
       reads `user.goal` instead of the literal. Existing rows default to
       `'hypertrophy'` (same as the old hardcoded behavior) via the column
       default, so no backfill needed.
-- [ ] **(Optional)** — prune remaining `pattern: null` in-pool oddballs
-      (e.g. `Neck_Press`, `Isometric_Wipers`); replace rule-based `similarity`
-      with embeddings post-MVP.
+- [ ] **(Optional)** — still open, see §6 items 6-7.
 
 **MVP scope reminder:** softmax sampling + `priority` + coverage (region/pattern)
 + equipment filter delivers ~80% of the value cheaply. Personalization is a
@@ -361,6 +362,8 @@ const workout = buildWorkout(
 );
 ```
 
+---
+
 ### Open coupling note — resolved
 
 `Region` / `Pattern` / `Priority` are centralized in
@@ -371,3 +374,45 @@ columns (`region`, `pattern`) stay plain nullable `text` — `assertEnrichment`
 at seed time is the guarantee that every stored value is a taxonomy member, so
 call sites that read from the DB (e.g. `workout/api.ts`) cast once at the
 read boundary instead of widening the schema's column types.
+
+---
+
+## 6. Known tech debt (exercise-selection algorithm)
+
+Current, deduplicated list of what's actually left — supersedes the
+individual `[ ]` items scattered through §4 (kept there as a decision log
+with full context, not repeated here). Ordered roughly by product impact.
+
+1. **Human review never happened.** Nobody has manually eyeballed the 45
+   curated `STAPLES`, the `priority: 1` bucket, or the 289 excluded exercises
+   end-to-end. There's a real chance a genuinely good exercise got excluded
+   by an overzealous name-keyword rule, or a mediocre one got curated as a
+   staple. Needs a human with training knowledge, not another engineering pass.
+2. **`goalFit` / `levelFit` are constant stubs**, e.g.
+   `strength: compound ? 0.6 : -0.2`. Directionally reasonable, never
+   calibrated against training literature or real usage/outcome data.
+3. **Equipment hard-filter is currently a no-op in production.**
+   `buildWorkoutContext` sets `availableEquipment` to *every* equipment type
+   present anywhere in the `exercises` table, not what the user actually has
+   — so `scoreExercise`'s `-Infinity` equipment exclusion never fires for any
+   real user today. The scoring logic supports per-user equipment
+   constraints; nothing calls it with real constraints. See PRODUCT.md.
+4. **Two independently-maintained constants must be kept in sync by hand:**
+   `RECENT_SESSIONS_TO_EXCLUDE` (`workout/api.ts`, `= 3`) and the length of
+   `RECENCY_PENALTY` (`scoring.ts`, 3 entries). Nothing enforces they match —
+   drift either one and the DB fetches more or less history than the penalty
+   curve actually consumes (silent, not a crash).
+5. **Zero automated test coverage for `workout/api.ts`.** Rotation-entry
+   selection (`determineNextRotationEntry`), session/position creation, and
+   preference persistence are only verified by hand (emulator + one-off
+   simulation scripts in chat history) — confirmed structurally impossible
+   under the current Jest setup as-is (`require('../src/features/workout/api')`
+   fails immediately: no `@/` path-alias mapping and no `expo-sqlite` mock).
+   Only the pure, DB-free `scoring.ts` / `enrichment.ts` layer is unit tested.
+6. **~14–17 pooled exercises have `pattern: null`** (exotic movements like
+   `Neck_Press`, `Isometric_Wipers`). MMR diversity for those falls back to
+   `force` + muscle overlap only — weaker than pattern-based diversity for
+   that small subset. Optional cleanup, not a correctness bug.
+7. **`similarity()` is rule-based, not semantic** (pattern/region/force/
+   shared-muscle matching). Could be replaced with embeddings for better
+   diversity judgment post-MVP. Deliberately deferred, not a bug.
