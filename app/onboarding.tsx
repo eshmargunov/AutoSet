@@ -11,6 +11,12 @@ const FITNESS_LEVEL_OPTIONS = [
   { value: 'advanced' as const, label: 'Advanced' },
 ];
 
+const GOAL_OPTIONS = [
+  { value: 'strength' as const, label: 'Strength' },
+  { value: 'hypertrophy' as const, label: 'Muscle growth' },
+  { value: 'endurance' as const, label: 'Endurance' },
+];
+
 export default function OnboardingScreen() {
   const wizard = useOnboardingWizard();
 
@@ -45,11 +51,20 @@ export default function OnboardingScreen() {
       />
 
       <Text className="mb-2 text-sm font-semibold">Fitness level</Text>
-      <View className="mb-8">
+      <View className="mb-6">
         <SegmentedControl
           options={FITNESS_LEVEL_OPTIONS}
           value={wizard.profile.fitnessLevel}
           onChange={wizard.setFitnessLevel}
+        />
+      </View>
+
+      <Text className="mb-2 text-sm font-semibold">Goal</Text>
+      <View className="mb-8">
+        <SegmentedControl
+          options={GOAL_OPTIONS}
+          value={wizard.profile.goal}
+          onChange={wizard.setGoal}
         />
       </View>
 

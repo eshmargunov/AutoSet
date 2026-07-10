@@ -1,0 +1,150 @@
+// Unit tests for src/db/seed/enrichment.ts.
+
+import {
+  assertEnrichment,
+  classifyExclusion,
+  classifyExercise,
+  enrichAll,
+  poolExercises,
+  STAPLES,
+  type RawExercise,
+} from '../src/db/seed/enrichment';
+
+function makeRaw(o: Partial<RawExercise> & { id: string; name: string }): RawExercise {
+  return {
+    id: o.id,
+    name: o.name,
+    force: o.force ?? null,
+    level: o.level ?? 'beginner',
+    mechanic: o.mechanic ?? null,
+    equipment: o.equipment ?? 'barbell',
+    primaryMuscles: o.primaryMuscles ?? ['chest'],
+    secondaryMuscles: o.secondaryMuscles ?? [],
+    category: o.category ?? 'strength',
+  };
+}
+
+describe('classifyExercise — pattern', () => {
+  // Regression test for the substring-collision bug documented in
+  // ALGORITHM.md §2b: a bare `.includes('chin')` matched inside "machine",
+  // mislabeling every Machine/Smith Machine press as vertical_pull.
+  test('does not mistake "machine" for "chin" (word-boundary matcher)', () => {
+    const e = makeRaw({
+      id: 'Smith_Machine_Close-Grip_Bench_Press',
+      name: 'Smith Machine Close-Grip Bench Press',
+      primaryMuscles: ['chest'],
+    });
+    expect(classifyExercise(e).pattern).toBe('close_grip_press');
+  });
+
+  test('a plain machine bench press is a horizontal_press, not a vertical_pull', () => {
+    const e = makeRaw({ id: 'Smith_Machine_Bench_Press', name: 'Smith Machine Bench Press' });
+    expect(classifyExercise(e).pattern).toBe('horizontal_press');
+  });
+
+  test('a real chin-up is a vertical_pull', () => {
+    const e = makeRaw({ id: 'Chin-Up', name: 'Chin-Up', primaryMuscles: ['lats'] });
+    expect(classifyExercise(e).pattern).toBe('vertical_pull');
+  });
+
+  test('romanian deadlift is a hip_hinge, not a generic deadlift squat pattern', () => {
+    const e = makeRaw({ id: 'Romanian_Deadlift', name: 'Romanian Deadlift', primaryMuscles: ['hamstrings'] });
+    expect(classifyExercise(e).pattern).toBe('hip_hinge');
+  });
+});
+
+describe('classifyExercise — region', () => {
+  test('incline bench press is chest_upper', () => {
+    const e = makeRaw({ id: 'Incline_Bench_Press', name: 'Incline Barbell Bench Press', primaryMuscles: ['chest'] });
+    expect(classifyExercise(e).region).toBe('chest_upper');
+  });
+
+  test('flat bench press is chest_mid, not miscategorized by "flat" containing "lat"', () => {
+    const e = makeRaw({ id: 'Flat_Bench_Press', name: 'Flat Barbell Bench Press', primaryMuscles: ['chest'] });
+    expect(classifyExercise(e).region).toBe('chest_mid');
+  });
+
+  test('lying leg curl is ham_curl (knee flexion), not ham_hinge', () => {
+    const e = makeRaw({ id: 'Lying_Leg_Curls', name: 'Lying Leg Curls', primaryMuscles: ['hamstrings'] });
+    expect(classifyExercise(e).region).toBe('ham_curl');
+  });
+});
+
+describe('classifyExercise — priority', () => {
+  test('curated staples always get priority 3', () => {
+    const id = [...STAPLES][0];
+    const e = makeRaw({ id, name: id.replace(/_/g, ' ') });
+    expect(classifyExercise(e).priority).toBe(3);
+  });
+
+  test('expert-level exercises are pushed down to priority 1 even off-staple', () => {
+    const e = makeRaw({ id: 'Some_Expert_Lift', name: 'Some Expert Lift', level: 'expert' });
+    expect(classifyExercise(e).priority).toBe(1);
+  });
+
+  test('olympic weightlifting / strongman categories are priority 1', () => {
+    const olympic = makeRaw({ id: 'Snatch_Test', name: 'Snatch Test', category: 'olympic weightlifting' });
+    const strongman = makeRaw({ id: 'Yoke_Walk_Test', name: 'Yoke Walk Test', category: 'strongman' });
+    expect(classifyExercise(olympic).priority).toBe(1);
+    expect(classifyExercise(strongman).priority).toBe(1);
+  });
+
+  test('standard well-equipped strength work defaults to priority 2', () => {
+    const e = makeRaw({ id: 'Cable_Test_Row', name: 'Cable Test Row', equipment: 'cable', category: 'strength' });
+    expect(classifyExercise(e).priority).toBe(2);
+  });
+});
+
+describe('classifyExclusion', () => {
+  test('excludes non-strength categories', () => {
+    const e = makeRaw({ id: 'Some_Stretch', name: 'Some Stretch', category: 'stretching' });
+    expect(classifyExclusion(e)).toBe('category');
+  });
+
+  test('excludes technical lifts by name even when tagged strength', () => {
+    const e = makeRaw({ id: 'Dumbbell_Clean', name: 'Dumbbell Clean', category: 'strength' });
+    expect(classifyExclusion(e)).toBe('technical_lift');
+  });
+
+  test('excludes odd-object / outdoor implements', () => {
+    const e = makeRaw({ id: 'Farmer_Walk', name: "Farmer's Walk", category: 'strength' });
+    expect(classifyExclusion(e)).toBe('odd_object');
+  });
+
+  test('excludes partner-required movements', () => {
+    const e = makeRaw({ id: 'Prone_Manual_Hamstring', name: 'Prone Manual Hamstring', category: 'strength' });
+    expect(classifyExclusion(e)).toBe('partner_required');
+  });
+
+  test('keeps optional-spotter lifts like the bench press', () => {
+    const e = makeRaw({ id: 'Barbell_Bench_Press_-_Medium_Grip', name: 'Barbell Bench Press - Medium Grip' });
+    expect(classifyExclusion(e)).toBeNull();
+  });
+});
+
+describe('enrichAll / assertEnrichment / poolExercises', () => {
+  const raw: RawExercise[] = [
+    makeRaw({ id: 'Barbell_Bench_Press_-_Medium_Grip', name: 'Barbell Bench Press - Medium Grip' }),
+    makeRaw({ id: 'Dumbbell_Clean', name: 'Dumbbell Clean' }),
+    makeRaw({ id: 'Some_Stretch', name: 'Some Stretch', category: 'stretching' }),
+  ];
+
+  test('enrichAll + assertEnrichment does not throw on well-formed data', () => {
+    expect(() => assertEnrichment(enrichAll(raw))).not.toThrow();
+  });
+
+  test('assertEnrichment throws on an out-of-taxonomy region/pattern', () => {
+    const bad = enrichAll(raw);
+    // @ts-expect-error deliberately corrupting a value to test the CI gate
+    bad[0].region = 'not_a_real_region';
+    expect(() => assertEnrichment(bad)).toThrow(/Unknown region/);
+  });
+
+  test('poolExercises drops everything flagged excludeFromPool', () => {
+    const enriched = enrichAll(raw);
+    const pool = poolExercises(enriched);
+    expect(pool.some((e) => e.id === 'Dumbbell_Clean')).toBe(false); // technical_lift
+    expect(pool.some((e) => e.id === 'Some_Stretch')).toBe(false); // category
+    expect(pool.some((e) => e.id === 'Barbell_Bench_Press_-_Medium_Grip')).toBe(true);
+  });
+});

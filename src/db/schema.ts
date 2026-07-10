@@ -11,6 +11,13 @@ export const users = sqliteTable('users', {
   fitnessLevel: text('fitness_level', {
     enum: ['beginner', 'intermediate', 'advanced'],
   }).notNull(),
+  // Feeds WorkoutContext.goal in scoring.ts (goalFit: strength favors
+  // compounds, endurance favors isolation, hypertrophy is a light middle
+  // ground) — see ALGORITHM.md. Matches scoring.ts's Goal type exactly, no
+  // vocabulary translation needed (unlike fitnessLevel -> Level).
+  goal: text('goal', { enum: ['strength', 'hypertrophy', 'endurance'] })
+    .notNull()
+    .default('hypertrophy'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 
@@ -28,12 +35,22 @@ export const exercises = sqliteTable('exercises', {
   category: text('category').notNull(),
   equipment: text('equipment'),
   level: text('level', { enum: ['beginner', 'intermediate', 'expert'] }).notNull(),
-  force: text('force'),
-  mechanic: text('mechanic'),
+  force: text('force', { enum: ['push', 'pull', 'static'] }),
+  mechanic: text('mechanic', { enum: ['compound', 'isolation'] }),
   instructions: text('instructions', { mode: 'json' }).$type<string[]>().notNull(),
   previewImagePath: text('preview_image_path').notNull(),
   targetSetsDefault: integer('target_sets_default').notNull(),
   targetRepsDefault: integer('target_reps_default').notNull(),
+
+  // Enrichment fields derived at seed time (src/db/seed/enrichment.ts) — see
+  // ALGORITHM.md. Not shipped by free-exercise-db itself.
+  priority: integer('priority').notNull().default(1).$type<1 | 2 | 3>(),
+  region: text('region'),
+  pattern: text('pattern'),
+  excludeFromPool: integer('exclude_from_pool', { mode: 'boolean' }).notNull().default(false),
+  excludeReason: text('exclude_reason', {
+    enum: ['category', 'technical_lift', 'odd_object', 'partner_required'],
+  }),
 });
 
 // Which muscle groups an exercise trains (maps to the dataset's
@@ -50,6 +67,28 @@ export const exerciseMuscles = sqliteTable(
     role: text('role', { enum: ['primary', 'secondary'] }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.exerciseId, table.muscleGroupId] })],
+);
+
+// A user's explicit opinion on a specific exercise — feeds
+// WorkoutContext.likes / .dislikes in scoring.ts: 'liked' gives a scoring
+// bonus, 'disliked' hard-excludes the exercise from selection (unless the
+// muscle group's pool would otherwise fall short of its target count). One
+// row per (user, exercise) — a preference can only be one or the other, not
+// both, so liking an exercise you'd previously disliked overwrites the row
+// rather than stacking.
+export const exercisePreferences = sqliteTable(
+  'exercise_preferences',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    preference: text('preference', { enum: ['liked', 'disliked'] }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],
 );
 
 // One row per gym visit — this is "workout history"; history is just a query
@@ -110,6 +149,12 @@ export const sets = sqliteTable('sets', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   workoutSessions: many(workoutSessions),
+  exercisePreferences: many(exercisePreferences),
+}));
+
+export const exercisePreferencesRelations = relations(exercisePreferences, ({ one }) => ({
+  user: one(users, { fields: [exercisePreferences.userId], references: [users.id] }),
+  exercise: one(exercises, { fields: [exercisePreferences.exerciseId], references: [exercises.id] }),
 }));
 
 export const muscleGroupsRelations = relations(muscleGroups, ({ many }) => ({

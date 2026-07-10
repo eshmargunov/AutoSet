@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `goal` text DEFAULT 'hypertrophy' NOT NULL;

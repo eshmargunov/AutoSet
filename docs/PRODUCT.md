@@ -21,7 +21,7 @@ The core differentiator is **smart exercise selection**, not just logging:
 
 This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an active workout planner that removes the "what should I do today" decision fatigue — while still logging sets, weight, and reps like a standard tracker.
 
-> Note: the exact selection algorithm (how much randomness vs. progressive structure, how many exercises per muscle group per session, how "recently used" is defined) needs to be designed separately — see open questions below.
+> The exact selection algorithm (randomness vs. progressive structure, exercises per session, how "recently used" is defined) is designed and implemented — see "Muscle group rotation" / "Exercise selection algorithm" below and `ALGORITHM.md` for full detail.
 
 ## Competitors
 
@@ -33,7 +33,8 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 2. Muscle-group selection screen at the start of a workout
 3. Automatic exercise selection for the session, based on:
    - selected muscle group(s)
-   - exclusion of exercises used in the recent previous session(s) for that muscle group
+   - a soft, decaying penalty (not a hard exclusion) for exercises used in the last few sessions for that muscle group, so variety doesn't fight progressive overload
+   - a soft boost for exercises the user has liked, and a hard exclusion for exercises they've disliked (see "Exercise likes/dislikes" below)
 4. Workout logging: sets, reps, weight per exercise
 5. Rest timer between sets
 6. Workout history (past sessions, what was done and when)
@@ -60,9 +61,9 @@ If muscle-group tagging from free-exercise-db turns out insufficient for the sel
 ## Onboarding (first launch)
 
 Before the main flow is usable, a first-launch onboarding sets up basic profile
-info only (name, weight, height, fitness level). Editable later from the
-Profile screen — onboarding is just the first-time setup, not a one-time
-locked choice.
+info only (name, weight, height, fitness level, training goal). Editable later
+from the Profile screen — onboarding is just the first-time setup, not a
+one-time locked choice.
 
 There is deliberately no weekly schedule setup: an earlier design asked the
 user to assign muscle groups to specific days of the week, but nothing
@@ -76,7 +77,7 @@ instead fully automatic, based on training history (see "Screens" and
 A left-side drawer menu gives access to secondary screens, alongside the main 5-screen workout flow (where the user spends ~80% of their time):
 
 - **Workout history** — list of past sessions (date, muscle groups trained, duration, volume); tapping a session opens a read-only detail view (same shape as the workout screen, but showing what was actually logged).
-- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced — informational only in MVP, not yet used by the selection algorithm).
+- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced), and training goal (strength / muscle growth / endurance). Both feed the selection algorithm directly (level penalizes exercises above the user, goal shifts the compound-vs-isolation balance) — see "Exercise selection algorithm" below.
 
 ## Screens (MVP)
 
@@ -84,59 +85,107 @@ Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
-3. **Workout screen (main)** — the generated exercise list for the session (e.g. 2 back + 2 biceps exercises). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
-4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Returns to screen 3.
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
+4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Also where the user can like or dislike the exercise (see "Exercise likes/dislikes" below). Returns to screen 3.
 5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and closes the workout loop.
 
-## Muscle group rotation (MVP)
+## Muscle group rotation
 
 Which muscle group(s) to train each session is chosen automatically from a
-fixed 3-way rotation, cycled by session order rather than calendar day:
+fixed **Push / Pull / Legs** rotation, cycled by session order rather than
+calendar day:
 
-1. Back + Biceps
-2. Chest + Triceps
-3. Legs + Shoulders
+1. **Push** — chest, shoulders, triceps
+2. **Pull** — back (lats, middle back, lower back), biceps
+3. **Legs** — quads, hamstrings, glutes, calves, adductors, abductors
+
+Grouped by movement pattern rather than raw body part — e.g. shoulders sit on
+Push (they're a synergist in bench/overhead press), not on leg day. This
+follows the frequency research of the last ~20 years (Schoenfeld et al.'s
+2016 meta-analysis and later work): training a muscle **2×/week beats
+1×/week** at equal weekly volume, which a 3-entry rotation delivers
+automatically at typical gym-going frequency, unlike the classic 5-day
+"one body part per day" bro split.
 
 To pick the next session's groups: find the most recent **completed**
 workout session, match the muscle groups it trained against the 3 rotation
 entries above (best overlap), and advance to the next entry (wrapping
 around). If there is no completed session yet (the user's very first
-workout), default to entry 1 — **Back + Biceps**.
+workout), default to entry 1 — **Push**.
 
 This requires no schedule setup and no user input: it's derived entirely from
 workout history, so a skipped or reordered session just shifts the rotation
 rather than breaking it.
 
-## Exercise selection algorithm (MVP)
+## Exercise selection algorithm
 
-Deliberately the simplest version that still honors the core value proposition (variety, no manual planning):
+Every session is **5 to 7 exercises total** — never fewer, never more —
+spread as evenly as possible across the session's muscle groups so each one
+gets at least one exercise (e.g. a Push day picks roughly 2 chest + 2
+shoulders + 1 triceps; a Legs day, spanning more distinct muscle tags, picks
+close to 1 per tag). This replaced an earlier "2 exercises per muscle group,
+whatever that adds up to" rule, which produced session lengths anywhere from
+4 to 14 exercises purely as a side effect of how many muscle tags a given
+body region happens to have in the exercise database — not a real
+training-volume decision.
 
-**Rule**: for each selected muscle group, pick 2 exercises at random from that group's pool, excluding exercises used in the last **N = 3** sessions that trained that muscle group.
+Within that budget, exercises aren't picked purely at random. Each candidate
+gets a relevance score (curated "how staple is this movement" priority,
+compound-movement bonus, a soft penalty for recent repeats that decays over
+~3 sessions rather than a hard exclusion, a boost if the user has liked this
+exercise, fit to the user's goal and level, and a hard filter for
+unavailable equipment or exercises the user has disliked), then one is
+sampled with probability weighted by that score — good exercises come up more often but
+not always, so variety survives without forcing a swap on every session
+(important, since **progressive overload — adding weight/reps on the same
+lift over time — drives results more than exercise choice does**). When two
+exercises are picked for the same body region, the second is chosen to
+complement rather than duplicate the first (e.g. not two flat-bench
+variations back to back). Full detail, scoring weights, and the underlying
+research/tuning are in `ALGORITHM.md` (engineering design doc, not
+duplicated here).
 
-```
-function selectExercises(muscleGroups, N = 3):
-  result = []
-  for group in muscleGroups:
-    recentlyUsed = getExerciseIdsUsedInLastNSessions(group, N)
-    pool = getExercisesByMuscleGroup(group) - recentlyUsed
+## Exercise likes/dislikes
 
-    if pool.size < 2:
-      # fallback: not enough fresh exercises left (small muscle group,
-      # limited data) — ignore the exclusion rather than block the workout
-      pool = getExercisesByMuscleGroup(group)
+The auto-selected exercise database has broad coverage (~870 movements), so
+it inevitably includes plenty of legitimate but less-familiar variants
+(e.g. Good Morning, Floor Press) alongside the obvious defaults — not
+"wrong" exercises, just not what a given user personally wants to see. Since
+substitution (picking a specific replacement) is out of MVP scope, the
+exercise detail screen instead offers two lightweight signals, per exercise,
+per user:
 
-    result.append(randomSample(pool, 2))
-  return result
-```
+- **Like** — a soft boost, so this specific exercise is favored more often
+  (still probabilistic, not "always pick this").
+- **Dislike** ("don't suggest again") — a hard exclusion from *that user's*
+  own selection pool, unlike the soft recency penalty above.
 
-- `N = 3` is a simple constant, easy to tune later — not user-configurable in MVP.
-- The fallback (drop the exclusion filter if the pool is too small) prevents the app from failing to generate a workout for muscle groups with few tagged exercises in free-exercise-db.
-- No weighting by "effectiveness", equipment availability, or compound-vs-isolation priority in MVP — purely random within the filtered pool. These are candidates for a smarter v2 algorithm.
+A preference is one or the other, not both (liking something you'd
+previously disliked overwrites the dislike), and both are undoable from the
+same screen. Neither affects any other user.
 
-## Open questions (to resolve before/during MVP design)
+## Known limitations (exercise-selection algorithm)
 
-- Should equipment availability (e.g. no barbell at this gym) factor into the exercise pool? Not addressed in MVP — assumes all equipment is available.
-- Smarter ranking (compound vs. isolation, effectiveness scoring) is deferred to a post-MVP version of the algorithm.
+What the algorithm doesn't do yet, in product terms — technical detail and
+the full current list (including pure engineering debt) is in
+`ALGORITHM.md` §6:
+
+- **Equipment availability doesn't actually constrain selection**, even
+  though the algorithm supports it end-to-end. Every user is currently
+  offered exercises using any equipment that exists anywhere in the
+  database, regardless of what their own gym actually has. Not addressed in
+  MVP — assumes all equipment is available to everyone.
+- **The staple/priority curation hasn't been reviewed by a human.** The 45
+  "staple movement" exercises and the ~289 excluded ones were assigned by
+  keyword rules, not eyeballed by someone with training knowledge — there's
+  a real chance something good got excluded or something mediocre got
+  curated as a staple.
+- **The goal/level scoring weights are a first guess, not validated** against
+  training literature or real usage data — may need retuning once there's
+  real usage to learn from.
+- Personalization beyond the current goal/level/history/likes/dislikes signal
+  (e.g. adapting to reported fatigue) is deferred to a post-MVP version of
+  the algorithm.
 
 ## Success metric
 

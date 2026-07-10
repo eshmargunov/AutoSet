@@ -15,6 +15,27 @@
       "when": 1783537677436,
       "tag": "0001_new_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1783569741486,
+      "tag": "0002_silly_the_hunter",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1783684390840,
+      "tag": "0003_boring_lifeguard",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1783685696463,
+      "tag": "0004_smiling_harry_osborn",
+      "breakpoints": true
     }
   ]
 }

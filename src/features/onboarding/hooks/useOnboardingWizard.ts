@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { createUser } from '@/features/profile/api';
-import type { FitnessLevel } from '@/features/profile/types';
+import type { FitnessLevel, Goal } from '@/features/profile/types';
 
 type ProfileFieldErrors = Partial<Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg', string>>;
 
@@ -14,6 +14,7 @@ export function useOnboardingWizard() {
   const [heightCm, setHeightCm] = useState('');
   const [weightKg, setWeightKg] = useState('');
   const [fitnessLevel, setFitnessLevel] = useState<FitnessLevel>('beginner');
+  const [goal, setGoal] = useState<Goal>('hypertrophy');
   const [profileErrors, setProfileErrors] = useState<ProfileFieldErrors>({});
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -50,6 +51,7 @@ export function useOnboardingWizard() {
         heightCm: Number(heightCm),
         weightKg: Number(weightKg),
         fitnessLevel,
+        goal,
       });
       router.replace('/');
     } catch (err) {
@@ -60,13 +62,14 @@ export function useOnboardingWizard() {
   }
 
   return {
-    profile: { firstName, lastName, heightCm, weightKg, fitnessLevel },
+    profile: { firstName, lastName, heightCm, weightKg, fitnessLevel, goal },
     profileErrors,
     setFirstName,
     setLastName,
     setHeightCm,
     setWeightKg,
     setFitnessLevel,
+    setGoal,
     isSubmitting,
     submitError,
     submit,

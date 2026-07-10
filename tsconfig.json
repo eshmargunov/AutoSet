@@ -15,6 +15,9 @@
     "isolatedModules": true,
     "noEmit": true,
     "allowSyntheticDefaultImports": true,
+    "types": [
+      "jest"
+    ],
     "baseUrl": ".",
     "paths": {
       "@/*": [
@@ -43,6 +46,7 @@
   "include": [
     "src/**/*",
     "app/**/*",
+    "__tests__/**/*",
     "*.ts",
     "*.tsx",
     "nativewind-env.d.ts"

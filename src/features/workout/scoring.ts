@@ -1,0 +1,283 @@
+// src/features/workout/scoring.ts
+// Weighted scoring + softmax sampling + MMR diversity for exercise selection.
+//
+// Reframes "random vs most-effective" as a single mechanism: score every
+// candidate, then sample proportional to exp(score / T). Temperature T is the
+// knob between pure randomness (large T) and greedy best-pick (T -> 0).
+// A second exercise per group is chosen with Maximal Marginal Relevance so it
+// complements rather than duplicates the first.
+//
+// region / pattern / priority are enrichment fields (derived at seed time by
+// src/db/seed/enrichment.ts). Region/Pattern/Priority themselves live in
+// ./taxonomy.ts — the single source of truth shared by both modules.
+
+import type { Pattern, Priority, Region } from './taxonomy';
+
+// ---------- Types ----------
+
+// NOTE: matches free-exercise-db, which uses 'expert' (NOT 'advanced').
+export type Level = 'beginner' | 'intermediate' | 'expert';
+export type Goal = 'strength' | 'hypertrophy' | 'endurance';
+
+export interface Exercise {
+  id: string;
+  name: string;
+  force: 'push' | 'pull' | 'static' | null;
+  level: Level;
+  mechanic: 'compound' | 'isolation' | null;
+  equipment: string | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  category: string;
+
+  // Enrichment fields (derived at seed time by enrichment.ts).
+  priority?: Priority;   // 3 = staple movement, 1 = optional. Default 1.
+  region?: Region | null;
+  pattern?: Pattern | null;
+}
+
+export interface SessionRecord {
+  date: number;          // epoch ms
+  exerciseIds: string[];
+}
+
+export interface WorkoutContext {
+  goal: Goal;
+  level: Level;
+  availableEquipment: Set<string>;
+  history: SessionRecord[]; // recent sessions, NEWEST FIRST
+  likes: Set<string>;
+  dislikes: Set<string>;    // swapped-away / disliked
+}
+
+export interface MuscleGroupRequest {
+  group: string;      // display group, e.g. 'back'
+  muscles: string[];  // free-exercise-db muscles it maps to, e.g. ['lats','middle back']
+  count: number;      // how many exercises to pick for this group
+}
+
+// ---------- Tunable constants ----------
+
+const LEVEL_RANK: Record<Level, number> = { beginner: 0, intermediate: 1, expert: 2 };
+
+// How strongly recency suppresses an exercise, by how many sessions ago it
+// appeared. Index 0 = last session. Softer than a hard "exclude last 3" and
+// degrades gracefully on small pools.
+const RECENCY_PENALTY = [1.5, 0.8, 0.35];
+
+// Exported so api.ts's history-fetch limit can derive from this array's
+// length instead of duplicating it as a separate magic number.
+export const RECENCY_HISTORY_LENGTH = RECENCY_PENALTY.length;
+
+// Similarity weights used by MMR to avoid two near-identical movements.
+const SIM_PATTERN = 0.5;
+const SIM_REGION = 0.4;
+const SIM_FORCE = 0.2;
+const SIM_SHARED_MUSCLE = 0.15;
+
+// ---------- Scoring ----------
+
+function recencyPenalty(id: string, history: SessionRecord[]): number {
+  const idx = history.findIndex((s) => s.exerciseIds.includes(id));
+  if (idx === -1) return 0;
+  return -(RECENCY_PENALTY[idx] ?? 0);
+}
+
+function goalFit(e: Exercise, goal: Goal): number {
+  switch (goal) {
+    case 'strength':    return e.mechanic === 'compound' ? 0.6 : -0.2;
+    case 'hypertrophy': return e.mechanic === 'compound' ? 0.3 : 0.2;
+    case 'endurance':   return e.mechanic === 'isolation' ? 0.2 : 0.1;
+  }
+}
+
+function levelFit(e: Exercise, userLevel: Level): number {
+  const gap = LEVEL_RANK[e.level] - LEVEL_RANK[userLevel];
+  if (gap <= 0) return 0;
+  return gap === 1 ? -0.5 : -1.5;
+}
+
+/** Raw relevance. Higher = better fit. -Infinity for hard constraints. */
+export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
+  if (e.equipment && !ctx.availableEquipment.has(e.equipment)) return -Infinity;
+
+  let s = e.priority ?? 1;
+  if (e.mechanic === 'compound') s += 0.5;
+  s += recencyPenalty(e.id, ctx.history);
+  if (ctx.likes.has(e.id)) s += 0.7;
+  s += goalFit(e, ctx.goal);
+  s += levelFit(e, ctx.level);
+  return s;
+}
+
+// ---------- Softmax sampling with temperature ----------
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+/**
+ * Sample one item with probability proportional to exp(score / T).
+ * T -> 0  : greedy (almost always the best)
+ * T large : nearly uniform random
+ * After MMR normalization scores sit ~[-0.3, 0.7], so useful T ~ 0.15..0.3.
+ */
+export function softmaxSample<T>(
+  items: T[],
+  scoreOf: (t: T) => number,
+  temperature: number,
+  rng: () => number = Math.random,
+): T {
+  const scored = items
+    .map((it) => ({ it, s: scoreOf(it) }))
+    .filter((x) => Number.isFinite(x.s));
+
+  if (scored.length === 0) throw new Error('softmaxSample: no eligible items');
+
+  const max = Math.max(...scored.map((x) => x.s)); // stability: prevent overflow
+  const weights = scored.map((x) => Math.exp((x.s - max) / temperature));
+  const total = weights.reduce((a, b) => a + b, 0);
+
+  let r = rng() * total;
+  for (let i = 0; i < scored.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return scored[i].it;
+  }
+  return scored[scored.length - 1].it;
+}
+
+// ---------- MMR: pick a complementary set ----------
+
+/** Rough 0..1 similarity: penalizes duplicate pattern/region/force/muscles. */
+function similarity(a: Exercise, b: Exercise): number {
+  let sim = 0;
+  if (a.pattern && a.pattern === b.pattern) sim += SIM_PATTERN;
+  if (a.region && a.region === b.region) sim += SIM_REGION;
+  if (a.force && a.force === b.force) sim += SIM_FORCE;
+  const shared = a.primaryMuscles.filter((m) => b.primaryMuscles.includes(m)).length;
+  sim += SIM_SHARED_MUSCLE * shared;
+  return clamp01(sim);
+}
+
+export interface PickOptions {
+  temperature?: number; // randomness knob (default 0.2)
+  lambda?: number;      // 1 = pure relevance, 0 = pure diversity (default 0.7)
+  rng?: () => number;
+}
+
+/**
+ * Pick `count` exercises for one muscle-group pool.
+ * Each pick uses softmax over an MMR-adjusted score:
+ *   mmr = λ * normalizedRelevance - (1 - λ) * maxSimilarityToAlreadyPicked
+ */
+export function pickForGroup(
+  pool: Exercise[],
+  ctx: WorkoutContext,
+  count: number,
+  opts: PickOptions = {},
+): Exercise[] {
+  const temperature = opts.temperature ?? 0.2;
+  const lambda = opts.lambda ?? 0.7;
+  const rng = opts.rng ?? Math.random;
+
+  let eligible = pool.filter(
+    (e) => Number.isFinite(scoreExercise(e, ctx)) && !ctx.dislikes.has(e.id),
+  );
+  // Small-pool fallback: allow disliked back if we can't hit the target count.
+  if (eligible.length < count) {
+    eligible = pool.filter((e) => Number.isFinite(scoreExercise(e, ctx)));
+  }
+
+  const relevance = new Map(eligible.map((e) => [e.id, scoreExercise(e, ctx)]));
+  const picked: Exercise[] = [];
+
+  while (picked.length < count) {
+    const remaining = eligible.filter((e) => !picked.includes(e));
+    if (remaining.length === 0) break;
+
+    const rels = remaining.map((e) => relevance.get(e.id)!);
+    const lo = Math.min(...rels);
+    const hi = Math.max(...rels);
+    const norm = (r: number) => (hi > lo ? (r - lo) / (hi - lo) : 1);
+
+    const mmrScore = (e: Exercise): number => {
+      const rel = norm(relevance.get(e.id)!);
+      if (picked.length === 0) return rel;
+      const maxSim = Math.max(...picked.map((p) => similarity(e, p)));
+      return lambda * rel - (1 - lambda) * maxSim;
+    };
+
+    picked.push(softmaxSample(remaining, mmrScore, temperature, rng));
+  }
+
+  return picked;
+}
+
+// ---------- Top-level: build a full session ----------
+
+/** Compounds first, then isolation — standard session ordering. */
+export function orderSession(exercises: Exercise[]): Exercise[] {
+  return [...exercises].sort((a, b) => {
+    const rank = (e: Exercise) => (e.mechanic === 'compound' ? 0 : 1);
+    return rank(a) - rank(b);
+  });
+}
+
+export function buildWorkout(
+  groups: MuscleGroupRequest[],
+  allExercises: Exercise[],
+  ctx: WorkoutContext,
+  opts?: PickOptions,
+): Map<string, Exercise[]> {
+  const result = new Map<string, Exercise[]>();
+  for (const g of groups) {
+    const pool = allExercises.filter((e) =>
+      e.primaryMuscles.some((m) => g.muscles.includes(m)),
+    );
+    result.set(g.group, orderSession(pickForGroup(pool, ctx, g.count, opts)));
+  }
+  return result;
+}
+
+// ---------- Session exercise budget ----------
+//
+// A session always has between MIN and MAX exercises total, regardless of
+// how many distinct muscle-group tags it touches (e.g. a "legs" day may span
+// 7 DB muscle-group rows — quads, hamstrings, glutes, calves, adductors,
+// abductors — while a "chest" day spans only 1-2).
+
+export const MIN_SESSION_EXERCISES = 5;
+export const MAX_SESSION_EXERCISES = 7;
+
+/**
+ * Spreads a session's exercise budget across `groupCount` muscle groups as
+ * evenly as possible, so every group gets at least one exercise (this holds
+ * as long as groupCount <= MAX_SESSION_EXERCISES, true for every rotation
+ * entry today) while the total stays within [MIN_SESSION_EXERCISES,
+ * MAX_SESSION_EXERCISES].
+ */
+export function distributeExerciseCounts(groupCount: number): number[] {
+  if (groupCount === 0) return [];
+  const total = Math.min(MAX_SESSION_EXERCISES, Math.max(MIN_SESSION_EXERCISES, groupCount));
+  const base = Math.floor(total / groupCount);
+  const remainder = total - base * groupCount;
+  return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
+// ---------- Preference rows -> WorkoutContext.likes / .dislikes ----------
+
+/**
+ * Splits flat exercise_preferences rows (one row per exercise per user, see
+ * schema.ts) into the two Sets WorkoutContext expects. Pulled out of
+ * workout/api.ts's buildWorkoutContext so this mapping is unit-testable
+ * without a real database — api.ts can't be exercised in Jest as-is (it pulls
+ * in the expo-sqlite native client at import time).
+ */
+export function splitPreferences(
+  rows: Array<{ exerciseId: string; preference: 'liked' | 'disliked' }>,
+): { likes: Set<string>; dislikes: Set<string> } {
+  const likes = new Set<string>();
+  const dislikes = new Set<string>();
+  for (const row of rows) {
+    (row.preference === 'liked' ? likes : dislikes).add(row.exerciseId);
+  }
+  return { likes, dislikes };
+}
