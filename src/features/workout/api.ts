@@ -485,6 +485,15 @@ export async function finishWorkoutSession(sessionId: number): Promise<void> {
     .where(eq(workoutSessions.id, sessionId));
 }
 
+export type WorkoutFeedback = 'poor' | 'average' | 'excellent';
+
+export async function setWorkoutSessionFeedback(
+  sessionId: number,
+  feedback: WorkoutFeedback,
+): Promise<void> {
+  await db.update(workoutSessions).set({ feedback }).where(eq(workoutSessions.id, sessionId));
+}
+
 export async function getExerciseDetail(exerciseId: string): Promise<ExerciseWithMuscles | null> {
   const [row] = await db.select().from(exercises).where(eq(exercises.id, exerciseId));
   if (!row) return null;

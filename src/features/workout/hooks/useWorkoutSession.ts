@@ -7,8 +7,10 @@ import {
   logSet,
   NoReplacementAvailableError,
   setExerciseCompleted,
+  setWorkoutSessionFeedback,
   swapWorkoutExercise,
 } from '../api';
+import type { WorkoutFeedback } from '../api';
 import type { WorkoutSessionDetail } from '../types';
 
 export type UseWorkoutSession = {
@@ -18,6 +20,7 @@ export type UseWorkoutSession = {
   toggleCompleted: (workoutExerciseId: number, completed: boolean) => Promise<void>;
   finish: () => Promise<void>;
   swapExercise: (workoutExerciseId: number) => Promise<{ ok: true } | { ok: false; reason: string }>;
+  setFeedback: (feedback: WorkoutFeedback) => Promise<void>;
 };
 
 export function useWorkoutSession(sessionId: number, userId?: number): UseWorkoutSession {
@@ -75,5 +78,10 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     }
   }
 
-  return { session, isLoading, logSet: handleLogSet, toggleCompleted, finish, swapExercise };
+  async function setFeedback(feedback: WorkoutFeedback) {
+    await setWorkoutSessionFeedback(sessionId, feedback);
+    await reload();
+  }
+
+  return { session, isLoading, logSet: handleLogSet, toggleCompleted, finish, swapExercise, setFeedback };
 }

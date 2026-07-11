@@ -1,14 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import type { WorkoutFeedback } from '@/features/workout/api';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
+
+const FEEDBACK_OPTIONS: { value: WorkoutFeedback; emoji: string; label: string }[] = [
+  { value: 'poor', emoji: '🙁', label: 'Poor' },
+  { value: 'average', emoji: '😐', label: 'Average' },
+  { value: 'excellent', emoji: '🙂', label: 'Excellent' },
+];
 
 export default function WorkoutSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
-  const { session, isLoading } = useWorkoutSession(sessionId);
+  const { session, isLoading, setFeedback } = useWorkoutSession(sessionId);
 
   if (isLoading || !session) {
     return (
@@ -47,6 +54,28 @@ export default function WorkoutSummaryScreen() {
           ))}
         </View>
       ))}
+
+      <Text className="mb-2 text-lg font-semibold">How was this workout?</Text>
+      <View className="mb-6 flex-row gap-3">
+        {FEEDBACK_OPTIONS.map((option) => {
+          const selected = session.feedback === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => setFeedback(option.value)}
+              accessibilityLabel={option.label}
+              className={`flex-1 items-center rounded-lg border p-3 active:opacity-80 ${
+                selected ? 'border-[#6200EE] bg-[#EDE7F6]' : 'border-[#ddd]'
+              }`}
+            >
+              <Text className="text-3xl">{option.emoji}</Text>
+              <Text className={`mt-1 text-sm ${selected ? 'font-semibold text-[#6200EE]' : 'text-[#757575]'}`}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
       <View className="mt-4">
         <Button title="Done" onPress={() => router.replace('/')} />

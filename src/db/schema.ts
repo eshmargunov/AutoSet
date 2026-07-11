@@ -101,6 +101,9 @@ export const workoutSessions = sqliteTable('workout_sessions', {
   startedAt: integer('started_at', { mode: 'timestamp' }).notNull(),
   endedAt: integer('ended_at', { mode: 'timestamp' }),
   status: text('status', { enum: ['in_progress', 'completed'] }).notNull(),
+  // Self-reported effort/difficulty rating, captured on the Workout Complete
+  // screen. Null until the user picks one — not asked while still in progress.
+  feedback: text('feedback', { enum: ['poor', 'average', 'excellent'] }),
 });
 
 // Which muscle group(s) the user picked on screen 1 for this session (may
