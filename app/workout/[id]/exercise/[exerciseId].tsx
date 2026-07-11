@@ -9,6 +9,7 @@ import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
+import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 
 export default function ExerciseDetailScreen() {
   const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
@@ -30,6 +31,13 @@ export default function ExerciseDetailScreen() {
       </View>
     );
   }
+
+  // Same personalized estimate used to prefill a session's targets (see
+  // startWorkoutSession) — falls back to the exercise's flat default when no
+  // profile is loaded yet.
+  const { sets: targetSets, reps: targetReps } = user
+    ? estimateTargetSetsReps(exercise, user)
+    : { sets: exercise.targetSetsDefault, reps: exercise.targetRepsDefault };
 
   async function handleDislike() {
     const wasDisliked = preference.preference === 'disliked';
@@ -80,7 +88,7 @@ export default function ExerciseDetailScreen() {
       </View>
 
       <Text className="mb-4 text-[#757575]">
-        Target: {exercise.targetSetsDefault} sets x {exercise.targetRepsDefault} reps
+        Target: {targetSets} sets x {targetReps} reps
       </Text>
 
       <Text className="mb-2 text-lg font-semibold">Instructions</Text>

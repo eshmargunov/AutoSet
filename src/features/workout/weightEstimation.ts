@@ -9,12 +9,12 @@ import type { Exercise } from './types';
 // external load a given equipment type typically carries relative to a
 // compound barbell lift, then by training level.
 
-type EstimationInput = {
+export type EstimationInput = {
   equipment: Exercise['equipment'];
   mechanic: Exercise['mechanic'];
 };
 
-type UserBody = {
+export type UserBody = {
   heightCm: number;
   weightKg: number;
   fitnessLevel: FitnessLevel;
@@ -64,6 +64,38 @@ export function estimateStartingWeightKg(exercise: EstimationInput, user: UserBo
 
   const raw = user.weightKg * baseFraction * LEVEL_MULTIPLIER[user.fitnessLevel] * buildAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
+}
+
+export type TargetSetsReps = { sets: number; reps: number };
+
+// Baseline sets/reps by exercise type and training level, replacing the flat
+// 3x10 every exercise otherwise ships with. Compound lifts get fewer, heavier
+// reps (strength-oriented, more sets as the lifter can recover faster with
+// experience); isolation work stays in a higher, more fatigue-tolerant rep
+// range and adds volume through sets instead. Mirrors the split strength
+// coaching guides use for exercise-order/rep-range prescription.
+const BASE_SETS_REPS: Record<FitnessLevel, { compound: TargetSetsReps; isolation: TargetSetsReps }> = {
+  beginner: { compound: { sets: 3, reps: 10 }, isolation: { sets: 2, reps: 12 } },
+  intermediate: { compound: { sets: 4, reps: 8 }, isolation: { sets: 3, reps: 12 } },
+  advanced: { compound: { sets: 5, reps: 6 }, isolation: { sets: 4, reps: 12 } },
+};
+
+export function estimateTargetSetsReps(exercise: EstimationInput, user: UserBody): TargetSetsReps {
+  const isIsolation = exercise.mechanic === 'isolation';
+  const base = BASE_SETS_REPS[user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
+
+  // Bodyweight-loaded movements (push-ups, pull-ups, dips...) get harder to
+  // rep out the heavier a lifter is relative to their height, since there's
+  // no external load to scale down the way estimateStartingWeightKg scales
+  // one up — nudge reps for build instead, same coarse BMI proxy and clamp
+  // band as the weight estimate above.
+  const isBodyweight = exercise.equipment === null || exercise.equipment === 'body only';
+  if (!isBodyweight) return base;
+
+  const heightM = user.heightCm / 100;
+  const bmi = user.weightKg / (heightM * heightM);
+  const buildAdjustment = clamp(23 / bmi, 0.85, 1.15);
+  return { sets: base.sets, reps: Math.round(base.reps * buildAdjustment) };
 }
 
 function clamp(value: number, min: number, max: number): number {

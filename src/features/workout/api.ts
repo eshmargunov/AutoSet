@@ -24,6 +24,8 @@ import {
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
+import { estimateTargetSetsReps } from './weightEstimation';
+import type { UserBody } from './weightEstimation';
 
 // Derived from scoring.ts's RECENCY_PENALTY table so the two can't drift out
 // of sync (soft recency penalty over the last few sessions).
@@ -71,6 +73,23 @@ async function determineNextRotationEntry(userId: number) {
 // the user-facing fitness level uses 'advanced'.
 function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): ScoringLevel {
   return level === 'advanced' ? 'expert' : level;
+}
+
+// Feeds estimateTargetSetsReps (see weightEstimation.ts) when a session's
+// exercises are assigned their initial targets, so those targets reflect the
+// user's build and training level rather than a flat default.
+async function getUserBody(userId: number): Promise<UserBody | null> {
+  const [user] = await db
+    .select({ heightCm: users.heightCm, weightKg: users.weightKg, fitnessLevel: users.fitnessLevel })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user ?? null;
+}
+
+function targetsFor(exercise: Exercise, userBody: UserBody | null): { targetSets: number; targetReps: number } {
+  if (!userBody) return { targetSets: exercise.targetSetsDefault, targetReps: exercise.targetRepsDefault };
+  const { sets, reps } = estimateTargetSetsReps(exercise, userBody);
+  return { targetSets: sets, targetReps: reps };
 }
 
 // Builds the scoring context shared across all muscle groups in a session:
@@ -246,6 +265,7 @@ export async function startWorkoutSession(userId: number): Promise<number> {
   const entry = await determineNextRotationEntry(userId);
   const muscleGroupIds = await getMuscleGroupIdsByNames(entry.muscleNames);
   const ctx = await buildWorkoutContext(userId);
+  const userBody = await getUserBody(userId);
   const counts = distributeExerciseCounts(muscleGroupIds.length);
 
   // Selection is read-only (and awaits the pool/preference queries), so it
@@ -285,8 +305,7 @@ export async function startWorkoutSession(userId: number): Promise<number> {
             sessionId: session.id,
             exerciseId: exercise.id,
             position: position++,
-            targetSets: exercise.targetSetsDefault,
-            targetReps: exercise.targetRepsDefault,
+            ...targetsFor(exercise, userBody),
             completed: false,
           })
           .run();
@@ -440,6 +459,7 @@ export async function swapWorkoutExercise(
   const [replacement] = pickForGroup(candidatePool, ctx, 1);
   if (!replacement) throw new NoReplacementAvailableError();
   const newExercise = poolById.get(replacement.id)!;
+  const userBody = await getUserBody(userId);
 
   // Synchronous callback: the expo-sqlite driver runs transactions
   // synchronously (see startWorkoutSession above for the same constraint).
@@ -448,8 +468,7 @@ export async function swapWorkoutExercise(
     tx.update(workoutExercises)
       .set({
         exerciseId: newExercise.id,
-        targetSets: newExercise.targetSetsDefault,
-        targetReps: newExercise.targetRepsDefault,
+        ...targetsFor(newExercise, userBody),
         completed: false,
       })
       .where(eq(workoutExercises.id, workoutExerciseId))
