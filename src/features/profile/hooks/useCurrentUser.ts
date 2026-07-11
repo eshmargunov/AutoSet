@@ -11,16 +11,18 @@ export type UseCurrentUser = {
 
 export function useCurrentUser(): UseCurrentUser {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [refetchToken, setRefetchToken] = useState(0);
+  // Loading is derived by comparing the token a fetch resolved for against
+  // the current one, rather than toggled imperatively — avoids an extra
+  // synchronous render on every refetch (see useEffect below).
+  const [loadedToken, setLoadedToken] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
     getUser().then((result) => {
       if (!cancelled) {
         setUser(result);
-        setIsLoading(false);
+        setLoadedToken(refetchToken);
       }
     });
     return () => {
@@ -28,5 +30,9 @@ export function useCurrentUser(): UseCurrentUser {
     };
   }, [refetchToken]);
 
-  return { user, isLoading, refetch: () => setRefetchToken((t) => t + 1) };
+  return {
+    user,
+    isLoading: loadedToken !== refetchToken,
+    refetch: () => setRefetchToken((t) => t + 1),
+  };
 }

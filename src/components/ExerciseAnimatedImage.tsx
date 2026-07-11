@@ -12,13 +12,17 @@ export function ExerciseAnimatedImage({ frames, className, intervalMs = 700 }: P
   const [frameIndex, setFrameIndex] = useState(0);
 
   useEffect(() => {
-    setFrameIndex(0);
     if (frames.length < 2) return;
     const interval = setInterval(() => {
-      setFrameIndex((i) => (i + 1) % frames.length);
+      setFrameIndex((i) => i + 1);
     }, intervalMs);
     return () => clearInterval(interval);
   }, [frames, intervalMs]);
 
-  return <Image source={frames[frameIndex]} className={className} resizeMode="contain" />;
+  // Modulo applied at display time (rather than resetting frameIndex to 0 in
+  // the effect above) so a stale index from a previous, differently-sized
+  // frames array is still always in range.
+  return (
+    <Image source={frames[frameIndex % frames.length]} className={className} resizeMode="contain" />
+  );
 }

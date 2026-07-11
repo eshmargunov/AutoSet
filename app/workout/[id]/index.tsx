@@ -15,7 +15,7 @@ import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
 import { translateMuscleGroupNames } from '@/i18n';
 
 export default function WorkoutScreen() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['workout', 'common', 'muscleGroups']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
@@ -122,7 +122,7 @@ function ExerciseCard({
   onToggleCompleted,
   onSwap,
 }: ExerciseCardProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['workout', 'common', 'exercises']);
   const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback));
   const [reps, setReps] = useState('');
   const [isSwapping, setIsSwapping] = useState(false);

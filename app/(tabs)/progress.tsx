@@ -7,7 +7,7 @@ import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useProgress } from '@/features/progress/hooks/useProgress';
 
 export default function ProgressScreen() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation(['progress', 'common', 'exercises']);
   const { user } = useCurrentUser();
   const { exercises, selectedExerciseId, selectExercise, points, isLoading } = useProgress(user?.id);
 

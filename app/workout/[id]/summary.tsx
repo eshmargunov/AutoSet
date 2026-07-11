@@ -14,7 +14,7 @@ const FEEDBACK_OPTIONS: { value: WorkoutFeedback; emoji: string }[] = [
 ];
 
 export default function WorkoutSummaryScreen() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();

@@ -8,7 +8,7 @@ import { useFitnessLevelOptions, useGoalOptions } from '@/constants/enumOptions'
 import { useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
 
 export default function OnboardingScreen() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['onboarding', 'common']);
   const wizard = useOnboardingWizard();
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();

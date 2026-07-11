@@ -14,7 +14,7 @@ import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutF
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 
 export default function ExerciseDetailScreen() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
   const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
     id: string;
     exerciseId: string;

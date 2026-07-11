@@ -290,7 +290,7 @@ export function distributeExerciseCounts(groupCount: number): number[] {
  * in the expo-sqlite native client at import time).
  */
 export function splitPreferences(
-  rows: Array<{ exerciseId: string; preference: 'liked' | 'disliked' }>,
+  rows: { exerciseId: string; preference: 'liked' | 'disliked' }[],
 ): { likes: Set<string>; dislikes: Set<string> } {
   const likes = new Set<string>();
   const dislikes = new Set<string>();

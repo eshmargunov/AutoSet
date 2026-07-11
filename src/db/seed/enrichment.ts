@@ -91,7 +91,7 @@ export const STAPLES: ReadonlySet<string> = new Set([
 // Ordered rules, first match wins. Order matters: more specific (hinge, calf,
 // incline) must precede generic ('squat', 'curl', 'extension', 'bench press').
 
-const PATTERN_RULES: ReadonlyArray<[readonly string[], Pattern]> = [
+const PATTERN_RULES: readonly [readonly string[], Pattern][] = [
   [['romanian', 'stiff-leg', 'stiff leg', 'good morning', 'rack pull', 'deficit deadlift', 'snatch pull'], 'hip_hinge'],
   [['deadlift'], 'hip_hinge'],
   [['hip thrust', 'glute bridge', 'hip bridge', 'hip lift', 'hip extension', 'pull through', 'pull-through'], 'hip_thrust'],
@@ -286,7 +286,7 @@ export function poolExercises<T extends Enrichment>(rows: T[]): T[] {
 }
 
 /** Enrich a full dataset, e.g. inside the Drizzle seed script. */
-export function enrichAll(raw: RawExercise[]): Array<RawExercise & Enrichment> {
+export function enrichAll(raw: RawExercise[]): (RawExercise & Enrichment)[] {
   return raw.map((e) => ({ ...e, ...classifyExercise(e) }));
 }
 
@@ -295,7 +295,7 @@ export function enrichAll(raw: RawExercise[]): Array<RawExercise & Enrichment> {
  * Fails loudly if a rule ever emits a value outside the taxonomy, and reports
  * how many exercises came out fully untagged so regressions are visible in CI.
  */
-export function assertEnrichment(rows: Array<RawExercise & Enrichment>): void {
+export function assertEnrichment(rows: (RawExercise & Enrichment)[]): void {
   const regions = new Set<string>(REGIONS);
   const patterns = new Set<string>(PATTERNS);
   for (const r of rows) {

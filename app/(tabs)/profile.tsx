@@ -19,7 +19,7 @@ const LANGUAGE_OPTIONS: { value: SupportedLanguage; label: string }[] = [
 ];
 
 export default function ProfileScreen() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation(['common', 'profile', 'enums']);
   const { user, isLoading, refetch } = useCurrentUser();
   const editor = useProfileEditor(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);

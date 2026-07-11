@@ -1,5 +1,6 @@
 import * as Localization from 'expo-localization';
-import i18next from 'i18next';
+import i18next, { changeLanguage, init, use as registerI18nextPlugin } from 'i18next';
+import type { TFunction } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { Storage } from 'expo-sqlite/kv-store';
 
@@ -74,35 +75,35 @@ function resolveInitialLanguage(): SupportedLanguage {
 }
 
 export function setAppLanguage(language: SupportedLanguage): void {
-  i18next.changeLanguage(language);
+  changeLanguage(language);
   Storage.setItemSync(LANGUAGE_STORAGE_KEY, language);
 }
 
 // muscleGroupNames come straight from the DB (English, e.g. "lower back") —
 // translate each before joining for display, falling back to the English
 // name for any group not yet in the muscleGroups dictionary.
-export function translateMuscleGroupNames(
-  t: (key: string, options?: { defaultValue: string }) => string,
-  names: string[],
-): string {
-  return names.map((name) => t(`muscleGroups:${name}`, { defaultValue: name })).join(' + ');
+export function translateMuscleGroupNames(t: TFunction<any>, names: string[]): string {
+  return names
+    .map((name) => t(`muscleGroups:${name}`, { defaultValue: name }) as string)
+    .join(' + ');
 }
 
 // Resources are bundled JSON and the language lookup above is synchronous, so
 // there's no real async work here — init at module load (rather than in a
 // useEffect) so i18next is already registered with react-i18next before the
-// first component ever calls useTranslation(). initImmediate: false makes
+// first component ever calls useTranslation(). initAsync: false makes
 // i18next.init() resolve synchronously instead of deferring to the next tick
 // (its default, meant for async backends), which is what let a first render
 // slip in before initialization and trip the NO_I18NEXT_INSTANCE warning.
-i18next.use(initReactI18next).init({
+registerI18nextPlugin(initReactI18next);
+init({
   resources,
   lng: resolveInitialLanguage(),
   fallbackLng: 'en',
   defaultNS: 'common',
   ns: Object.keys(resources.en),
   interpolation: { escapeValue: false },
-  initImmediate: false,
+  initAsync: false,
   // Explicit (not just relying on the ':' default) so i18next always treats
   // "ns:key" as namespace+key. Without this, its "seems like natural
   // language" heuristic skips the split for any key containing a space,

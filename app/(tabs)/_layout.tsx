@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 
 export default function TabsLayout() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'home', 'progress', 'profile']);
   const { user, isLoading } = useCurrentUser();
 
   if (isLoading) {

@@ -8,11 +8,11 @@ const FITNESS_LEVELS: FitnessLevel[] = ['beginner', 'intermediate', 'advanced'];
 const GOALS: Goal[] = ['strength', 'hypertrophy', 'endurance'];
 
 export function useFitnessLevelOptions(): Option<FitnessLevel>[] {
-  const { t } = useTranslation();
-  return FITNESS_LEVELS.map((value) => ({ value, label: t(`enums:fitnessLevel.${value}`) }));
+  const { t } = useTranslation('enums');
+  return FITNESS_LEVELS.map((value) => ({ value, label: t(`fitnessLevel.${value}`) }));
 }
 
 export function useGoalOptions(): Option<Goal>[] {
-  const { t } = useTranslation();
-  return GOALS.map((value) => ({ value, label: t(`enums:goal.${value}`) }));
+  const { t } = useTranslation('enums');
+  return GOALS.map((value) => ({ value, label: t(`goal.${value}`) }));
 }

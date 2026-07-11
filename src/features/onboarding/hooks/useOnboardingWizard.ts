@@ -8,7 +8,7 @@ import type { FitnessLevel, Goal } from '@/features/profile/types';
 type ProfileFieldErrors = Partial<Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg', string>>;
 
 export function useOnboardingWizard() {
-  const { t } = useTranslation();
+  const { t } = useTranslation('common');
   const router = useRouter();
 
   const [firstName, setFirstName] = useState('');
@@ -24,17 +24,17 @@ export function useOnboardingWizard() {
 
   function validateProfile(): boolean {
     const errors: ProfileFieldErrors = {};
-    if (!firstName.trim()) errors.firstName = t('common:required');
-    if (!lastName.trim()) errors.lastName = t('common:required');
+    if (!firstName.trim()) errors.firstName = t('required');
+    if (!lastName.trim()) errors.lastName = t('required');
 
     const height = Number(heightCm);
     if (!heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = t('common:invalidHeight');
+      errors.heightCm = t('invalidHeight');
     }
 
     const weight = Number(weightKg);
     if (!weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = t('common:invalidWeight');
+      errors.weightKg = t('invalidWeight');
     }
 
     setProfileErrors(errors);
@@ -57,7 +57,7 @@ export function useOnboardingWizard() {
       });
       router.replace('/');
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t('common:genericError'));
+      setSubmitError(err instanceof Error ? err.message : t('genericError'));
     } finally {
       setIsSubmitting(false);
     }

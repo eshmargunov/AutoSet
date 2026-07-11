@@ -9,20 +9,18 @@ export type UseProfileStats = {
 
 export function useProfileStats(userId: number | undefined): UseProfileStats {
   const [totalWorkouts, setTotalWorkouts] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived by comparing the userId a fetch resolved for against
+  // the current one, rather than toggled imperatively — avoids an extra
+  // synchronous render whenever userId changes (see useEffect below).
+  const [loadedUserId, setLoadedUserId] = useState<number | undefined>(undefined);
 
   useEffect(() => {
-    if (!userId) {
-      setTotalWorkouts(0);
-      setIsLoading(false);
-      return;
-    }
+    if (!userId) return;
     let cancelled = false;
-    setIsLoading(true);
     getCompletedSessions(userId).then((sessions) => {
       if (!cancelled) {
         setTotalWorkouts(sessions.length);
-        setIsLoading(false);
+        setLoadedUserId(userId);
       }
     });
     return () => {
@@ -30,5 +28,8 @@ export function useProfileStats(userId: number | undefined): UseProfileStats {
     };
   }, [userId]);
 
-  return { totalWorkouts, isLoading };
+  return {
+    totalWorkouts: userId ? totalWorkouts : 0,
+    isLoading: !!userId && loadedUserId !== userId,
+  };
 }

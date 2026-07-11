@@ -1,4 +1,4 @@
-import i18next from 'i18next';
+import { createInstance } from 'i18next';
 
 import enCommon from '../src/i18n/locales/en/common.json';
 import enWorkout from '../src/i18n/locales/en/workout.json';
@@ -15,7 +15,7 @@ import ruWorkout from '../src/i18n/locales/ru/workout.json';
 // up yet). This still verifies what actually matters here: the resource
 // content and i18next's Russian CLDR plural resolution (one/few/many).
 async function createTestI18n() {
-  const instance = i18next.createInstance();
+  const instance = createInstance();
   await instance.init({
     resources: {
       en: { common: enCommon, workout: enWorkout },

@@ -14,7 +14,7 @@ import { seedDatabase } from '../src/db/seed';
 import migrations from '../drizzle/migrations';
 
 export default function RootLayout() {
-  const { t } = useTranslation();
+  const { t } = useTranslation('common');
   const { success, error } = useMigrations(db, migrations);
   const [seeded, setSeeded] = useState(false);
   const [seedError, setSeedError] = useState<Error | null>(null);
@@ -30,7 +30,7 @@ export default function RootLayout() {
     return (
       <View className="flex-1 items-center justify-center p-5">
         <Text className="text-center text-[#B00020]">
-          {t('common:databaseSetupFailed', { message: (error ?? seedError)?.message })}
+          {t('databaseSetupFailed', { message: (error ?? seedError)?.message })}
         </Text>
       </View>
     );
@@ -39,7 +39,7 @@ export default function RootLayout() {
   if (!success || !seeded) {
     return (
       <View className="flex-1 items-center justify-center">
-        <Text>{t('common:loading')}</Text>
+        <Text>{t('loading')}</Text>
       </View>
     );
   }

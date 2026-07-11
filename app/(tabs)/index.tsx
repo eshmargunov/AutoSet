@@ -8,7 +8,7 @@ import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 import { translateMuscleGroupNames } from '@/i18n';
 
 export default function WorkoutsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation(['home', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
   const { inProgressSessionId, history, isStarting, start } = useHomeWorkout(user?.id);
