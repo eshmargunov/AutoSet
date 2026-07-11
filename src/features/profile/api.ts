@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm';
+
 import { db } from '@/db/client';
 import { users } from '@/db/schema';
 
@@ -13,5 +15,10 @@ export async function createUser(input: NewProfile): Promise<User> {
     .insert(users)
     .values({ ...input, createdAt: new Date() })
     .returning();
+  return user;
+}
+
+export async function updateUser(id: number, input: NewProfile): Promise<User> {
+  const [user] = await db.update(users).set(input).where(eq(users.id, id)).returning();
   return user;
 }
