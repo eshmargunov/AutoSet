@@ -6,6 +6,8 @@ import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { User } from '@/features/profile/types';
+import type { WorkoutFeedback } from '@/features/workout/api';
+import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
@@ -19,6 +21,7 @@ export default function WorkoutScreen() {
     sessionId,
     user?.id,
   );
+  const lastFeedback = useLastWorkoutFeedback(user?.id);
 
   if (isLoading || !session) {
     return (
@@ -54,6 +57,7 @@ export default function WorkoutScreen() {
           key={workoutExercise.id}
           workoutExercise={workoutExercise}
           user={user}
+          lastFeedback={lastFeedback}
           readOnly={isReadOnly}
           onOpenDetail={() =>
             router.push(
@@ -78,6 +82,7 @@ export default function WorkoutScreen() {
 type ExerciseCardProps = {
   workoutExercise: WorkoutExerciseWithDetails;
   user: User | null;
+  lastFeedback: WorkoutFeedback | null;
   readOnly: boolean;
   onOpenDetail: () => void;
   onLogSet: (weight: number, reps: number) => void;
@@ -87,26 +92,32 @@ type ExerciseCardProps = {
 
 // Prefill: repeat the last logged set's weight (most reliable signal once
 // one exists), otherwise fall back to a rough estimate from the user's
-// height/weight/fitness level. Always just a starting point — the field
-// stays freely editable.
-function initialWeight(workoutExercise: WorkoutExerciseWithDetails, user: User | null): string {
+// height/weight/fitness level, autoregulated by how the user's last
+// completed workout felt (see estimateStartingWeightKg). Always just a
+// starting point — the field stays freely editable.
+function initialWeight(
+  workoutExercise: WorkoutExerciseWithDetails,
+  user: User | null,
+  lastFeedback: WorkoutFeedback | null,
+): string {
   const lastSet = workoutExercise.sets[workoutExercise.sets.length - 1];
   if (lastSet) return String(lastSet.weight);
   if (!user) return '';
-  const estimate = estimateStartingWeightKg(workoutExercise.exercise, user);
+  const estimate = estimateStartingWeightKg(workoutExercise.exercise, user, lastFeedback);
   return estimate > 0 ? String(estimate) : '';
 }
 
 function ExerciseCard({
   workoutExercise,
   user,
+  lastFeedback,
   readOnly,
   onOpenDetail,
   onLogSet,
   onToggleCompleted,
   onSwap,
 }: ExerciseCardProps) {
-  const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user));
+  const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback));
   const [reps, setReps] = useState('');
   const [isSwapping, setIsSwapping] = useState(false);
 

@@ -40,6 +40,8 @@ Relevance score per exercise combines:
 - user signal — `+` for liked, exclusion for disliked/swapped-away.
 - `goalFit` — strength favors compounds, endurance favors isolation, etc.
 - `levelFit` — penalize exercises above the user's level.
+- `recentFeedback` — last completed session's poor/average/excellent rating
+  nudges the compound-exercise bonus up or down (see §1b).
 - equipment — **hard filter** (`-Infinity`) when the equipment isn't available.
 
 ### Complementary second pick (MMR)
@@ -144,6 +146,42 @@ without turning into a multi-hour bro-split day.
 
 ---
 
+## 1b. Session feedback autoregulation
+
+After finishing a workout (`app/workout/[id]/summary.tsx`) the user picks one
+of three ratings — 🙁 poor / 😐 average / 🙂 excellent — persisted as
+`workout_sessions.feedback` (migration `0005_loose_blink.sql`). The rating on
+the most recently **completed** session feeds back into the *next* session as
+an autoregulation signal, on the same three axes the rest of this document
+already covers:
+
+| Signal | Where | Effect |
+|---|---|---|
+| Exercise selection | `scoring.ts`'s `scoreExercise`, via `WorkoutContext.recentFeedback` | `FEEDBACK_COMPOUND_BIAS` nudges the compound-exercise bonus: `poor` (−0.3) leans toward lower-fatigue isolation work, `excellent` (+0.3) leans further into compounds, `average`/no rating yet is a no-op. |
+| Target sets | `weightEstimation.ts`'s `estimateTargetSetsReps` | `FEEDBACK_SET_ADJUSTMENT` shifts the base set count by −1 / 0 / +1, floored at 1 set. |
+| Starting weight | `weightEstimation.ts`'s `estimateStartingWeightKg` | `FEEDBACK_WEIGHT_MULTIPLIER` scales the estimate by 0.9× / 1× / 1.05×. |
+
+`api.ts`'s `buildWorkoutContext` reads the last completed session's feedback
+once and threads it through `ctx.recentFeedback` for both selection
+(`pickForGroup`) and target calculation (`targetsFor`), so `startWorkoutSession`
+and `swapWorkoutExercise` apply the same rating consistently. The weight/target
+estimators are pure functions evaluated client-side rather than persisted
+outright (only `workoutExercises.targetSets`/`targetReps` are stored), so the
+active workout screen (`app/workout/[id]/index.tsx`) and exercise detail
+screen (`app/workout/[id]/exercise/[exerciseId].tsx`) independently fetch the
+same signal via `getLastWorkoutFeedback` / `useLastWorkoutFeedback` — this
+keeps the starting-weight prefill and the displayed target in sync with what
+`startWorkoutSession` actually wrote for that session.
+
+Deliberately a **light nudge, not a hard rule** — same philosophy as the
+temperature/softmax mechanism in §1: a single `poor` rating shouldn't swing
+the next session wildly, since one bad day (sleep, stress, an off lift) is
+noisy signal on its own. The thresholds (±0.3 score bias, ±1 set, ±5–10%
+weight) are initial estimates, not calibrated against outcome data — same
+caveat as `goalFit`/`levelFit` in §6.
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -225,6 +263,13 @@ Use `poolExercises(enriched)` to get the selectable set.
   `distributeExerciseCounts` in `scoring.ts` replaces the old fixed
   "2 exercises per muscle-group tag" rule that made sessions swing from 4 to
   14 exercises depending on how many tags a rotation entry happened to touch.
+- **Session feedback autoregulation** (see §1b) — the poor/average/excellent
+  rating captured on `app/workout/[id]/summary.tsx`, persisted as
+  `workout_sessions.feedback` (migration `0005_loose_blink.sql`), now feeds
+  `WorkoutContext.recentFeedback` (exercise-selection bias in `scoring.ts`)
+  and `weightEstimation.ts`'s `estimateTargetSetsReps`/
+  `estimateStartingWeightKg` (target-set and starting-weight adjustment) for
+  the next session.
 
 ---
 
@@ -325,8 +370,9 @@ later phase.
 
 | File | Repo destination | Purpose |
 |------|------------------|---------|
-| `scoring.ts` | `src/features/workout/scoring.ts` | Scoring + softmax + MMR + `buildWorkout`. |
+| `scoring.ts` | `src/features/workout/scoring.ts` | Scoring + softmax + MMR + `buildWorkout`; also the `WorkoutFeedback` type. |
 | `enrichment.ts` | `src/db/seed/enrichment.ts` | Taxonomy + `STAPLES` + exclusion rules + `classifyExercise` / `enrichAll` / `poolExercises` / `assertEnrichment`. |
+| `weightEstimation.ts` | `src/features/workout/weightEstimation.ts` | `estimateStartingWeightKg` / `estimateTargetSetsReps`, both feedback-autoregulated (see §1b). |
 
 ### Wiring example (seed script)
 
@@ -416,3 +462,10 @@ with full context, not repeated here). Ordered roughly by product impact.
 7. **`similarity()` is rule-based, not semantic** (pattern/region/force/
    shared-muscle matching). Could be replaced with embeddings for better
    diversity judgment post-MVP. Deliberately deferred, not a bug.
+8. **Feedback autoregulation thresholds are uncalibrated** (see §1b) —
+   `FEEDBACK_COMPOUND_BIAS`, `FEEDBACK_SET_ADJUSTMENT`, and
+   `FEEDBACK_WEIGHT_MULTIPLIER` are initial guesses, not tuned against real
+   outcome data, and only the single most-recent session's rating is
+   considered (no smoothing across a streak of `poor` or `excellent`
+   ratings). Same "directionally reasonable, never calibrated" caveat as
+   item 2.

@@ -21,7 +21,13 @@ import {
   RECENCY_HISTORY_LENGTH,
   splitPreferences,
 } from './scoring';
-import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
+import type {
+  Exercise as ScoringExercise,
+  Level as ScoringLevel,
+  SessionRecord,
+  WorkoutContext,
+  WorkoutFeedback,
+} from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
 import { estimateTargetSetsReps } from './weightEstimation';
@@ -86,9 +92,13 @@ async function getUserBody(userId: number): Promise<UserBody | null> {
   return user ?? null;
 }
 
-function targetsFor(exercise: Exercise, userBody: UserBody | null): { targetSets: number; targetReps: number } {
+function targetsFor(
+  exercise: Exercise,
+  userBody: UserBody | null,
+  lastFeedback: WorkoutFeedback | null,
+): { targetSets: number; targetReps: number } {
   if (!userBody) return { targetSets: exercise.targetSetsDefault, targetReps: exercise.targetRepsDefault };
-  const { sets, reps } = estimateTargetSetsReps(exercise, userBody);
+  const { sets, reps } = estimateTargetSetsReps(exercise, userBody, lastFeedback);
   return { targetSets: sets, targetReps: reps };
 }
 
@@ -102,11 +112,15 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .where(eq(users.id, userId));
 
   const recentSessions = await db
-    .select({ id: workoutSessions.id })
+    .select({ id: workoutSessions.id, feedback: workoutSessions.feedback })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
     .orderBy(desc(workoutSessions.startedAt))
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
+  // recentSessions is ordered newest-first, so [0] is the most recently
+  // completed session — the one whose feedback should autoregulate the
+  // session/targets/weight being generated right now.
+  const recentFeedback: WorkoutFeedback | null = recentSessions[0]?.feedback ?? null;
 
   const history: SessionRecord[] = [];
   if (recentSessions.length > 0) {
@@ -142,6 +156,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     history,
     likes,
     dislikes,
+    recentFeedback,
   };
 }
 
@@ -305,7 +320,7 @@ export async function startWorkoutSession(userId: number): Promise<number> {
             sessionId: session.id,
             exerciseId: exercise.id,
             position: position++,
-            ...targetsFor(exercise, userBody),
+            ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null),
             completed: false,
           })
           .run();
@@ -468,7 +483,7 @@ export async function swapWorkoutExercise(
     tx.update(workoutExercises)
       .set({
         exerciseId: newExercise.id,
-        ...targetsFor(newExercise, userBody),
+        ...targetsFor(newExercise, userBody, ctx.recentFeedback ?? null),
         completed: false,
       })
       .where(eq(workoutExercises.id, workoutExerciseId))
@@ -485,13 +500,31 @@ export async function finishWorkoutSession(sessionId: number): Promise<void> {
     .where(eq(workoutSessions.id, sessionId));
 }
 
-export type WorkoutFeedback = 'poor' | 'average' | 'excellent';
+// Re-exported so UI call sites can `import type { WorkoutFeedback } from
+// './api'` without reaching into scoring.ts directly.
+export type { WorkoutFeedback } from './scoring';
 
 export async function setWorkoutSessionFeedback(
   sessionId: number,
   feedback: WorkoutFeedback,
 ): Promise<void> {
   await db.update(workoutSessions).set({ feedback }).where(eq(workoutSessions.id, sessionId));
+}
+
+// The rating that should autoregulate the *next* session's exercise
+// selection, target sets/reps, and starting-weight estimate — i.e. the
+// feedback on the most recently completed session. Exposed separately from
+// buildWorkoutContext (which is session-generation-only and not exported)
+// so the workout screen can use the same signal to bias the starting-weight
+// prefill for a brand-new exercise within the *current* in-progress session.
+export async function getLastWorkoutFeedback(userId: number): Promise<WorkoutFeedback | null> {
+  const [lastCompleted] = await db
+    .select({ feedback: workoutSessions.feedback })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
+    .orderBy(desc(workoutSessions.startedAt))
+    .limit(1);
+  return lastCompleted?.feedback ?? null;
 }
 
 export async function getExerciseDetail(exerciseId: string): Promise<ExerciseWithMuscles | null> {

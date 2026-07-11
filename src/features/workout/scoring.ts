@@ -19,6 +19,12 @@ import type { Pattern, Priority, Region } from './taxonomy';
 export type Level = 'beginner' | 'intermediate' | 'expert';
 export type Goal = 'strength' | 'hypertrophy' | 'endurance';
 
+// Self-reported rating of the user's most recently *completed* session
+// ('workout_sessions.feedback' in schema.ts). Used to autoregulate the next
+// session: 'poor' backs off intensity/variety, 'excellent' pushes a bit
+// harder, 'average' (or no rating yet) is a no-op.
+export type WorkoutFeedback = 'poor' | 'average' | 'excellent';
+
 export interface Exercise {
   id: string;
   name: string;
@@ -48,6 +54,7 @@ export interface WorkoutContext {
   history: SessionRecord[]; // recent sessions, NEWEST FIRST
   likes: Set<string>;
   dislikes: Set<string>;    // swapped-away / disliked
+  recentFeedback?: WorkoutFeedback | null; // most recent completed session's rating
 }
 
 export interface MuscleGroupRequest {
@@ -68,6 +75,17 @@ const RECENCY_PENALTY = [1.5, 0.8, 0.35];
 // Exported so api.ts's history-fetch limit can derive from this array's
 // length instead of duplicating it as a separate magic number.
 export const RECENCY_HISTORY_LENGTH = RECENCY_PENALTY.length;
+
+// Nudges the compound-exercise bonus up/down based on how the user's last
+// completed session felt. 'poor' (overreaching/rough session) backs off
+// toward the comparatively lower-fatigue isolation work; 'excellent' leans
+// further into compounds, since progressive overload is the primary driver
+// of results (see "The caveat that shapes everything" in ALGORITHM.md).
+const FEEDBACK_COMPOUND_BIAS: Record<WorkoutFeedback, number> = {
+  poor: -0.3,
+  average: 0,
+  excellent: 0.3,
+};
 
 // Similarity weights used by MMR to avoid two near-identical movements.
 const SIM_PATTERN = 0.5;
@@ -102,7 +120,7 @@ export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   if (e.equipment && !ctx.availableEquipment.has(e.equipment)) return -Infinity;
 
   let s = e.priority ?? 1;
-  if (e.mechanic === 'compound') s += 0.5;
+  if (e.mechanic === 'compound') s += 0.5 + FEEDBACK_COMPOUND_BIAS[ctx.recentFeedback ?? 'average'];
   s += recencyPenalty(e.id, ctx.history);
   if (ctx.likes.has(e.id)) s += 0.7;
   s += goalFit(e, ctx.goal);

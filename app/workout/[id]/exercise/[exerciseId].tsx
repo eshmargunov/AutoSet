@@ -9,6 +9,7 @@ import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
+import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 
 export default function ExerciseDetailScreen() {
@@ -22,6 +23,7 @@ export default function ExerciseDetailScreen() {
   const { user } = useCurrentUser();
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
   const preference = useExercisePreference(user?.id, exerciseId);
+  const lastFeedback = useLastWorkoutFeedback(user?.id);
   const [isRegenerating, setIsRegenerating] = useState(false);
 
   if (isLoading || !exercise) {
@@ -36,7 +38,7 @@ export default function ExerciseDetailScreen() {
   // startWorkoutSession) — falls back to the exercise's flat default when no
   // profile is loaded yet.
   const { sets: targetSets, reps: targetReps } = user
-    ? estimateTargetSetsReps(exercise, user)
+    ? estimateTargetSetsReps(exercise, user, lastFeedback)
     : { sets: exercise.targetSetsDefault, reps: exercise.targetRepsDefault };
 
   async function handleDislike() {

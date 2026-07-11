@@ -1,5 +1,6 @@
 import type { FitnessLevel } from '@/features/profile/types';
 
+import type { WorkoutFeedback } from './scoring';
 import type { Exercise } from './types';
 
 // Rough starting-weight suggestion so a new exercise doesn't start from a
@@ -42,7 +43,21 @@ const LEVEL_MULTIPLIER: Record<FitnessLevel, number> = {
 
 const PLATE_INCREMENT_KG = 2.5;
 
-export function estimateStartingWeightKg(exercise: EstimationInput, user: UserBody): number {
+// Autoregulation from the user's most recently completed session's
+// self-reported feedback (see WorkoutFeedback in scoring.ts): a 'poor'
+// session backs the next estimate off a bit (deload), 'excellent' pushes it
+// up a bit (progressive overload), 'average'/no rating yet leaves it as-is.
+const FEEDBACK_WEIGHT_MULTIPLIER: Record<WorkoutFeedback, number> = {
+  poor: 0.9,
+  average: 1,
+  excellent: 1.05,
+};
+
+export function estimateStartingWeightKg(
+  exercise: EstimationInput,
+  user: UserBody,
+  lastFeedback: WorkoutFeedback | null = null,
+): number {
   // Bodyweight-only movements (push-ups, pull-ups, dips, planks, etc.) and
   // band work aren't loaded in kg by default — start at 0, the user adds a
   // weighted vest/belt value themselves if applicable.
@@ -62,7 +77,8 @@ export function estimateStartingWeightKg(exercise: EstimationInput, user: UserBo
   const bmi = user.weightKg / (heightM * heightM);
   const buildAdjustment = clamp(bmi / 23, 0.85, 1.15);
 
-  const raw = user.weightKg * baseFraction * LEVEL_MULTIPLIER[user.fitnessLevel] * buildAdjustment;
+  const feedbackAdjustment = FEEDBACK_WEIGHT_MULTIPLIER[lastFeedback ?? 'average'];
+  const raw = user.weightKg * baseFraction * LEVEL_MULTIPLIER[user.fitnessLevel] * buildAdjustment * feedbackAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
 }
 
@@ -80,9 +96,23 @@ const BASE_SETS_REPS: Record<FitnessLevel, { compound: TargetSetsReps; isolation
   advanced: { compound: { sets: 5, reps: 6 }, isolation: { sets: 4, reps: 12 } },
 };
 
-export function estimateTargetSetsReps(exercise: EstimationInput, user: UserBody): TargetSetsReps {
+// Nudges the target set count by the same autoregulation signal as the
+// weight estimate above: back off a set on a 'poor' last session, add one on
+// 'excellent', clamped so a set count never drops below 1.
+const FEEDBACK_SET_ADJUSTMENT: Record<WorkoutFeedback, number> = {
+  poor: -1,
+  average: 0,
+  excellent: 1,
+};
+
+export function estimateTargetSetsReps(
+  exercise: EstimationInput,
+  user: UserBody,
+  lastFeedback: WorkoutFeedback | null = null,
+): TargetSetsReps {
   const isIsolation = exercise.mechanic === 'isolation';
   const base = BASE_SETS_REPS[user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
+  const sets = Math.max(1, base.sets + FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average']);
 
   // Bodyweight-loaded movements (push-ups, pull-ups, dips...) get harder to
   // rep out the heavier a lifter is relative to their height, since there's
@@ -90,12 +120,12 @@ export function estimateTargetSetsReps(exercise: EstimationInput, user: UserBody
   // one up — nudge reps for build instead, same coarse BMI proxy and clamp
   // band as the weight estimate above.
   const isBodyweight = exercise.equipment === null || exercise.equipment === 'body only';
-  if (!isBodyweight) return base;
+  if (!isBodyweight) return { sets, reps: base.reps };
 
   const heightM = user.heightCm / 100;
   const bmi = user.weightKg / (heightM * heightM);
   const buildAdjustment = clamp(23 / bmi, 0.85, 1.15);
-  return { sets: base.sets, reps: Math.round(base.reps * buildAdjustment) };
+  return { sets, reps: Math.round(base.reps * buildAdjustment) };
 }
 
 function clamp(value: number, min: number, max: number): number {
