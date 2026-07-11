@@ -40,8 +40,9 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 2. [x] DB setup: schema + migrations + seed script importing free-exercise-db into SQLite
 3. [x] Onboarding flow (profile only — no weekly schedule setup, see note below) — verified working end-to-end on Android emulator
 4. [x] Main workout flow: muscle group selection (automatic, history-based rotation) → loading → exercise list (with logging) → exercise detail → summary — verified end-to-end on Android emulator (rotation advances correctly across sessions, set logging, exercise detail, and summary all confirmed)
-5. [ ] Drawer menu: workout history, profile
-6. [ ] Rest timer, local notifications
+5. [x] Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent) on the summary screen, persisted as `workout_sessions.feedback` (migration `0005_loose_blink.sql`), and used to autoregulate the *next* session: nudges exercise selection toward/away from compound movements, shifts target sets by ±1, and scales the starting-weight estimate by ±5–10% (see ALGORITHM.md §1b and PRODUCT.md "Session feedback & autoregulation"). Covered by unit tests in `__tests__/scoring.test.ts` and the new `__tests__/weightEstimation.test.ts`.
+6. [ ] Drawer menu: workout history, profile
+7. [ ] Rest timer, local notifications
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
@@ -49,7 +50,19 @@ Note: the original onboarding design (item 3) included a weekly schedule step �
 
 Note: while verifying item 4 end-to-end, found and fixed a seed-data bug — `scripts/generate-exercise-seed.mjs` generated a handful of duplicate `(exerciseId, muscleGroupId)` rows (same muscle listed in both `primaryMuscles` and `secondaryMuscles` for a few dataset entries), which violated the `exercise_muscles` primary key and silently aborted that part of seeding on every fresh install, leaving the exercise pool empty for every muscle group. Fixed by deduping in the generator (primary role wins) and regenerating `src/db/seed/data.generated.ts`.
 
-## Stage 5 — Testing — not started
+Note: item 5 (post-workout feedback) is a deliberately small first step toward
+the "adapting to fatigue" idea that was previously parked in PRODUCT.md's
+backlog — a single self-reported rating rather than anything derived from
+actual logged performance or wearables. See PRODUCT.md's updated "Non-MVP /
+backlog" entry for what's still deferred beyond this.
+
+## Stage 5 — Testing — partially done
+
+- [x] Unit tests for the scoring/estimation layer (`scoring.ts`,
+      `weightEstimation.ts`, `enrichment.ts`) — deterministic, DB-free, run via
+      `npm run test`. Still open: any automated coverage for `workout/api.ts`
+      itself (session creation, rotation, swap) — see ALGORITHM.md §6 item 5
+      for why that's currently structurally hard under the Jest setup.
 
 ## Stage 6 — Publishing prep — not started
 

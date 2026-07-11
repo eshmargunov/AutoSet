@@ -39,10 +39,17 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 5. Rest timer between sets
 6. Workout history (past sessions, what was done and when)
 7. Basic progress view (e.g. weight/reps trend per exercise over time)
+8. Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent), which
+   autoregulates the *next* session's exercise selection, target sets, and
+   starting-weight estimate — see "Session feedback & autoregulation" below
 
 ## Non-MVP / backlog
 
-- AI-based recommendations beyond simple rotation logic (e.g. adapting to fatigue, progressive overload suggestions)
+- Deeper progressive-overload automation beyond the current lightweight
+  feedback signal (see "Session feedback & autoregulation" below) — e.g.
+  per-exercise trends derived from actually-logged weight/reps history
+  rather than a single self-reported rating, deload detection, or
+  wearable-based recovery signals
 - Custom/manual program builder (user defines their own fixed routine)
 - Social features (sharing workouts, following friends)
 - Body measurements / photos tracking
@@ -87,7 +94,7 @@ Core use case: user arrives at the gym and starts a workout.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
 3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
 4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Also where the user can like or dislike the exercise (see "Exercise likes/dislikes" below). Returns to screen 3.
-5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and closes the workout loop.
+5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and lets the user rate how the session felt (🙁 poor / 😐 average / 🙂 excellent) before closing the workout loop — see "Session feedback & autoregulation" below.
 
 ## Muscle group rotation
 
@@ -164,6 +171,32 @@ A preference is one or the other, not both (liking something you'd
 previously disliked overwrites the dislike), and both are undoable from the
 same screen. Neither affects any other user.
 
+## Session feedback & autoregulation
+
+After finishing a workout, the summary screen asks a single question — how
+did this session feel? — with three options: 🙁 **poor**, 😐 **average**,
+🙂 **excellent**. This is the app's lightweight stand-in for a coach checking
+in after a session, and it feeds forward into the *next* session on the same
+three axes the rest of the algorithm already tunes:
+
+- **Exercise selection** — a poor rating leans the next session slightly
+  toward lower-fatigue isolation work; an excellent rating leans further into
+  compound movements, since progressive overload is the primary driver of
+  results.
+- **Target sets** — nudged down by one set after a poor session, up by one
+  after an excellent one (never below 1 set).
+- **Starting weight** — the prefilled weight for a new exercise scales down
+  slightly after a poor session, up slightly after an excellent one.
+
+An average rating (or no rating yet, e.g. before the very first workout) is a
+no-op — the estimate is unchanged. This is deliberately a **light nudge, not
+a hard rule**: a single off day (poor sleep, stress, a bad lift) is noisy
+signal on its own, so one `poor` rating shouldn't swing the next session
+dramatically. Only the most recently completed session's rating is
+considered — there's no smoothing across a streak of ratings yet (see "Known
+limitations" below). Full detail and the exact scoring/adjustment constants
+are in `ALGORITHM.md` §1b.
+
 ## Known limitations (exercise-selection algorithm)
 
 What the algorithm doesn't do yet, in product terms — technical detail and
@@ -183,9 +216,11 @@ the full current list (including pure engineering debt) is in
 - **The goal/level scoring weights are a first guess, not validated** against
   training literature or real usage data — may need retuning once there's
   real usage to learn from.
-- Personalization beyond the current goal/level/history/likes/dislikes signal
-  (e.g. adapting to reported fatigue) is deferred to a post-MVP version of
-  the algorithm.
+- **The session-feedback adjustment amounts are also a first guess** — the
+  compound-selection bias, the ±1 target-set shift, and the ±5–10%
+  starting-weight scaling haven't been validated against real outcomes
+  either, and only the single most recently completed session's rating is
+  used (no smoothing across a streak of ratings).
 
 ## Success metric
 
