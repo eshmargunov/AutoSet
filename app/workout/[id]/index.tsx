@@ -129,11 +129,24 @@ function ExerciseCard({
 
   return (
     <View className="mb-5 rounded-lg border border-[#ddd] p-4">
-      <Pressable onPress={onOpenDetail}>
-        <Text className="mb-1 text-lg font-semibold text-[#6200EE]">
-          {workoutExercise.exercise.name}
-        </Text>
-      </Pressable>
+      <View className="mb-1 flex-row items-start justify-between">
+        <Pressable onPress={onOpenDetail} className="flex-1 pr-2">
+          <Text className="text-lg font-semibold text-[#6200EE]">
+            {workoutExercise.exercise.name}
+          </Text>
+        </Pressable>
+        {!readOnly && (
+          <Pressable
+            onPress={handleSwap}
+            disabled={isSwapping}
+            accessibilityLabel="Machine busy or broken? Swap exercise"
+            hitSlop={8}
+            className={`active:opacity-60 ${isSwapping ? 'opacity-50' : ''}`}
+          >
+            <Text className="text-lg leading-none text-[#757575]">⟳</Text>
+          </Pressable>
+        )}
+      </View>
       <Text className="mb-3 text-[#757575]">
         Target: {workoutExercise.targetSets} sets x {workoutExercise.targetReps} reps
       </Text>
@@ -171,14 +184,6 @@ function ExerciseCard({
             variant={workoutExercise.completed ? 'secondary' : 'primary'}
             onPress={() => onToggleCompleted(!workoutExercise.completed)}
           />
-          <View className="mt-3">
-            <Button
-              title={isSwapping ? 'Swapping...' : 'Machine busy / broken? Swap exercise'}
-              variant="secondary"
-              onPress={handleSwap}
-              disabled={isSwapping}
-            />
-          </View>
         </>
       )}
     </View>
