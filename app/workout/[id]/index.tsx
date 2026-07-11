@@ -146,7 +146,7 @@ function ExerciseCard({
 
       {!readOnly && (
         <>
-          <View className="mt-2 flex-row gap-3">
+          <View className="mt-2 flex-row items-start gap-3">
             <View className="flex-1">
               <Input
                 placeholder="Weight (kg)"
@@ -158,9 +158,13 @@ function ExerciseCard({
             <View className="flex-1">
               <Input placeholder="Reps" value={reps} onChangeText={setReps} keyboardType="numeric" />
             </View>
-          </View>
-          <View className="mb-3">
-            <Button title="Add set" variant="secondary" onPress={handleAddSet} />
+            <Pressable
+              onPress={handleAddSet}
+              accessibilityLabel="Add set"
+              className="mb-4 h-[46px] w-[46px] items-center justify-center rounded-lg bg-[#6200EE] active:opacity-80"
+            >
+              <Text className="text-2xl font-bold leading-none text-white">+</Text>
+            </Pressable>
           </View>
           <Button
             title={workoutExercise.completed ? 'Completed' : 'Mark done'}
