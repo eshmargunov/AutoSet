@@ -269,7 +269,12 @@ Use `poolExercises(enriched)` to get the selectable set.
   `WorkoutContext.recentFeedback` (exercise-selection bias in `scoring.ts`)
   and `weightEstimation.ts`'s `estimateTargetSetsReps`/
   `estimateStartingWeightKg` (target-set and starting-weight adjustment) for
-  the next session.
+  the next session. Unit tested: `__tests__/scoring.test.ts` pins down the
+  `recentFeedback` compound-bonus bias (and its `null`/`undefined` ==
+  `'average'` fallback); `__tests__/weightEstimation.test.ts` covers the
+  `-1/0/+1` set adjustment (incl. the floor at 1 set) and the `0.9×/1×/1.05×`
+  weight multiplier, both isolated from the BMI-based build adjustment via a
+  BMI-neutral test user.
 
 ---
 

@@ -137,6 +137,31 @@ describe('scoreExercise', () => {
     expect(atLevel - oneAbove).toBeCloseTo(0.5, 5);
     expect(atLevel - twoAbove).toBeCloseTo(1.5, 5);
   });
+
+  test('recentFeedback nudges the compound bonus down on poor, up on excellent', () => {
+    const compound = makeExercise({ id: 'a', mechanic: 'compound' });
+    const poor = scoreExercise(compound, makeContext({ recentFeedback: 'poor' }));
+    const average = scoreExercise(compound, makeContext({ recentFeedback: 'average' }));
+    const excellent = scoreExercise(compound, makeContext({ recentFeedback: 'excellent' }));
+    expect(average - poor).toBeCloseTo(0.3, 5);
+    expect(excellent - average).toBeCloseTo(0.3, 5);
+  });
+
+  test('recentFeedback: undefined and null behave like "average" (no bias)', () => {
+    const compound = makeExercise({ id: 'a', mechanic: 'compound' });
+    const average = scoreExercise(compound, makeContext({ recentFeedback: 'average' }));
+    const undefinedFeedback = scoreExercise(compound, makeContext());
+    const nullFeedback = scoreExercise(compound, makeContext({ recentFeedback: null }));
+    expect(undefinedFeedback).toBe(average);
+    expect(nullFeedback).toBe(average);
+  });
+
+  test('recentFeedback bias only applies to the compound bonus, not isolation exercises', () => {
+    const isolation = makeExercise({ id: 'a', mechanic: 'isolation' });
+    const poor = scoreExercise(isolation, makeContext({ recentFeedback: 'poor' }));
+    const excellent = scoreExercise(isolation, makeContext({ recentFeedback: 'excellent' }));
+    expect(poor).toBe(excellent);
+  });
 });
 
 describe('softmaxSample', () => {
