@@ -126,12 +126,15 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   };
 }
 
-async function selectExercisesForMuscleGroup(
-  ctx: WorkoutContext,
+// Builds the scoring pool for one DB muscle group: every non-excluded
+// exercise that trains it as a 'primary' muscle, minus excludeIds. Shared by
+// selectExercisesForMuscleGroup (initial session generation) and
+// swapWorkoutExercise (mid-session replacement) so both draw from the same
+// pool-construction rules.
+async function buildScoringPool(
   muscleGroupId: number,
-  count: number,
   excludeIds: ReadonlySet<string>,
-): Promise<Exercise[]> {
+): Promise<{ scoringPool: ScoringExercise[]; poolById: Map<string, Exercise> }> {
   // role = 'primary' only: exerciseMuscles also carries 'secondary' rows
   // (e.g. Bench Press -> triceps), and without this filter an exercise
   // shows up in every muscle group it merely assists, not just the one it
@@ -153,7 +156,7 @@ async function selectExercisesForMuscleGroup(
   const pool = poolRows
     .map((row) => row.exercises)
     .filter((e) => !e.excludeFromPool && !excludeIds.has(e.id));
-  if (pool.length === 0) return [];
+  if (pool.length === 0) return { scoringPool: [], poolById: new Map() };
 
   const primaryMuscleRows = await db
     .select({ exerciseId: exerciseMuscles.exerciseId, name: muscleGroups.name })
@@ -185,8 +188,19 @@ async function selectExercisesForMuscleGroup(
     secondaryMuscles: [],
   }));
 
+  return { scoringPool, poolById: new Map(pool.map((e) => [e.id, e])) };
+}
+
+async function selectExercisesForMuscleGroup(
+  ctx: WorkoutContext,
+  muscleGroupId: number,
+  count: number,
+  excludeIds: ReadonlySet<string>,
+): Promise<Exercise[]> {
+  const { scoringPool, poolById } = await buildScoringPool(muscleGroupId, excludeIds);
+  if (scoringPool.length === 0) return [];
+
   const picked = orderSession(pickForGroup(scoringPool, ctx, count));
-  const poolById = new Map(pool.map((e) => [e.id, e]));
   return picked.map((e) => poolById.get(e.id)!);
 }
 
@@ -340,6 +354,98 @@ export async function logSet(workoutExerciseId: number, weight: number, reps: nu
 
 export async function setExerciseCompleted(workoutExerciseId: number, completed: boolean): Promise<void> {
   await db.update(workoutExercises).set({ completed }).where(eq(workoutExercises.id, workoutExerciseId));
+}
+
+// Thrown when no other exercise trains the same muscle group (pool
+// exhausted by exclusions/equipment) — the caller should tell the user there
+// is nothing to swap to rather than silently keeping the original exercise.
+export class NoReplacementAvailableError extends Error {
+  constructor() {
+    super('No equal-cost replacement exercise is available for this muscle group.');
+    this.name = 'NoReplacementAvailableError';
+  }
+}
+
+// Swaps one exercise in an in-progress session for a different exercise of
+// equal 'cost' (same priority tier — see ALGORITHM.md's priority field) that
+// trains the same muscle group, so the user can route around a machine
+// that's busy or broken that day without losing the session's intended
+// training stimulus. Falls back to the full muscle-group pool if no
+// same-tier candidate survives the hard filters. Any sets already logged
+// against the old exercise are discarded — they belong to a movement this
+// workoutExercise row no longer represents.
+export async function swapWorkoutExercise(
+  userId: number,
+  sessionId: number,
+  workoutExerciseId: number,
+): Promise<Exercise> {
+  const [current] = await db
+    .select()
+    .from(workoutExercises)
+    .where(and(eq(workoutExercises.id, workoutExerciseId), eq(workoutExercises.sessionId, sessionId)));
+  if (!current) throw new Error('Workout exercise not found in this session');
+
+  const [originalExercise] = await db.select().from(exercises).where(eq(exercises.id, current.exerciseId));
+  if (!originalExercise) throw new Error('Original exercise not found');
+
+  const sessionGroupRows = await db
+    .select({ muscleGroupId: workoutSessionMuscleGroups.muscleGroupId })
+    .from(workoutSessionMuscleGroups)
+    .where(eq(workoutSessionMuscleGroups.sessionId, sessionId));
+  const sessionGroupIds = new Set(sessionGroupRows.map((r) => r.muscleGroupId));
+
+  const originalMuscleRows = await db
+    .select({ muscleGroupId: exerciseMuscles.muscleGroupId })
+    .from(exerciseMuscles)
+    .where(and(eq(exerciseMuscles.exerciseId, current.exerciseId), eq(exerciseMuscles.role, 'primary')));
+  // Prefer whichever of the exercise's primary muscle groups this session
+  // was actually built around, so the replacement targets the same intended
+  // muscle group rather than an unrelated secondary tag.
+  const targetGroupId =
+    originalMuscleRows.map((r) => r.muscleGroupId).find((id) => sessionGroupIds.has(id)) ??
+    originalMuscleRows[0]?.muscleGroupId;
+  if (targetGroupId === undefined) throw new NoReplacementAvailableError();
+
+  const otherExerciseRows = await db
+    .select({ exerciseId: workoutExercises.exerciseId })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.sessionId, sessionId));
+  // Excludes the current exercise itself (so the pick is actually different)
+  // and every other exercise already in this session — same no-duplicates
+  // rule startWorkoutSession applies across muscle groups.
+  const excludeIds = new Set(otherExerciseRows.map((r) => r.exerciseId));
+
+  const ctx = await buildWorkoutContext(userId);
+  const { scoringPool, poolById } = await buildScoringPool(targetGroupId, excludeIds);
+  if (scoringPool.length === 0) throw new NoReplacementAvailableError();
+
+  // "Equal cost" = same priority tier as the exercise being replaced (see
+  // ALGORITHM.md: priority is the curated "how staple is this movement"
+  // signal). Falls back to the full pool if no same-tier candidate survives
+  // pickForGroup's hard equipment/dislike filters.
+  const samePriorityPool = scoringPool.filter((e) => (e.priority ?? 1) === (originalExercise.priority ?? 1));
+  const candidatePool = samePriorityPool.length > 0 ? samePriorityPool : scoringPool;
+
+  const [replacement] = pickForGroup(candidatePool, ctx, 1);
+  if (!replacement) throw new NoReplacementAvailableError();
+  const newExercise = poolById.get(replacement.id)!;
+
+  // Synchronous callback: the expo-sqlite driver runs transactions
+  // synchronously (see startWorkoutSession above for the same constraint).
+  await db.transaction((tx) => {
+    tx.delete(sets).where(eq(sets.workoutExerciseId, workoutExerciseId)).run();
+    tx.update(workoutExercises)
+      .set({
+        exerciseId: newExercise.id,
+        targetSets: newExercise.targetSetsDefault,
+        targetReps: newExercise.targetRepsDefault,
+        completed: false,
+      })
+      .where(eq(workoutExercises.id, workoutExerciseId))
+      .run();
+  });
+
+  return newExercise;
 }
 
 export async function finishWorkoutSession(sessionId: number): Promise<void> {

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { finishWorkoutSession, getWorkoutSession, logSet, setExerciseCompleted } from '../api';
+import {
+  finishWorkoutSession,
+  getWorkoutSession,
+  logSet,
+  NoReplacementAvailableError,
+  setExerciseCompleted,
+  swapWorkoutExercise,
+} from '../api';
 import type { WorkoutSessionDetail } from '../types';
 
 export type UseWorkoutSession = {
@@ -9,9 +16,10 @@ export type UseWorkoutSession = {
   logSet: (workoutExerciseId: number, weight: number, reps: number) => Promise<void>;
   toggleCompleted: (workoutExerciseId: number, completed: boolean) => Promise<void>;
   finish: () => Promise<void>;
+  swapExercise: (workoutExerciseId: number) => Promise<{ ok: true } | { ok: false; reason: string }>;
 };
 
-export function useWorkoutSession(sessionId: number): UseWorkoutSession {
+export function useWorkoutSession(sessionId: number, userId?: number): UseWorkoutSession {
   const [session, setSession] = useState<WorkoutSessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -41,5 +49,21 @@ export function useWorkoutSession(sessionId: number): UseWorkoutSession {
     await reload();
   }
 
-  return { session, isLoading, logSet: handleLogSet, toggleCompleted, finish };
+  async function swapExercise(
+    workoutExerciseId: number,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (!userId) return { ok: false, reason: 'No current user' };
+    try {
+      await swapWorkoutExercise(userId, sessionId, workoutExerciseId);
+      await reload();
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof NoReplacementAvailableError) {
+        return { ok: false, reason: error.message };
+      }
+      throw error;
+    }
+  }
+
+  return { session, isLoading, logSet: handleLogSet, toggleCompleted, finish, swapExercise };
 }

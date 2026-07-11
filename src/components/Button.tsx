@@ -4,6 +4,7 @@ interface ButtonProps {
   title: string;
   onPress?: () => void;
   variant?: 'primary' | 'secondary' | 'danger' | 'success';
+  disabled?: boolean;
 }
 
 const textColors = {
@@ -20,11 +21,12 @@ const backgroundColors = {
   success: 'bg-[#2E7D32]',
 };
 
-export function Button({ title, onPress, variant = 'primary' }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', disabled = false }: ButtonProps) {
   return (
     <Pressable
       onPress={onPress}
-      className={`items-center rounded-lg px-6 py-3.5 active:opacity-80 ${backgroundColors[variant]}`}
+      disabled={disabled}
+      className={`items-center rounded-lg px-6 py-3.5 active:opacity-80 ${backgroundColors[variant]} ${disabled ? 'opacity-50' : ''}`}
     >
       <Text className={`font-semibold ${textColors[variant]}`}>{title}</Text>
     </Pressable>

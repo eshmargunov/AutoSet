@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { WorkoutExerciseWithDetails } from '@/features/workout/types';
 
@@ -11,7 +12,11 @@ export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
-  const { session, isLoading, logSet, toggleCompleted, finish } = useWorkoutSession(sessionId);
+  const { user } = useCurrentUser();
+  const { session, isLoading, logSet, toggleCompleted, finish, swapExercise } = useWorkoutSession(
+    sessionId,
+    user?.id,
+  );
 
   if (isLoading || !session) {
     return (
@@ -26,6 +31,13 @@ export default function WorkoutScreen() {
   async function handleFinish() {
     await finish();
     router.replace(`/workout/${sessionId}/summary`);
+  }
+
+  async function handleSwap(workoutExerciseId: number) {
+    const result = await swapExercise(workoutExerciseId);
+    if (!result.ok) {
+      Alert.alert('Cannot swap exercise', result.reason);
+    }
   }
 
   return (
@@ -45,6 +57,7 @@ export default function WorkoutScreen() {
           }
           onLogSet={(weight, reps) => logSet(workoutExercise.id, weight, reps)}
           onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
+          onSwap={() => handleSwap(workoutExercise.id)}
         />
       ))}
 
@@ -63,6 +76,7 @@ type ExerciseCardProps = {
   onOpenDetail: () => void;
   onLogSet: (weight: number, reps: number) => void;
   onToggleCompleted: (completed: boolean) => void;
+  onSwap: () => Promise<void>;
 };
 
 function ExerciseCard({
@@ -71,9 +85,11 @@ function ExerciseCard({
   onOpenDetail,
   onLogSet,
   onToggleCompleted,
+  onSwap,
 }: ExerciseCardProps) {
   const [weight, setWeight] = useState('');
   const [reps, setReps] = useState('');
+  const [isSwapping, setIsSwapping] = useState(false);
 
   function handleAddSet() {
     const weightValue = Number(weight);
@@ -82,6 +98,15 @@ function ExerciseCard({
     onLogSet(weightValue, repsValue);
     setWeight('');
     setReps('');
+  }
+
+  async function handleSwap() {
+    setIsSwapping(true);
+    try {
+      await onSwap();
+    } finally {
+      setIsSwapping(false);
+    }
   }
 
   return (
@@ -124,6 +149,14 @@ function ExerciseCard({
             variant={workoutExercise.completed ? 'secondary' : 'primary'}
             onPress={() => onToggleCompleted(!workoutExercise.completed)}
           />
+          <View className="mt-3">
+            <Button
+              title={isSwapping ? 'Swapping...' : 'Machine busy / broken? Swap exercise'}
+              variant="secondary"
+              onPress={handleSwap}
+              disabled={isSwapping}
+            />
+          </View>
         </>
       )}
     </View>
