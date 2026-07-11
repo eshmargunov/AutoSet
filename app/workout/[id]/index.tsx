@@ -5,8 +5,10 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import type { User } from '@/features/profile/types';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { WorkoutExerciseWithDetails } from '@/features/workout/types';
+import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
 
 export default function WorkoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,6 +53,7 @@ export default function WorkoutScreen() {
         <ExerciseCard
           key={workoutExercise.id}
           workoutExercise={workoutExercise}
+          user={user}
           readOnly={isReadOnly}
           onOpenDetail={() =>
             router.push(
@@ -74,6 +77,7 @@ export default function WorkoutScreen() {
 
 type ExerciseCardProps = {
   workoutExercise: WorkoutExerciseWithDetails;
+  user: User | null;
   readOnly: boolean;
   onOpenDetail: () => void;
   onLogSet: (weight: number, reps: number) => void;
@@ -81,15 +85,28 @@ type ExerciseCardProps = {
   onSwap: () => Promise<void>;
 };
 
+// Prefill: repeat the last logged set's weight (most reliable signal once
+// one exists), otherwise fall back to a rough estimate from the user's
+// height/weight/fitness level. Always just a starting point — the field
+// stays freely editable.
+function initialWeight(workoutExercise: WorkoutExerciseWithDetails, user: User | null): string {
+  const lastSet = workoutExercise.sets[workoutExercise.sets.length - 1];
+  if (lastSet) return String(lastSet.weight);
+  if (!user) return '';
+  const estimate = estimateStartingWeightKg(workoutExercise.exercise, user);
+  return estimate > 0 ? String(estimate) : '';
+}
+
 function ExerciseCard({
   workoutExercise,
+  user,
   readOnly,
   onOpenDetail,
   onLogSet,
   onToggleCompleted,
   onSwap,
 }: ExerciseCardProps) {
-  const [weight, setWeight] = useState('');
+  const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user));
   const [reps, setReps] = useState('');
   const [isSwapping, setIsSwapping] = useState(false);
 
@@ -98,7 +115,6 @@ function ExerciseCard({
     const repsValue = Number(reps);
     if (!Number.isFinite(weightValue) || !Number.isFinite(repsValue)) return;
     onLogSet(weightValue, repsValue);
-    setWeight('');
     setReps('');
   }
 
