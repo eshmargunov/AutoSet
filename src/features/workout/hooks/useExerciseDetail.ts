@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 
 import { getExerciseDetail } from '../api';
-import type { Exercise } from '../types';
+import type { ExerciseWithMuscles } from '../types';
 
 export type UseExerciseDetail = {
-  exercise: Exercise | null;
+  exercise: ExerciseWithMuscles | null;
   isLoading: boolean;
 };
 
 export function useExerciseDetail(exerciseId: string): UseExerciseDetail {
-  const [exercise, setExercise] = useState<Exercise | null>(null);
+  const [exercise, setExercise] = useState<ExerciseWithMuscles | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {

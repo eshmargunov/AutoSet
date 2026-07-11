@@ -10,6 +10,11 @@ export type WorkoutExerciseWithDetails = WorkoutExercise & {
   sets: ExerciseSet[];
 };
 
+export type ExerciseWithMuscles = Exercise & {
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+};
+
 export type WorkoutSessionDetail = WorkoutSession & {
   muscleGroupNames: string[];
   exercises: WorkoutExerciseWithDetails[];

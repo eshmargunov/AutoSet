@@ -23,7 +23,7 @@ import {
 } from './scoring';
 import type { Exercise as ScoringExercise, Level as ScoringLevel, SessionRecord, WorkoutContext } from './scoring';
 import type { Pattern, Region } from './taxonomy';
-import type { CompletedSessionSummary, Exercise, WorkoutSessionDetail } from './types';
+import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
 
 // Derived from scoring.ts's RECENCY_PENALTY table so the two can't drift out
 // of sync (soft recency penalty over the last few sessions).
@@ -466,9 +466,21 @@ export async function finishWorkoutSession(sessionId: number): Promise<void> {
     .where(eq(workoutSessions.id, sessionId));
 }
 
-export async function getExerciseDetail(exerciseId: string): Promise<Exercise | null> {
+export async function getExerciseDetail(exerciseId: string): Promise<ExerciseWithMuscles | null> {
   const [row] = await db.select().from(exercises).where(eq(exercises.id, exerciseId));
-  return row ?? null;
+  if (!row) return null;
+
+  const muscleRows = await db
+    .select({ name: muscleGroups.name, role: exerciseMuscles.role })
+    .from(exerciseMuscles)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(eq(exerciseMuscles.exerciseId, exerciseId));
+
+  return {
+    ...row,
+    primaryMuscles: muscleRows.filter((m) => m.role === 'primary').map((m) => m.name),
+    secondaryMuscles: muscleRows.filter((m) => m.role === 'secondary').map((m) => m.name),
+  };
 }
 
 export type ExercisePreference = 'liked' | 'disliked' | null;

@@ -66,6 +66,19 @@ export default function ExerciseDetailScreen() {
         />
       )}
 
+      <View className="mb-4 flex-row flex-wrap gap-2">
+        {exercise.primaryMuscles.map((name) => (
+          <View key={`primary-${name}`} className="rounded-full bg-[#6200EE] px-3 py-1">
+            <Text className="text-xs font-semibold capitalize text-white">{name}</Text>
+          </View>
+        ))}
+        {exercise.secondaryMuscles.map((name) => (
+          <View key={`secondary-${name}`} className="rounded-full bg-[#E0E0E0] px-3 py-1">
+            <Text className="text-xs font-semibold capitalize text-[#757575]">{name}</Text>
+          </View>
+        ))}
+      </View>
+
       <Text className="mb-4 text-[#757575]">
         Target: {exercise.targetSetsDefault} sets x {exercise.targetRepsDefault} reps
       </Text>
