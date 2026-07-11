@@ -3,6 +3,8 @@ import i18next from 'i18next';
 import enCommon from '../src/i18n/locales/en/common.json';
 import enWorkout from '../src/i18n/locales/en/workout.json';
 import ruCommon from '../src/i18n/locales/ru/common.json';
+import ruExerciseInstructions from '../src/i18n/locales/ru/exerciseInstructions.json';
+import ruExercises from '../src/i18n/locales/ru/exercises.json';
 import ruMuscleGroups from '../src/i18n/locales/ru/muscleGroups.json';
 import ruWorkout from '../src/i18n/locales/ru/workout.json';
 
@@ -17,12 +19,23 @@ async function createTestI18n() {
   await instance.init({
     resources: {
       en: { common: enCommon, workout: enWorkout },
-      ru: { common: ruCommon, workout: ruWorkout, muscleGroups: ruMuscleGroups },
+      ru: {
+        common: ruCommon,
+        workout: ruWorkout,
+        muscleGroups: ruMuscleGroups,
+        exercises: ruExercises,
+        exerciseInstructions: ruExerciseInstructions,
+      },
     },
     lng: 'en',
     fallbackLng: 'en',
     defaultNS: 'common',
     interpolation: { escapeValue: false },
+    // Must match src/i18n/index.ts's init() — see the comment there. Without
+    // this, i18next's "seems like natural language" heuristic mistreats any
+    // multi-word key (e.g. "muscleGroups:lower back") as plain text instead
+    // of namespace:key, silently falling through to defaultValue.
+    nsSeparator: ':',
   });
   return instance;
 }
@@ -45,6 +58,19 @@ describe('i18n resources', () => {
     // "muscleGroups" en resource wasn't loaded into this test instance —
     // fallbackLng should still resolve nothing gracefully rather than crash.
     expect(i18n.t('muscleGroups:chest')).toBe('Грудь');
+  });
+
+  it.each([
+    ['lower back', 'Поясница'],
+    ['middle back', 'Середина спины'],
+  ])('resolves multi-word muscle group keys like "%s"', async (name, expected) => {
+    // Regression test: keys containing a space used to be misidentified as
+    // "natural language" (i18next's own heuristic) and never split into
+    // namespace + key, so the lookup silently missed and fell back to the
+    // raw English DB value instead of translating.
+    const i18n = await createTestI18n();
+    await i18n.changeLanguage('ru');
+    expect(i18n.t(`muscleGroups:${name}`, { defaultValue: name })).toBe(expected);
   });
 
   it.each([
@@ -73,5 +99,44 @@ describe('i18n resources', () => {
     const i18n = await createTestI18n();
     await i18n.changeLanguage('ru');
     expect(i18n.t('workout:summary.duration', { minutes: 42 })).toBe('Длительность: 42 мин');
+  });
+
+  it('translates a curated staple exercise name in Russian', async () => {
+    const i18n = await createTestI18n();
+    await i18n.changeLanguage('ru');
+    expect(i18n.t('exercises:Barbell_Squat', { defaultValue: 'Barbell Squat' })).toBe(
+      'Приседания со штангой',
+    );
+  });
+
+  it('falls back to the English DB name for an untranslated exercise id', async () => {
+    const i18n = await createTestI18n();
+    await i18n.changeLanguage('ru');
+    expect(i18n.t('exercises:Some_Untranslated_Exercise', { defaultValue: 'Some Untranslated Exercise' })).toBe(
+      'Some Untranslated Exercise',
+    );
+  });
+
+  it('translates a curated staple exercise\'s instructions as an array in Russian', async () => {
+    const i18n = await createTestI18n();
+    await i18n.changeLanguage('ru');
+    const instructions = i18n.t('exerciseInstructions:Barbell_Squat', {
+      returnObjects: true,
+      defaultValue: ['fallback'],
+    });
+    expect(Array.isArray(instructions)).toBe(true);
+    expect(instructions).toHaveLength(6);
+    expect((instructions as string[])[0]).toContain('силовой рамы');
+  });
+
+  it('falls back to the English DB instructions array for an untranslated exercise id', async () => {
+    const i18n = await createTestI18n();
+    await i18n.changeLanguage('ru');
+    const fallback = ['Step one.', 'Step two.'];
+    const instructions = i18n.t('exerciseInstructions:Some_Untranslated_Exercise', {
+      returnObjects: true,
+      defaultValue: fallback,
+    });
+    expect(instructions).toEqual(fallback);
   });
 });

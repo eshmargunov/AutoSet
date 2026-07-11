@@ -69,7 +69,9 @@ export default function ExerciseDetailScreen() {
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-      <Text className="mb-4 text-2xl font-bold">{exercise.name}</Text>
+      <Text className="mb-4 text-2xl font-bold">
+        {t(`exercises:${exercise.id}`, { defaultValue: exercise.name })}
+      </Text>
 
       {exerciseImages[exercise.id] && (
         <ExerciseAnimatedImage
@@ -101,7 +103,10 @@ export default function ExerciseDetailScreen() {
       </Text>
 
       <Text className="mb-2 text-lg font-semibold">{t('workout:detail.instructions')}</Text>
-      {exercise.instructions.map((step, index) => (
+      {t(`exerciseInstructions:${exercise.id}`, {
+        returnObjects: true,
+        defaultValue: exercise.instructions,
+      }).map((step: string, index: number) => (
         <Text key={index} className="mb-2">
           {index + 1}. {step}
         </Text>

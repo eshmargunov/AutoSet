@@ -5,6 +5,8 @@ import { Storage } from 'expo-sqlite/kv-store';
 
 import enCommon from './locales/en/common.json';
 import enEnums from './locales/en/enums.json';
+import enExerciseInstructions from './locales/en/exerciseInstructions.json';
+import enExercises from './locales/en/exercises.json';
 import enHome from './locales/en/home.json';
 import enMuscleGroups from './locales/en/muscleGroups.json';
 import enOnboarding from './locales/en/onboarding.json';
@@ -13,6 +15,8 @@ import enProgress from './locales/en/progress.json';
 import enWorkout from './locales/en/workout.json';
 import ruCommon from './locales/ru/common.json';
 import ruEnums from './locales/ru/enums.json';
+import ruExerciseInstructions from './locales/ru/exerciseInstructions.json';
+import ruExercises from './locales/ru/exercises.json';
 import ruHome from './locales/ru/home.json';
 import ruMuscleGroups from './locales/ru/muscleGroups.json';
 import ruOnboarding from './locales/ru/onboarding.json';
@@ -29,6 +33,8 @@ const resources = {
   en: {
     common: enCommon,
     enums: enEnums,
+    exerciseInstructions: enExerciseInstructions as Record<string, string[]>,
+    exercises: enExercises as Record<string, string>,
     home: enHome,
     muscleGroups: enMuscleGroups,
     onboarding: enOnboarding,
@@ -39,6 +45,8 @@ const resources = {
   ru: {
     common: ruCommon,
     enums: ruEnums,
+    exerciseInstructions: ruExerciseInstructions,
+    exercises: ruExercises,
     home: ruHome,
     muscleGroups: ruMuscleGroups,
     onboarding: ruOnboarding,
@@ -70,6 +78,16 @@ export function setAppLanguage(language: SupportedLanguage): void {
   Storage.setItemSync(LANGUAGE_STORAGE_KEY, language);
 }
 
+// muscleGroupNames come straight from the DB (English, e.g. "lower back") —
+// translate each before joining for display, falling back to the English
+// name for any group not yet in the muscleGroups dictionary.
+export function translateMuscleGroupNames(
+  t: (key: string, options?: { defaultValue: string }) => string,
+  names: string[],
+): string {
+  return names.map((name) => t(`muscleGroups:${name}`, { defaultValue: name })).join(' + ');
+}
+
 // Resources are bundled JSON and the language lookup above is synchronous, so
 // there's no real async work here — init at module load (rather than in a
 // useEffect) so i18next is already registered with react-i18next before the
@@ -85,6 +103,12 @@ i18next.use(initReactI18next).init({
   ns: Object.keys(resources.en),
   interpolation: { escapeValue: false },
   initImmediate: false,
+  // Explicit (not just relying on the ':' default) so i18next always treats
+  // "ns:key" as namespace+key. Without this, its "seems like natural
+  // language" heuristic skips the split for any key containing a space,
+  // comma, '?', '!', or ';' — which broke multi-word muscle group ids like
+  // "muscleGroups:lower back" (silently fell through to defaultValue).
+  nsSeparator: ':',
 });
 
 export default i18next;

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/Button';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
+import { translateMuscleGroupNames } from '@/i18n';
 
 export default function WorkoutsScreen() {
   const { t, i18n } = useTranslation();
@@ -47,7 +48,7 @@ export default function WorkoutsScreen() {
             className="border-b border-[#eee] py-3 active:opacity-60"
             onPress={() => router.push(`/workout/${item.id}`)}
           >
-            <Text className="font-semibold">{item.muscleGroupNames.join(' + ')}</Text>
+            <Text className="font-semibold">{translateMuscleGroupNames(t, item.muscleGroupNames)}</Text>
             <Text className="text-[#757575]">{item.startedAt.toLocaleDateString(i18n.language)}</Text>
           </Pressable>
         )}

@@ -12,6 +12,7 @@ import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutF
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
+import { translateMuscleGroupNames } from '@/i18n';
 
 export default function WorkoutScreen() {
   const { t } = useTranslation();
@@ -49,7 +50,9 @@ export default function WorkoutScreen() {
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-      <Text className="mb-1 text-2xl font-bold">{session.muscleGroupNames.join(' + ')}</Text>
+      <Text className="mb-1 text-2xl font-bold">
+        {translateMuscleGroupNames(t, session.muscleGroupNames)}
+      </Text>
       <Text className="mb-6 text-[#757575]">
         {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
       </Text>
@@ -146,7 +149,9 @@ function ExerciseCard({
       <View className="mb-1 flex-row items-start justify-between">
         <Pressable onPress={onOpenDetail} className="flex-1 pr-2">
           <Text className="text-lg font-semibold text-[#6200EE]">
-            {workoutExercise.exercise.name}
+            {t(`exercises:${workoutExercise.exercise.id}`, {
+              defaultValue: workoutExercise.exercise.name,
+            })}
           </Text>
         </Pressable>
         {!readOnly && (

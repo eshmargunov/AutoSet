@@ -29,7 +29,10 @@ export default function ProgressScreen() {
 
   const prWeight = points.length > 0 ? Math.max(...points.map((p) => p.maxWeight)) : 0;
   const latest = points[points.length - 1];
-  const selectedName = exercises.find((e) => e.exerciseId === selectedExerciseId)?.name ?? '';
+  const translateExerciseName = (exercise: { exerciseId: string; name: string }) =>
+    t(`exercises:${exercise.exerciseId}`, { defaultValue: exercise.name });
+  const selectedExercise = exercises.find((e) => e.exerciseId === selectedExerciseId);
+  const selectedName = selectedExercise ? translateExerciseName(selectedExercise) : '';
 
   const chartData = points.map((p) => ({
     value: p.maxWeight,
@@ -49,7 +52,7 @@ export default function ProgressScreen() {
         {exercises.map((exercise) => (
           <Chip
             key={exercise.exerciseId}
-            label={exercise.name}
+            label={translateExerciseName(exercise)}
             selected={exercise.exerciseId === selectedExerciseId}
             onPress={() => selectExercise(exercise.exerciseId)}
           />
