@@ -50,6 +50,7 @@ gym-app/
 │   │   └── client.ts
 │   ├── store/                # Zustand stores (UI state only)
 │   ├── constants/            # Constants (colors, sizes, exercise config)
+│   ├── i18n/                 # i18next setup + locales/en, locales/ru translation JSON
 │   └── utils/                 # General-purpose utilities
 ├── assets/                    # Icons, images, fonts
 ├── __tests__/                  # Tests

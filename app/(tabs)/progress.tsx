@@ -1,18 +1,20 @@
 import { ScrollView, Text, View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
+import { useTranslation } from 'react-i18next';
 
 import { Chip } from '@/components/Chip';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useProgress } from '@/features/progress/hooks/useProgress';
 
 export default function ProgressScreen() {
+  const { t, i18n } = useTranslation();
   const { user } = useCurrentUser();
   const { exercises, selectedExerciseId, selectExercise, points, isLoading } = useProgress(user?.id);
 
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-[#757575]">Loading...</Text>
+        <Text className="text-[#757575]">{t('common:loading')}</Text>
       </View>
     );
   }
@@ -20,9 +22,7 @@ export default function ProgressScreen() {
   if (exercises.length === 0) {
     return (
       <View className="flex-1 items-center justify-center bg-white p-5">
-        <Text className="text-center text-[#757575]">
-          Complete a workout to see your progress here
-        </Text>
+        <Text className="text-center text-[#757575]">{t('progress:emptyState')}</Text>
       </View>
     );
   }
@@ -33,12 +33,12 @@ export default function ProgressScreen() {
 
   const chartData = points.map((p) => ({
     value: p.maxWeight,
-    label: p.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    label: p.date.toLocaleDateString(i18n.language, { month: 'short', day: 'numeric' }),
   }));
 
   return (
     <View className="flex-1 bg-white pt-16">
-      <Text className="mb-4 px-5 text-2xl font-bold">Progress</Text>
+      <Text className="mb-4 px-5 text-2xl font-bold">{t('progress:title')}</Text>
 
       <ScrollView
         horizontal
@@ -62,15 +62,15 @@ export default function ProgressScreen() {
         <View className="mb-6 flex-row justify-around rounded-lg border border-[#eee] py-4">
           <View className="items-center">
             <Text className="text-xl font-bold">{prWeight}</Text>
-            <Text className="text-xs text-[#757575]">PR (kg)</Text>
+            <Text className="text-xs text-[#757575]">{t('progress:prWeight')}</Text>
           </View>
           <View className="items-center">
             <Text className="text-xl font-bold">{latest?.maxWeight ?? 0}</Text>
-            <Text className="text-xs text-[#757575]">Latest (kg)</Text>
+            <Text className="text-xs text-[#757575]">{t('progress:latestWeight')}</Text>
           </View>
           <View className="items-center">
             <Text className="text-xl font-bold">{points.length}</Text>
-            <Text className="text-xs text-[#757575]">Sessions</Text>
+            <Text className="text-xs text-[#757575]">{t('progress:sessions')}</Text>
           </View>
         </View>
 
@@ -90,7 +90,7 @@ export default function ProgressScreen() {
             noOfSections={4}
           />
         ) : (
-          <Text className="text-[#757575]">Log this exercise in one more workout to see a trend</Text>
+          <Text className="text-[#757575]">{t('progress:trendHint')}</Text>
         )}
       </ScrollView>
     </View>

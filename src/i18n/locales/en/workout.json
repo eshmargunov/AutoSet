@@ -1,0 +1,42 @@
+{
+  "completedWorkout": "Completed workout",
+  "inProgress": "In progress",
+  "finishWorkout": "Finish Workout",
+  "targetPrefix": "Target:",
+  "setsCount_one": "{{count}} set",
+  "setsCount_other": "{{count}} sets",
+  "repsCount_one": "{{count}} rep",
+  "repsCount_other": "{{count}} reps",
+  "weightPlaceholder": "Weight (kg)",
+  "repsPlaceholder": "Reps",
+  "addSetAccessibility": "Add set",
+  "markDone": "Mark done",
+  "completed": "Completed",
+  "swapAccessibility": "Machine busy or broken? Swap exercise",
+  "cannotSwapTitle": "Cannot swap exercise",
+  "setLinePrefix": "Set {{number}}:",
+  "noReplacementMessage": "No equal-cost replacement exercise is available for this muscle group.",
+  "summary": {
+    "title": "Workout Complete",
+    "duration": "Duration: {{minutes}} min",
+    "totalVolume": "Total volume: {{volume}} kg",
+    "exercises": "Exercises",
+    "howWasWorkout": "How was this workout?",
+    "done": "Done",
+    "feedback": {
+      "poor": "Poor",
+      "average": "Average",
+      "excellent": "Excellent"
+    }
+  },
+  "detail": {
+    "instructions": "Instructions",
+    "like": "Like this exercise",
+    "liked": "Liked",
+    "dontSuggestAgain": "Don't suggest again",
+    "wontSuggestAgain": "Won't suggest again",
+    "findingReplacement": "Finding replacement...",
+    "backToWorkout": "Back to workout",
+    "noReplacementTitle": "No replacement available"
+  }
+}

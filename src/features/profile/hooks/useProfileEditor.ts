@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { updateUser } from '../api';
 import type { FitnessLevel, Goal, User } from '../types';
@@ -39,6 +40,7 @@ function toFormState(user: User | null) {
 }
 
 export function useProfileEditor(user: User | null, onSaved: () => void): UseProfileEditor {
+  const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState(() => toFormState(user));
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
@@ -68,17 +70,17 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
 
   function validate(): boolean {
     const errors: ProfileFieldErrors = {};
-    if (!form.firstName.trim()) errors.firstName = 'Required';
-    if (!form.lastName.trim()) errors.lastName = 'Required';
+    if (!form.firstName.trim()) errors.firstName = t('common:required');
+    if (!form.lastName.trim()) errors.lastName = t('common:required');
 
     const height = Number(form.heightCm);
     if (!form.heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = 'Enter a valid height';
+      errors.heightCm = t('common:invalidHeight');
     }
 
     const weight = Number(form.weightKg);
     if (!form.weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = 'Enter a valid weight';
+      errors.weightKg = t('common:invalidWeight');
     }
 
     setFieldErrors(errors);
@@ -102,7 +104,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
       setIsEditing(false);
       onSaved();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Something went wrong');
+      setSaveError(err instanceof Error ? err.message : t('common:genericError'));
     } finally {
       setIsSaving(false);
     }

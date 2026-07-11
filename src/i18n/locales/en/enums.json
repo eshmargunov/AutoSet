@@ -1,0 +1,12 @@
+{
+  "fitnessLevel": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "goal": {
+    "strength": "Strength",
+    "hypertrophy": "Muscle growth",
+    "endurance": "Endurance"
+  }
+}
