@@ -1,15 +1,17 @@
 import { Redirect, Tabs } from 'expo-router';
 import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   const { user, isLoading } = useCurrentUser();
 
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center">
-        <Text>Loading...</Text>
+        <Text>{t('common:loading')}</Text>
       </View>
     );
   }
@@ -26,9 +28,9 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: 'gray',
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Workouts' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="index" options={{ title: t('home:title') }} />
+      <Tabs.Screen name="progress" options={{ title: t('progress:title') }} />
+      <Tabs.Screen name="profile" options={{ title: t('profile:title') }} />
     </Tabs>
   );
 }
