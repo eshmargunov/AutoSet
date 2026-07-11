@@ -53,7 +53,9 @@ export default function WorkoutScreen() {
           workoutExercise={workoutExercise}
           readOnly={isReadOnly}
           onOpenDetail={() =>
-            router.push(`/workout/${sessionId}/exercise/${workoutExercise.exerciseId}`)
+            router.push(
+              `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
+            )
           }
           onLogSet={(weight, reps) => logSet(workoutExercise.id, weight, reps)}
           onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}

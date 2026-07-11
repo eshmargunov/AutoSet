@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   finishWorkoutSession,
@@ -22,17 +23,26 @@ export type UseWorkoutSession = {
 export function useWorkoutSession(sessionId: number, userId?: number): UseWorkoutSession {
   const [session, setSession] = useState<WorkoutSessionDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
 
   const reload = useCallback(async () => {
     const result = await getWorkoutSession(sessionId);
     setSession(result);
     setIsLoading(false);
+    hasLoadedRef.current = true;
   }, [sessionId]);
 
-  useEffect(() => {
-    setIsLoading(true);
-    reload();
-  }, [reload]);
+  // Refetches whenever this screen regains focus (not just on mount) — e.g.
+  // returning from the exercise-detail screen after a swap there should show
+  // the swapped-in exercise, not the stale list captured before navigating
+  // away. Skips the loading spinner on refocus (only shown before the very
+  // first successful load) so returning to the screen doesn't flash.
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasLoadedRef.current) setIsLoading(true);
+      reload();
+    }, [reload]),
+  );
 
   async function handleLogSet(workoutExerciseId: number, weight: number, reps: number) {
     await logSet(workoutExerciseId, weight, reps);

@@ -1,18 +1,26 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Image, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { exerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
 
 export default function ExerciseDetailScreen() {
-  const { exerciseId } = useLocalSearchParams<{ exerciseId: string }>();
+  const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
+    id: string;
+    exerciseId: string;
+    workoutExerciseId?: string;
+  }>();
+  const sessionId = Number(id);
   const router = useRouter();
   const { user } = useCurrentUser();
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
   const preference = useExercisePreference(user?.id, exerciseId);
+  const [isRegenerating, setIsRegenerating] = useState(false);
 
   if (isLoading || !exercise) {
     return (
@@ -20,6 +28,30 @@ export default function ExerciseDetailScreen() {
         <Text>Loading...</Text>
       </View>
     );
+  }
+
+  async function handleDislike() {
+    const wasDisliked = preference.preference === 'disliked';
+    await preference.dislike();
+    // Only regenerate when this press newly disliked the exercise — a second
+    // press just undoes the dislike and shouldn't also swap it out.
+    if (wasDisliked || !user?.id || !workoutExerciseId) return;
+
+    setIsRegenerating(true);
+    try {
+      const replacement = await swapWorkoutExercise(user.id, sessionId, Number(workoutExerciseId));
+      router.replace(
+        `/workout/${sessionId}/exercise/${replacement.id}?workoutExerciseId=${workoutExerciseId}`,
+      );
+    } catch (error) {
+      if (error instanceof NoReplacementAvailableError) {
+        Alert.alert('No replacement available', error.message);
+      } else {
+        throw error;
+      }
+    } finally {
+      setIsRegenerating(false);
+    }
   }
 
   return (
@@ -55,9 +87,16 @@ export default function ExerciseDetailScreen() {
         </View>
         <View className="flex-1">
           <Button
-            title={preference.preference === 'disliked' ? "Won't suggest again" : "Don't suggest again"}
+            title={
+              isRegenerating
+                ? 'Finding replacement...'
+                : preference.preference === 'disliked'
+                  ? "Won't suggest again"
+                  : "Don't suggest again"
+            }
             variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
-            onPress={preference.dislike}
+            onPress={handleDislike}
+            disabled={isRegenerating}
           />
         </View>
       </View>

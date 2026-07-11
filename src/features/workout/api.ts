@@ -379,6 +379,17 @@ export async function swapWorkoutExercise(
   sessionId: number,
   workoutExerciseId: number,
 ): Promise<Exercise> {
+  const [session] = await db
+    .select({ status: workoutSessions.status })
+    .from(workoutSessions)
+    .where(eq(workoutSessions.id, sessionId));
+  if (!session) throw new Error('Workout session not found');
+  // A completed session is history, not something to keep tuning — only an
+  // in-progress session's exercises can be swapped.
+  if (session.status !== 'in_progress') {
+    throw new Error('Cannot swap exercises in a completed workout session');
+  }
+
   const [current] = await db
     .select()
     .from(workoutExercises)
