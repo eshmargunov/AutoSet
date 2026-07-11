@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { ExerciseAnimatedImage } from '@/components/ExerciseAnimatedImage';
 import { exerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
@@ -59,10 +60,9 @@ export default function ExerciseDetailScreen() {
       <Text className="mb-4 text-2xl font-bold">{exercise.name}</Text>
 
       {exerciseImages[exercise.id] && (
-        <Image
-          source={exerciseImages[exercise.id]}
+        <ExerciseAnimatedImage
+          frames={exerciseImages[exercise.id]}
           className="mb-4 h-56 w-full rounded-lg"
-          resizeMode="contain"
         />
       )}
 
