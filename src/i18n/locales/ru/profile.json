@@ -3,5 +3,9 @@
   "noProfile": "Профиль не найден",
   "editProfile": "Редактировать профиль",
   "workouts": "Тренировки",
-  "language": "Язык"
+  "language": "Язык",
+  "deleteProfile": "Удалить профиль",
+  "deleteConfirmTitle": "Удалить профиль?",
+  "deleteConfirmMessage": "Это безвозвратно удалит ваш профиль и всю историю тренировок. Отменить это действие будет невозможно.",
+  "deleteConfirmConfirm": "Удалить"
 }

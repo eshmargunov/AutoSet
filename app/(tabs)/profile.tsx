@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
@@ -6,6 +6,7 @@ import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
@@ -23,9 +24,17 @@ export default function ProfileScreen() {
   const { user, isLoading, refetch } = useCurrentUser();
   const editor = useProfileEditor(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
+  const deletion = useProfileDeletion(user?.id);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
   const genderOptions = useGenderOptions();
+
+  function confirmDelete() {
+    Alert.alert(t('profile:deleteConfirmTitle'), t('profile:deleteConfirmMessage'), [
+      { text: t('common:cancel'), style: 'cancel' },
+      { text: t('profile:deleteConfirmConfirm'), style: 'destructive', onPress: deletion.deleteProfile },
+    ]);
+  }
 
   if (isLoading) {
     return (
@@ -177,7 +186,18 @@ export default function ProfileScreen() {
         />
       </View>
 
-      <Button title={t('profile:editProfile')} onPress={editor.startEditing} />
+      <View className="mb-3">
+        <Button title={t('profile:editProfile')} onPress={editor.startEditing} />
+      </View>
+
+      {deletion.deleteError && <Text className="mb-4 text-[#B00020]">{deletion.deleteError}</Text>}
+
+      <Button
+        title={deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+        variant="danger"
+        onPress={confirmDelete}
+        disabled={deletion.isDeleting}
+      />
     </ScrollView>
   );
 }
