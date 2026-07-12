@@ -14,19 +14,21 @@ export type UseHomeWorkout = {
 export function useHomeWorkout(userId: number | undefined): UseHomeWorkout {
   const [inProgressSessionId, setInProgressSessionId] = useState<number | null>(null);
   const [history, setHistory] = useState<CompletedSessionSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived by comparing the userId a fetch resolved for against
+  // the current one, rather than toggled imperatively — avoids an extra
+  // synchronous render whenever userId changes (see useEffect below).
+  const [loadedUserId, setLoadedUserId] = useState<number | undefined>(undefined);
   const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    setIsLoading(true);
     Promise.all([getInProgressSession(userId), getCompletedSessions(userId)]).then(
       ([inProgress, completed]) => {
         if (cancelled) return;
         setInProgressSessionId(inProgress?.id ?? null);
         setHistory(completed);
-        setIsLoading(false);
+        setLoadedUserId(userId);
       },
     );
     return () => {
@@ -44,5 +46,6 @@ export function useHomeWorkout(userId: number | undefined): UseHomeWorkout {
     }
   }
 
+  const isLoading = userId === undefined || loadedUserId !== userId;
   return { inProgressSessionId, history, isLoading, isStarting, start };
 }

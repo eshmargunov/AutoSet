@@ -1,0 +1,18 @@
+{
+  "loading": "Загрузка...",
+  "cancel": "Отмена",
+  "save": "Сохранить",
+  "saving": "Сохранение...",
+  "firstName": "Имя",
+  "lastName": "Фамилия",
+  "heightCm": "Рост (см)",
+  "weightKg": "Вес (кг)",
+  "fitnessLevel": "Уровень подготовки",
+  "goal": "Цель",
+  "kg": "кг",
+  "databaseSetupFailed": "Ошибка настройки базы данных: {{message}}",
+  "required": "Обязательное поле",
+  "invalidHeight": "Введите корректный рост",
+  "invalidWeight": "Введите корректный вес",
+  "genericError": "Что-то пошло не так"
+}

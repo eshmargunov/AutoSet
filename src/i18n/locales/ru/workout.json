@@ -1,0 +1,46 @@
+{
+  "completedWorkout": "Тренировка завершена",
+  "inProgress": "В процессе",
+  "finishWorkout": "Завершить тренировку",
+  "targetPrefix": "Цель:",
+  "setsCount_one": "{{count}} подход",
+  "setsCount_few": "{{count}} подхода",
+  "setsCount_many": "{{count}} подходов",
+  "setsCount_other": "{{count}} подхода",
+  "repsCount_one": "{{count}} повторение",
+  "repsCount_few": "{{count}} повторения",
+  "repsCount_many": "{{count}} повторений",
+  "repsCount_other": "{{count}} повторения",
+  "weightPlaceholder": "Вес (кг)",
+  "repsPlaceholder": "Повторения",
+  "addSetAccessibility": "Добавить подход",
+  "markDone": "Отметить выполненным",
+  "completed": "Выполнено",
+  "swapAccessibility": "Тренажёр занят или сломан? Заменить упражнение",
+  "cannotSwapTitle": "Не удалось заменить упражнение",
+  "setLinePrefix": "Подход {{number}}:",
+  "noReplacementMessage": "Нет равноценной замены для этой группы мышц.",
+  "summary": {
+    "title": "Тренировка завершена",
+    "duration": "Длительность: {{minutes}} мин",
+    "totalVolume": "Общий объём: {{volume}} кг",
+    "exercises": "Упражнения",
+    "howWasWorkout": "Как прошла тренировка?",
+    "done": "Готово",
+    "feedback": {
+      "poor": "Плохо",
+      "average": "Средне",
+      "excellent": "Отлично"
+    }
+  },
+  "detail": {
+    "instructions": "Инструкции",
+    "like": "Нравится это упражнение",
+    "liked": "Нравится",
+    "dontSuggestAgain": "Не предлагать снова",
+    "wontSuggestAgain": "Больше не предложим",
+    "findingReplacement": "Ищем замену...",
+    "backToWorkout": "Назад к тренировке",
+    "noReplacementTitle": "Нет доступной замены"
+  }
+}

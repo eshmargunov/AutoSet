@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { updateUser } from '../api';
 import type { FitnessLevel, Goal, User } from '../types';
@@ -39,18 +40,17 @@ function toFormState(user: User | null) {
 }
 
 export function useProfileEditor(user: User | null, onSaved: () => void): UseProfileEditor {
+  const { t } = useTranslation('common');
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState(() => toFormState(user));
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // Resets the form to match freshly loaded/saved user data whenever it's
-  // not actively being edited, so a background refetch can't clobber
-  // in-progress edits.
-  useEffect(() => {
-    if (!isEditing) setForm(toFormState(user));
-  }, [user, isEditing]);
+  // While not editing, the displayed fields track the latest loaded user
+  // directly (computed during render) so a background refetch can't show
+  // stale data — `form` only becomes the source of truth once editing starts.
+  const displayedForm = isEditing ? form : toFormState(user);
 
   function startEditing() {
     setForm(toFormState(user));
@@ -68,17 +68,17 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
 
   function validate(): boolean {
     const errors: ProfileFieldErrors = {};
-    if (!form.firstName.trim()) errors.firstName = 'Required';
-    if (!form.lastName.trim()) errors.lastName = 'Required';
+    if (!form.firstName.trim()) errors.firstName = t('required');
+    if (!form.lastName.trim()) errors.lastName = t('required');
 
     const height = Number(form.heightCm);
     if (!form.heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = 'Enter a valid height';
+      errors.heightCm = t('invalidHeight');
     }
 
     const weight = Number(form.weightKg);
     if (!form.weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = 'Enter a valid weight';
+      errors.weightKg = t('invalidWeight');
     }
 
     setFieldErrors(errors);
@@ -102,7 +102,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
       setIsEditing(false);
       onSaved();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Something went wrong');
+      setSaveError(err instanceof Error ? err.message : t('genericError'));
     } finally {
       setIsSaving(false);
     }
@@ -112,7 +112,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     isEditing,
     startEditing,
     cancelEditing,
-    ...form,
+    ...displayedForm,
     setFirstName: (value) => setForm((f) => ({ ...f, firstName: value })),
     setLastName: (value) => setForm((f) => ({ ...f, lastName: value })),
     setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: value })),

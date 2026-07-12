@@ -1,0 +1,8 @@
+{
+  "title": "Progress",
+  "emptyState": "Complete a workout to see your progress here",
+  "prWeight": "PR (kg)",
+  "latestWeight": "Latest (kg)",
+  "sessions": "Sessions",
+  "trendHint": "Log this exercise in one more workout to see a trend"
+}

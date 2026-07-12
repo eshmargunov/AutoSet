@@ -10,15 +10,17 @@ export type UseExerciseDetail = {
 
 export function useExerciseDetail(exerciseId: string): UseExerciseDetail {
   const [exercise, setExercise] = useState<ExerciseWithMuscles | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived by comparing the exerciseId a fetch resolved for
+  // against the current one, rather than toggled imperatively — avoids an
+  // extra synchronous render whenever exerciseId changes (see effect below).
+  const [loadedExerciseId, setLoadedExerciseId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
     getExerciseDetail(exerciseId).then((result) => {
       if (!cancelled) {
         setExercise(result);
-        setIsLoading(false);
+        setLoadedExerciseId(exerciseId);
       }
     });
     return () => {
@@ -26,5 +28,5 @@ export function useExerciseDetail(exerciseId: string): UseExerciseDetail {
     };
   }, [exerciseId]);
 
-  return { exercise, isLoading };
+  return { exercise, isLoading: loadedExerciseId !== exerciseId };
 }

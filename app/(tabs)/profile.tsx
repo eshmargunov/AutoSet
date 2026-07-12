@@ -1,45 +1,35 @@
 import { ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useFitnessLevelOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
+import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 
-const FITNESS_LEVEL_OPTIONS = [
-  { value: 'beginner' as const, label: 'Beginner' },
-  { value: 'intermediate' as const, label: 'Intermediate' },
-  { value: 'advanced' as const, label: 'Advanced' },
+// Language names are shown in their own language (endonym), not translated —
+// that's how a reader who doesn't yet understand the active language can
+// still find their way to the one they do.
+const LANGUAGE_OPTIONS: { value: SupportedLanguage; label: string }[] = [
+  { value: 'ru', label: 'Русский' },
+  { value: 'en', label: 'English' },
 ];
-
-const GOAL_OPTIONS = [
-  { value: 'strength' as const, label: 'Strength' },
-  { value: 'hypertrophy' as const, label: 'Muscle growth' },
-  { value: 'endurance' as const, label: 'Endurance' },
-];
-
-const GOAL_LABELS: Record<string, string> = {
-  strength: 'Strength',
-  hypertrophy: 'Muscle growth',
-  endurance: 'Endurance',
-};
-
-const LEVEL_LABELS: Record<string, string> = {
-  beginner: 'Beginner',
-  intermediate: 'Intermediate',
-  advanced: 'Advanced',
-};
 
 export default function ProfileScreen() {
+  const { t, i18n } = useTranslation(['common', 'profile', 'enums']);
   const { user, isLoading, refetch } = useCurrentUser();
   const editor = useProfileEditor(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
+  const fitnessLevelOptions = useFitnessLevelOptions();
+  const goalOptions = useGoalOptions();
 
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-[#757575]">Loading...</Text>
+        <Text className="text-[#757575]">{t('common:loading')}</Text>
       </View>
     );
   }
@@ -47,7 +37,7 @@ export default function ProfileScreen() {
   if (!user) {
     return (
       <View className="flex-1 items-center justify-center bg-white p-5">
-        <Text className="text-[#757575]">No profile found</Text>
+        <Text className="text-[#757575]">{t('profile:noProfile')}</Text>
       </View>
     );
   }
@@ -55,55 +45,64 @@ export default function ProfileScreen() {
   if (editor.isEditing) {
     return (
       <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-        <Text className="mb-6 text-2xl font-bold">Edit profile</Text>
+        <Text className="mb-6 text-2xl font-bold">{t('profile:editProfile')}</Text>
 
         <Input
-          label="First name"
+          label={t('common:firstName')}
           value={editor.firstName}
           onChangeText={editor.setFirstName}
           error={editor.fieldErrors.firstName}
         />
         <Input
-          label="Last name"
+          label={t('common:lastName')}
           value={editor.lastName}
           onChangeText={editor.setLastName}
           error={editor.fieldErrors.lastName}
         />
         <Input
-          label="Height (cm)"
+          label={t('common:heightCm')}
           value={editor.heightCm}
           onChangeText={editor.setHeightCm}
           error={editor.fieldErrors.heightCm}
           keyboardType="numeric"
         />
         <Input
-          label="Weight (kg)"
+          label={t('common:weightKg')}
           value={editor.weightKg}
           onChangeText={editor.setWeightKg}
           error={editor.fieldErrors.weightKg}
           keyboardType="numeric"
         />
 
-        <Text className="mb-2 text-sm font-semibold">Fitness level</Text>
+        <Text className="mb-2 text-sm font-semibold">{t('common:fitnessLevel')}</Text>
         <View className="mb-6">
           <SegmentedControl
-            options={FITNESS_LEVEL_OPTIONS}
+            options={fitnessLevelOptions}
             value={editor.fitnessLevel}
             onChange={editor.setFitnessLevel}
           />
         </View>
 
-        <Text className="mb-2 text-sm font-semibold">Goal</Text>
+        <Text className="mb-2 text-sm font-semibold">{t('common:goal')}</Text>
         <View className="mb-8">
-          <SegmentedControl options={GOAL_OPTIONS} value={editor.goal} onChange={editor.setGoal} />
+          <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
         </View>
 
         {editor.saveError && <Text className="mb-4 text-[#B00020]">{editor.saveError}</Text>}
 
         <View className="mb-3">
-          <Button title={editor.isSaving ? 'Saving...' : 'Save'} onPress={editor.save} disabled={editor.isSaving} />
+          <Button
+            title={editor.isSaving ? t('common:saving') : t('common:save')}
+            onPress={editor.save}
+            disabled={editor.isSaving}
+          />
         </View>
-        <Button title="Cancel" variant="secondary" onPress={editor.cancelEditing} disabled={editor.isSaving} />
+        <Button
+          title={t('common:cancel')}
+          variant="secondary"
+          onPress={editor.cancelEditing}
+          disabled={editor.isSaving}
+        />
       </ScrollView>
     );
   }
@@ -125,30 +124,39 @@ export default function ProfileScreen() {
       <View className="mb-6 flex-row justify-around rounded-lg border border-[#eee] py-4">
         <View className="items-center">
           <Text className="text-xl font-bold">{totalWorkouts}</Text>
-          <Text className="text-xs text-[#757575]">Workouts</Text>
+          <Text className="text-xs text-[#757575]">{t('profile:workouts')}</Text>
         </View>
         <View className="items-center">
           <Text className="text-xl font-bold">{user.heightCm}</Text>
-          <Text className="text-xs text-[#757575]">Height (cm)</Text>
+          <Text className="text-xs text-[#757575]">{t('common:heightCm')}</Text>
         </View>
         <View className="items-center">
           <Text className="text-xl font-bold">{user.weightKg}</Text>
-          <Text className="text-xs text-[#757575]">Weight (kg)</Text>
+          <Text className="text-xs text-[#757575]">{t('common:weightKg')}</Text>
         </View>
       </View>
 
       <View className="mb-8">
         <View className="flex-row justify-between border-b border-[#eee] py-3">
-          <Text className="text-[#757575]">Fitness level</Text>
-          <Text className="font-semibold">{LEVEL_LABELS[user.fitnessLevel]}</Text>
+          <Text className="text-[#757575]">{t('common:fitnessLevel')}</Text>
+          <Text className="font-semibold">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>
         </View>
         <View className="flex-row justify-between border-b border-[#eee] py-3">
-          <Text className="text-[#757575]">Goal</Text>
-          <Text className="font-semibold">{GOAL_LABELS[user.goal]}</Text>
+          <Text className="text-[#757575]">{t('common:goal')}</Text>
+          <Text className="font-semibold">{t(`enums:goal.${user.goal}`)}</Text>
         </View>
       </View>
 
-      <Button title="Edit profile" onPress={editor.startEditing} />
+      <Text className="mb-2 text-sm font-semibold">{t('profile:language')}</Text>
+      <View className="mb-8">
+        <SegmentedControl
+          options={LANGUAGE_OPTIONS}
+          value={i18n.language as SupportedLanguage}
+          onChange={setAppLanguage}
+        />
+      </View>
+
+      <Button title={t('profile:editProfile')} onPress={editor.startEditing} />
     </ScrollView>
   );
 }

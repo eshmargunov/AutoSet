@@ -15,22 +15,19 @@ export function useProgress(userId: number | undefined): UseProgress {
   const [exercises, setExercises] = useState<TrackedExercise[]>([]);
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [points, setPoints] = useState<ExerciseProgressPoint[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived by comparing the userId a fetch resolved for against
+  // the current one, rather than toggled imperatively — avoids an extra
+  // synchronous render whenever userId changes (see useEffect below).
+  const [loadedUserId, setLoadedUserId] = useState<number | undefined>(undefined);
 
   useEffect(() => {
-    if (!userId) {
-      setExercises([]);
-      setSelectedExerciseId(null);
-      setIsLoading(false);
-      return;
-    }
+    if (!userId) return;
     let cancelled = false;
-    setIsLoading(true);
     getTrackedExercises(userId).then((list) => {
       if (cancelled) return;
       setExercises(list);
       setSelectedExerciseId(list[0]?.exerciseId ?? null);
-      setIsLoading(false);
+      setLoadedUserId(userId);
     });
     return () => {
       cancelled = true;
@@ -38,10 +35,7 @@ export function useProgress(userId: number | undefined): UseProgress {
   }, [userId]);
 
   useEffect(() => {
-    if (!userId || !selectedExerciseId) {
-      setPoints([]);
-      return;
-    }
+    if (!userId || !selectedExerciseId) return;
     let cancelled = false;
     getExerciseProgress(userId, selectedExerciseId).then((result) => {
       if (!cancelled) setPoints(result);
@@ -51,5 +45,12 @@ export function useProgress(userId: number | undefined): UseProgress {
     };
   }, [userId, selectedExerciseId]);
 
-  return { exercises, selectedExerciseId, selectExercise: setSelectedExerciseId, points, isLoading };
+  const hasUser = userId !== undefined;
+  return {
+    exercises: hasUser ? exercises : [],
+    selectedExerciseId: hasUser ? selectedExerciseId : null,
+    selectExercise: setSelectedExerciseId,
+    points: hasUser && selectedExerciseId ? points : [],
+    isLoading: hasUser && loadedUserId !== userId,
+  };
 }

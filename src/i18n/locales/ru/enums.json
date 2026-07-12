@@ -1,0 +1,12 @@
+{
+  "fitnessLevel": {
+    "beginner": "Начинающий",
+    "intermediate": "Средний",
+    "advanced": "Продвинутый"
+  },
+  "goal": {
+    "strength": "Сила",
+    "hypertrophy": "Набор массы",
+    "endurance": "Выносливость"
+  }
+}

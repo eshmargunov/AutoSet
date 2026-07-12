@@ -13,16 +13,19 @@ export type UseExercisePreference = {
 
 export function useExercisePreference(userId: number | undefined, exerciseId: string): UseExercisePreference {
   const [preference, setPreference] = useState<ExercisePreference>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading is derived by comparing the (userId, exerciseId) pair a fetch
+  // resolved for against the current one, rather than toggled imperatively —
+  // avoids an extra synchronous render on dependency changes (see below).
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const currentKey = userId !== undefined ? `${userId}:${exerciseId}` : null;
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    setIsLoading(true);
     getExercisePreference(userId, exerciseId).then((result) => {
       if (!cancelled) {
         setPreference(result);
-        setIsLoading(false);
+        setLoadedKey(`${userId}:${exerciseId}`);
       }
     });
     return () => {
@@ -49,7 +52,7 @@ export function useExercisePreference(userId: number | undefined, exerciseId: st
 
   return {
     preference,
-    isLoading,
+    isLoading: currentKey === null || loadedKey !== currentKey,
     like: () => apply('liked'),
     dislike: () => apply('disliked'),
     clear,

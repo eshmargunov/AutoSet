@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { createUser } from '@/features/profile/api';
 import type { FitnessLevel, Goal } from '@/features/profile/types';
@@ -7,6 +8,7 @@ import type { FitnessLevel, Goal } from '@/features/profile/types';
 type ProfileFieldErrors = Partial<Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg', string>>;
 
 export function useOnboardingWizard() {
+  const { t } = useTranslation('common');
   const router = useRouter();
 
   const [firstName, setFirstName] = useState('');
@@ -22,17 +24,17 @@ export function useOnboardingWizard() {
 
   function validateProfile(): boolean {
     const errors: ProfileFieldErrors = {};
-    if (!firstName.trim()) errors.firstName = 'Required';
-    if (!lastName.trim()) errors.lastName = 'Required';
+    if (!firstName.trim()) errors.firstName = t('required');
+    if (!lastName.trim()) errors.lastName = t('required');
 
     const height = Number(heightCm);
     if (!heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = 'Enter a valid height';
+      errors.heightCm = t('invalidHeight');
     }
 
     const weight = Number(weightKg);
     if (!weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = 'Enter a valid weight';
+      errors.weightKg = t('invalidWeight');
     }
 
     setProfileErrors(errors);
@@ -55,7 +57,7 @@ export function useOnboardingWizard() {
       });
       router.replace('/');
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Something went wrong');
+      setSubmitError(err instanceof Error ? err.message : t('genericError'));
     } finally {
       setIsSubmitting(false);
     }

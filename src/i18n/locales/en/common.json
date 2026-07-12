@@ -1,0 +1,18 @@
+{
+  "loading": "Loading...",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "Saving...",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "heightCm": "Height (cm)",
+  "weightKg": "Weight (kg)",
+  "fitnessLevel": "Fitness level",
+  "goal": "Goal",
+  "kg": "kg",
+  "databaseSetupFailed": "Database setup failed: {{message}}",
+  "required": "Required",
+  "invalidHeight": "Enter a valid height",
+  "invalidWeight": "Enter a valid weight",
+  "genericError": "Something went wrong"
+}

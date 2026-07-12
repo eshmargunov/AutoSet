@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/Button';
 import { ExerciseAnimatedImage } from '@/components/ExerciseAnimatedImage';
@@ -13,6 +14,7 @@ import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutF
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 
 export default function ExerciseDetailScreen() {
+  const { t } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
   const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
     id: string;
     exerciseId: string;
@@ -29,7 +31,7 @@ export default function ExerciseDetailScreen() {
   if (isLoading || !exercise) {
     return (
       <View className="flex-1 items-center justify-center bg-white">
-        <Text>Loading...</Text>
+        <Text>{t('common:loading')}</Text>
       </View>
     );
   }
@@ -56,7 +58,7 @@ export default function ExerciseDetailScreen() {
       );
     } catch (error) {
       if (error instanceof NoReplacementAvailableError) {
-        Alert.alert('No replacement available', error.message);
+        Alert.alert(t('workout:detail.noReplacementTitle'), t('workout:noReplacementMessage'));
       } else {
         throw error;
       }
@@ -67,7 +69,9 @@ export default function ExerciseDetailScreen() {
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-      <Text className="mb-4 text-2xl font-bold">{exercise.name}</Text>
+      <Text className="mb-4 text-2xl font-bold">
+        {t(`exercises:${exercise.id}`, { defaultValue: exercise.name })}
+      </Text>
 
       {exerciseImages[exercise.id] && (
         <ExerciseAnimatedImage
@@ -79,22 +83,30 @@ export default function ExerciseDetailScreen() {
       <View className="mb-4 flex-row flex-wrap gap-2">
         {exercise.primaryMuscles.map((name) => (
           <View key={`primary-${name}`} className="rounded-full bg-[#6200EE] px-3 py-1">
-            <Text className="text-xs font-semibold capitalize text-white">{name}</Text>
+            <Text className="text-xs font-semibold capitalize text-white">
+              {t(`muscleGroups:${name}`, { defaultValue: name })}
+            </Text>
           </View>
         ))}
         {exercise.secondaryMuscles.map((name) => (
           <View key={`secondary-${name}`} className="rounded-full bg-[#E0E0E0] px-3 py-1">
-            <Text className="text-xs font-semibold capitalize text-[#757575]">{name}</Text>
+            <Text className="text-xs font-semibold capitalize text-[#757575]">
+              {t(`muscleGroups:${name}`, { defaultValue: name })}
+            </Text>
           </View>
         ))}
       </View>
 
       <Text className="mb-4 text-[#757575]">
-        Target: {targetSets} sets x {targetReps} reps
+        {t('workout:targetPrefix')} {t('workout:setsCount', { count: targetSets })} x{' '}
+        {t('workout:repsCount', { count: targetReps })}
       </Text>
 
-      <Text className="mb-2 text-lg font-semibold">Instructions</Text>
-      {exercise.instructions.map((step, index) => (
+      <Text className="mb-2 text-lg font-semibold">{t('workout:detail.instructions')}</Text>
+      {t(`exerciseInstructions:${exercise.id}`, {
+        returnObjects: true,
+        defaultValue: exercise.instructions,
+      }).map((step: string, index: number) => (
         <Text key={index} className="mb-2">
           {index + 1}. {step}
         </Text>
@@ -103,7 +115,7 @@ export default function ExerciseDetailScreen() {
       <View className="mt-4 flex-row gap-3">
         <View className="flex-1">
           <Button
-            title={preference.preference === 'liked' ? 'Liked' : 'Like this exercise'}
+            title={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
             variant={preference.preference === 'liked' ? 'success' : 'secondary'}
             onPress={preference.like}
           />
@@ -112,10 +124,10 @@ export default function ExerciseDetailScreen() {
           <Button
             title={
               isRegenerating
-                ? 'Finding replacement...'
+                ? t('workout:detail.findingReplacement')
                 : preference.preference === 'disliked'
-                  ? "Won't suggest again"
-                  : "Don't suggest again"
+                  ? t('workout:detail.wontSuggestAgain')
+                  : t('workout:detail.dontSuggestAgain')
             }
             variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
             onPress={handleDislike}
@@ -125,7 +137,11 @@ export default function ExerciseDetailScreen() {
       </View>
 
       <View className="mt-3">
-        <Button title="Back to workout" variant="secondary" onPress={() => router.back()} />
+        <Button
+          title={t('workout:detail.backToWorkout')}
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </View>
     </ScrollView>
   );
