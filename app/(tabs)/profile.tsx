@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { useFitnessLevelOptions, useGoalOptions } from '@/constants/enumOptions';
+import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
@@ -25,6 +25,7 @@ export default function ProfileScreen() {
   const { totalWorkouts } = useProfileStats(user?.id);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
+  const genderOptions = useGenderOptions();
 
   if (isLoading) {
     return (
@@ -73,6 +74,18 @@ export default function ProfileScreen() {
           error={editor.fieldErrors.weightKg}
           keyboardType="numeric"
         />
+        <Input
+          label={t('common:age')}
+          value={editor.age}
+          onChangeText={editor.setAge}
+          error={editor.fieldErrors.age}
+          keyboardType="numeric"
+        />
+
+        <Text className="mb-2 text-sm font-semibold">{t('common:gender')}</Text>
+        <View className="mb-6">
+          <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
+        </View>
 
         <Text className="mb-2 text-sm font-semibold">{t('common:fitnessLevel')}</Text>
         <View className="mb-6">
@@ -134,9 +147,17 @@ export default function ProfileScreen() {
           <Text className="text-xl font-bold">{user.weightKg}</Text>
           <Text className="text-xs text-[#757575]">{t('common:weightKg')}</Text>
         </View>
+        <View className="items-center">
+          <Text className="text-xl font-bold">{user.age}</Text>
+          <Text className="text-xs text-[#757575]">{t('common:age')}</Text>
+        </View>
       </View>
 
       <View className="mb-8">
+        <View className="flex-row justify-between border-b border-[#eee] py-3">
+          <Text className="text-[#757575]">{t('common:gender')}</Text>
+          <Text className="font-semibold">{t(`enums:gender.${user.gender}`)}</Text>
+        </View>
         <View className="flex-row justify-between border-b border-[#eee] py-3">
           <Text className="text-[#757575]">{t('common:fitnessLevel')}</Text>
           <Text className="font-semibold">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>

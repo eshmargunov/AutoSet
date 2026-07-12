@@ -8,6 +8,8 @@ export const users = sqliteTable('users', {
   lastName: text('last_name').notNull(),
   heightCm: real('height_cm').notNull(),
   weightKg: real('weight_kg').notNull(),
+  gender: text('gender', { enum: ['male', 'female'] }).notNull(),
+  age: integer('age').notNull(),
   fitnessLevel: text('fitness_level', {
     enum: ['beginner', 'intermediate', 'advanced'],
   }).notNull(),

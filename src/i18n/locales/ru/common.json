@@ -7,12 +7,16 @@
   "lastName": "Фамилия",
   "heightCm": "Рост (см)",
   "weightKg": "Вес (кг)",
+  "gender": "Пол",
+  "age": "Возраст",
   "fitnessLevel": "Уровень подготовки",
   "goal": "Цель",
   "kg": "кг",
+  "years": "лет",
   "databaseSetupFailed": "Ошибка настройки базы данных: {{message}}",
   "required": "Обязательное поле",
   "invalidHeight": "Введите корректный рост",
   "invalidWeight": "Введите корректный вес",
+  "invalidAge": "Введите корректный возраст",
   "genericError": "Что-то пошло не так"
 }

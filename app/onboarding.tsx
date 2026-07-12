@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { useFitnessLevelOptions, useGoalOptions } from '@/constants/enumOptions';
+import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
 
 export default function OnboardingScreen() {
@@ -12,6 +12,7 @@ export default function OnboardingScreen() {
   const wizard = useOnboardingWizard();
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
+  const genderOptions = useGenderOptions();
 
   return (
     <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
@@ -42,6 +43,18 @@ export default function OnboardingScreen() {
         onChangeText={wizard.setWeightKg}
         error={wizard.profileErrors.weightKg}
       />
+      <Input
+        label={t('common:age')}
+        value={wizard.profile.age}
+        onChangeText={wizard.setAge}
+        error={wizard.profileErrors.age}
+        keyboardType="numeric"
+      />
+
+      <Text className="mb-2 text-sm font-semibold">{t('common:gender')}</Text>
+      <View className="mb-6">
+        <SegmentedControl options={genderOptions} value={wizard.profile.gender} onChange={wizard.setGender} />
+      </View>
 
       <Text className="mb-2 text-sm font-semibold">{t('common:fitnessLevel')}</Text>
       <View className="mb-6">

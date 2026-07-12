@@ -8,5 +8,9 @@
     "strength": "Strength",
     "hypertrophy": "Muscle growth",
     "endurance": "Endurance"
+  },
+  "gender": {
+    "male": "Male",
+    "female": "Female"
   }
 }

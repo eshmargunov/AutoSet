@@ -7,12 +7,16 @@
   "lastName": "Last name",
   "heightCm": "Height (cm)",
   "weightKg": "Weight (kg)",
+  "gender": "Gender",
+  "age": "Age",
   "fitnessLevel": "Fitness level",
   "goal": "Goal",
   "kg": "kg",
+  "years": "years",
   "databaseSetupFailed": "Database setup failed: {{message}}",
   "required": "Required",
   "invalidHeight": "Enter a valid height",
   "invalidWeight": "Enter a valid weight",
+  "invalidAge": "Enter a valid age",
   "genericError": "Something went wrong"
 }

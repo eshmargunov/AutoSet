@@ -4,12 +4,15 @@ export type User = typeof users.$inferSelect;
 
 export type FitnessLevel = User['fitnessLevel'];
 export type Goal = User['goal'];
+export type Gender = User['gender'];
 
 export type NewProfile = {
   firstName: string;
   lastName: string;
   heightCm: number;
   weightKg: number;
+  gender: Gender;
+  age: number;
   fitnessLevel: FitnessLevel;
   goal: Goal;
 };

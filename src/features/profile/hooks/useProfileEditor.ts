@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { updateUser } from '../api';
-import type { FitnessLevel, Goal, User } from '../types';
+import type { FitnessLevel, Gender, Goal, User } from '../types';
 
-type ProfileFieldErrors = Partial<Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg', string>>;
+type ProfileFieldErrors = Partial<
+  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'age', string>
+>;
 
 export type UseProfileEditor = {
   isEditing: boolean;
@@ -14,12 +16,16 @@ export type UseProfileEditor = {
   lastName: string;
   heightCm: string;
   weightKg: string;
+  gender: Gender;
+  age: string;
   fitnessLevel: FitnessLevel;
   goal: Goal;
   setFirstName: (value: string) => void;
   setLastName: (value: string) => void;
   setHeightCm: (value: string) => void;
   setWeightKg: (value: string) => void;
+  setGender: (value: Gender) => void;
+  setAge: (value: string) => void;
   setFitnessLevel: (value: FitnessLevel) => void;
   setGoal: (value: Goal) => void;
   fieldErrors: ProfileFieldErrors;
@@ -34,6 +40,8 @@ function toFormState(user: User | null) {
     lastName: user?.lastName ?? '',
     heightCm: user ? String(user.heightCm) : '',
     weightKg: user ? String(user.weightKg) : '',
+    gender: user?.gender ?? ('male' as Gender),
+    age: user ? String(user.age) : '',
     fitnessLevel: user?.fitnessLevel ?? ('beginner' as FitnessLevel),
     goal: user?.goal ?? ('hypertrophy' as Goal),
   };
@@ -81,6 +89,11 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
       errors.weightKg = t('invalidWeight');
     }
 
+    const age = Number(form.age);
+    if (!form.age.trim() || !Number.isInteger(age) || age <= 0) {
+      errors.age = t('invalidAge');
+    }
+
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -96,6 +109,8 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
         lastName: form.lastName.trim(),
         heightCm: Number(form.heightCm),
         weightKg: Number(form.weightKg),
+        gender: form.gender,
+        age: Number(form.age),
         fitnessLevel: form.fitnessLevel,
         goal: form.goal,
       });
@@ -117,6 +132,8 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     setLastName: (value) => setForm((f) => ({ ...f, lastName: value })),
     setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: value })),
     setWeightKg: (value) => setForm((f) => ({ ...f, weightKg: value })),
+    setGender: (value) => setForm((f) => ({ ...f, gender: value })),
+    setAge: (value) => setForm((f) => ({ ...f, age: value })),
     setFitnessLevel: (value) => setForm((f) => ({ ...f, fitnessLevel: value })),
     setGoal: (value) => setForm((f) => ({ ...f, goal: value })),
     fieldErrors,

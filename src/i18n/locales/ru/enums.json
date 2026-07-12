@@ -8,5 +8,9 @@
     "strength": "Сила",
     "hypertrophy": "Набор массы",
     "endurance": "Выносливость"
+  },
+  "gender": {
+    "male": "Мужской",
+    "female": "Женский"
   }
 }
