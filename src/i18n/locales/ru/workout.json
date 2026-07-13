@@ -25,8 +25,10 @@
   "finishConfirmConfirm": "Завершить",
   "summary": {
     "title": "Тренировка завершена",
-    "duration": "Длительность: {{minutes}} мин",
-    "totalVolume": "Общий объём: {{volume}} кг",
+    "durationLabel": "Длительность",
+    "minutesUnit": "мин",
+    "volumeLabel": "Объём",
+    "setsLabel": "Подходы",
     "exercises": "Упражнения",
     "howWasWorkout": "Как прошла тренировка?",
     "done": "Готово",

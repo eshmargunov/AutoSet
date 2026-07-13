@@ -21,8 +21,10 @@
   "finishConfirmConfirm": "Finish",
   "summary": {
     "title": "Workout Complete",
-    "duration": "Duration: {{minutes}} min",
-    "totalVolume": "Total volume: {{volume}} kg",
+    "durationLabel": "Duration",
+    "minutesUnit": "min",
+    "volumeLabel": "Volume",
+    "setsLabel": "Sets",
     "exercises": "Exercises",
     "howWasWorkout": "How was this workout?",
     "done": "Done",
