@@ -96,6 +96,9 @@ function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
       <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1, paddingRight: spacing.sm }}>
           <Text variant="body">{title}</Text>
+          <Text variant="caption" color="textTertiary" numberOfLines={1} style={{ marginTop: 2 }}>
+            {translateMuscleGroupNames(t, item.muscleGroupNames)}
+          </Text>
           <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
             {item.startedAt.toLocaleDateString(language)}
             {duration ? ` · ${duration}` : ''}
