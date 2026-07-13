@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Pill } from '@/components/ui/Pill';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
-import { exerciseImages } from '@/db/seed/imageMap.generated';
+import { getExerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
@@ -57,6 +57,8 @@ export default function ExerciseDetailScreen() {
     defaultValue: exercise.instructions,
   }) as string[];
 
+  const exerciseImageFrames = getExerciseImages(exercise.id);
+
   async function handleDislike() {
     const wasDisliked = preference.preference === 'disliked';
     await preference.dislike();
@@ -89,8 +91,8 @@ export default function ExerciseDetailScreen() {
           {t(`exercises:${exercise.id}`, { defaultValue: exercise.name })}
         </Text>
 
-        {exerciseImages[exercise.id] && (
-          <ExerciseAnimatedImage frames={exerciseImages[exercise.id]} className="mb-4 h-56 w-full rounded-xl" />
+        {exerciseImageFrames && (
+          <ExerciseAnimatedImage frames={exerciseImageFrames} className="mb-4 h-56 w-full rounded-xl" />
         )}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
