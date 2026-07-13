@@ -1,6 +1,11 @@
 {
   "completedWorkout": "Тренировка завершена",
   "inProgress": "В процессе",
+  "rotationLabel": {
+    "push": "Жим",
+    "pull": "Тяга",
+    "legs": "Ноги"
+  },
   "finishWorkout": "Завершить тренировку",
   "targetPrefix": "Цель:",
   "setsCount_one": "{{count}} подход",

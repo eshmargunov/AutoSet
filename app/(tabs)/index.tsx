@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
+import { matchRotationKey } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, spacing } from '@/theme/tokens';
@@ -15,7 +16,7 @@ import { colors, spacing } from '@/theme/tokens';
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
 export default function WorkoutsScreen() {
-  const { t, i18n } = useTranslation(['home', 'muscleGroups']);
+  const { t, i18n } = useTranslation(['home', 'workout', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
   const { inProgressSessionId, history, isStarting, start } = useHomeWorkout(user?.id);
@@ -85,12 +86,16 @@ type HistoryRowProps = {
 
 function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
   const duration = formatDuration(item.startedAt, item.endedAt, t);
+  const rotationKey = matchRotationKey(item.muscleGroupNames);
+  const title = rotationKey
+    ? t(`workout:rotationLabel.${rotationKey}`)
+    : translateMuscleGroupNames(t, item.muscleGroupNames);
 
   return (
     <Pressable onPress={onPress}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1, paddingRight: spacing.sm }}>
-          <Text variant="body">{translateMuscleGroupNames(t, item.muscleGroupNames)}</Text>
+          <Text variant="body">{title}</Text>
           <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
             {item.startedAt.toLocaleDateString(language)}
             {duration ? ` · ${duration}` : ''}

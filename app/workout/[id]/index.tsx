@@ -21,6 +21,7 @@ import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
 import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
+import { matchRotationKey } from '@/features/workout/rotation';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
@@ -63,6 +64,7 @@ export default function WorkoutScreen() {
   }
 
   const isReadOnly = session.status === 'completed';
+  const rotationKey = matchRotationKey(session.muscleGroupNames);
   const activeIndex = isReadOnly
     ? -1
     : manualActiveId !== null
@@ -92,8 +94,17 @@ export default function WorkoutScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <Text variant="display">{translateMuscleGroupNames(t, session.muscleGroupNames)}</Text>
-        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
+        <Text variant="display">
+          {rotationKey
+            ? t(`workout:rotationLabel.${rotationKey}`)
+            : translateMuscleGroupNames(t, session.muscleGroupNames)}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
+          {session.muscleGroupNames.map((name) => (
+            <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+          ))}
+        </View>
+        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.sm }}>
           {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
         </Text>
 

@@ -1,6 +1,11 @@
 {
   "completedWorkout": "Completed workout",
   "inProgress": "In progress",
+  "rotationLabel": {
+    "push": "Push",
+    "pull": "Pull",
+    "legs": "Legs"
+  },
   "finishWorkout": "Finish Workout",
   "targetPrefix": "Target:",
   "setsCount_one": "{{count}} set",
