@@ -1,15 +1,20 @@
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Alert, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
-import { SegmentedControl } from '@/components/SegmentedControl';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Text } from '@/components/ui/Text';
+import { Tile } from '@/components/ui/Tile';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 // Language names are shown in their own language (endonym), not translated —
 // that's how a reader who doesn't yet understand the active language can
@@ -38,166 +43,216 @@ export default function ProfileScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-[#757575]">{t('common:loading')}</Text>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
+        <StatusBar style="light" />
+        <Text color="textSecondary">{t('common:loading')}</Text>
       </View>
     );
   }
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-white p-5">
-        <Text className="text-[#757575]">{t('profile:noProfile')}</Text>
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.background,
+          padding: spacing.lg,
+        }}
+      >
+        <StatusBar style="light" />
+        <Text color="textSecondary">{t('profile:noProfile')}</Text>
       </View>
     );
   }
 
   if (editor.isEditing) {
     return (
-      <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-        <Text className="mb-6 text-2xl font-bold">{t('profile:editProfile')}</Text>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <StatusBar style="light" />
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
+          <Text variant="display" style={{ marginBottom: spacing.xl }}>
+            {t('profile:editProfile')}
+          </Text>
 
-        <Input
-          label={t('common:firstName')}
-          value={editor.firstName}
-          onChangeText={editor.setFirstName}
-          error={editor.fieldErrors.firstName}
-        />
-        <Input
-          label={t('common:lastName')}
-          value={editor.lastName}
-          onChangeText={editor.setLastName}
-          error={editor.fieldErrors.lastName}
-        />
-        <Input
-          label={t('common:heightCm')}
-          value={editor.heightCm}
-          onChangeText={editor.setHeightCm}
-          error={editor.fieldErrors.heightCm}
-          keyboardType="numeric"
-        />
-        <Input
-          label={t('common:weightKg')}
-          value={editor.weightKg}
-          onChangeText={editor.setWeightKg}
-          error={editor.fieldErrors.weightKg}
-          keyboardType="numeric"
-        />
-        <Input
-          label={t('common:age')}
-          value={editor.age}
-          onChangeText={editor.setAge}
-          error={editor.fieldErrors.age}
-          keyboardType="numeric"
-        />
-
-        <Text className="mb-2 text-sm font-semibold">{t('common:gender')}</Text>
-        <View className="mb-6">
-          <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
-        </View>
-
-        <Text className="mb-2 text-sm font-semibold">{t('common:fitnessLevel')}</Text>
-        <View className="mb-6">
-          <SegmentedControl
-            options={fitnessLevelOptions}
-            value={editor.fitnessLevel}
-            onChange={editor.setFitnessLevel}
+          <Input
+            label={t('common:firstName')}
+            value={editor.firstName}
+            onChangeText={editor.setFirstName}
+            error={editor.fieldErrors.firstName}
           />
-        </View>
+          <Input
+            label={t('common:lastName')}
+            value={editor.lastName}
+            onChangeText={editor.setLastName}
+            error={editor.fieldErrors.lastName}
+          />
+          <Input
+            label={t('common:heightCm')}
+            value={editor.heightCm}
+            onChangeText={editor.setHeightCm}
+            error={editor.fieldErrors.heightCm}
+            keyboardType="numeric"
+          />
+          <Input
+            label={t('common:weightKg')}
+            value={editor.weightKg}
+            onChangeText={editor.setWeightKg}
+            error={editor.fieldErrors.weightKg}
+            keyboardType="numeric"
+          />
+          <Input
+            label={t('common:age')}
+            value={editor.age}
+            onChangeText={editor.setAge}
+            error={editor.fieldErrors.age}
+            keyboardType="numeric"
+          />
 
-        <Text className="mb-2 text-sm font-semibold">{t('common:goal')}</Text>
-        <View className="mb-8">
-          <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
-        </View>
+          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+            {t('common:gender')}
+          </Text>
+          <View style={{ marginBottom: spacing.lg }}>
+            <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
+          </View>
 
-        {editor.saveError && <Text className="mb-4 text-[#B00020]">{editor.saveError}</Text>}
+          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+            {t('common:fitnessLevel')}
+          </Text>
+          <View style={{ marginBottom: spacing.lg }}>
+            <SegmentedControl
+              options={fitnessLevelOptions}
+              value={editor.fitnessLevel}
+              onChange={editor.setFitnessLevel}
+            />
+          </View>
 
-        <View className="mb-3">
+          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+            {t('common:goal')}
+          </Text>
+          <View style={{ marginBottom: spacing.xl }}>
+            <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
+          </View>
+
+          {editor.saveError && (
+            <Text color="danger" style={{ marginBottom: spacing.lg }}>
+              {editor.saveError}
+            </Text>
+          )}
+
+          <View style={{ marginBottom: spacing.sm }}>
+            <Button
+              label={editor.isSaving ? t('common:saving') : t('common:save')}
+              onPress={editor.save}
+              disabled={editor.isSaving}
+            />
+          </View>
           <Button
-            title={editor.isSaving ? t('common:saving') : t('common:save')}
-            onPress={editor.save}
+            label={t('common:cancel')}
+            variant="secondary"
+            onPress={editor.cancelEditing}
             disabled={editor.isSaving}
           />
-        </View>
-        <Button
-          title={t('common:cancel')}
-          variant="secondary"
-          onPress={editor.cancelEditing}
-          disabled={editor.isSaving}
-        />
-      </ScrollView>
+        </ScrollView>
+      </View>
     );
   }
 
+  const detailRows: { label: string; value: string }[] = [
+    { label: t('common:gender'), value: t(`enums:gender.${user.gender}`) },
+    { label: t('common:fitnessLevel'), value: t(`enums:fitnessLevel.${user.fitnessLevel}`) },
+    { label: t('common:goal'), value: t(`enums:goal.${user.goal}`) },
+  ];
+
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-      <View className="mb-6 items-center">
-        <View className="mb-3 h-20 w-20 items-center justify-center rounded-full bg-[#6200EE]">
-          <Text className="text-2xl font-bold text-white">
-            {user.firstName.charAt(0).toUpperCase()}
-            {user.lastName.charAt(0).toUpperCase()}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
+        <View style={{ alignItems: 'center', marginBottom: spacing.xl }}>
+          <View
+            style={{
+              width: 80,
+              height: 80,
+              borderRadius: radii.pill,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.primary,
+              marginBottom: spacing.md,
+            }}
+          >
+            <Text variant="title" color="onPrimary">
+              {user.firstName.charAt(0).toUpperCase()}
+              {user.lastName.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <Text variant="title">
+            {user.firstName} {user.lastName}
           </Text>
         </View>
-        <Text className="text-2xl font-bold">
-          {user.firstName} {user.lastName}
+
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
+          <Tile label={t('profile:workouts')}>
+            <Text variant="numeric">{totalWorkouts}</Text>
+          </Tile>
+          <Tile label={t('common:heightCm')}>
+            <Text variant="numeric">{user.heightCm}</Text>
+          </Tile>
+          <Tile label={t('common:weightKg')}>
+            <Text variant="numeric">{user.weightKg}</Text>
+          </Tile>
+          <Tile label={t('common:age')}>
+            <Text variant="numeric">{user.age}</Text>
+          </Tile>
+        </View>
+
+        <Card padded={false} style={{ marginBottom: spacing.xl }}>
+          {detailRows.map((row, index) => (
+            <View
+              key={row.label}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.md,
+                borderBottomWidth: index < detailRows.length - 1 ? 1 : 0,
+                borderBottomColor: colors.border,
+              }}
+            >
+              <Text color="textSecondary">{row.label}</Text>
+              <Text style={{ fontWeight: '600' }}>{row.value}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+          {t('profile:language')}
         </Text>
-      </View>
+        <View style={{ marginBottom: spacing.xl }}>
+          <SegmentedControl
+            options={LANGUAGE_OPTIONS}
+            value={i18n.language as SupportedLanguage}
+            onChange={setAppLanguage}
+          />
+        </View>
 
-      <View className="mb-6 flex-row justify-around rounded-lg border border-[#eee] py-4">
-        <View className="items-center">
-          <Text className="text-xl font-bold">{totalWorkouts}</Text>
-          <Text className="text-xs text-[#757575]">{t('profile:workouts')}</Text>
+        <View style={{ marginBottom: spacing.sm }}>
+          <Button label={t('profile:editProfile')} onPress={editor.startEditing} />
         </View>
-        <View className="items-center">
-          <Text className="text-xl font-bold">{user.heightCm}</Text>
-          <Text className="text-xs text-[#757575]">{t('common:heightCm')}</Text>
-        </View>
-        <View className="items-center">
-          <Text className="text-xl font-bold">{user.weightKg}</Text>
-          <Text className="text-xs text-[#757575]">{t('common:weightKg')}</Text>
-        </View>
-        <View className="items-center">
-          <Text className="text-xl font-bold">{user.age}</Text>
-          <Text className="text-xs text-[#757575]">{t('common:age')}</Text>
-        </View>
-      </View>
 
-      <View className="mb-8">
-        <View className="flex-row justify-between border-b border-[#eee] py-3">
-          <Text className="text-[#757575]">{t('common:gender')}</Text>
-          <Text className="font-semibold">{t(`enums:gender.${user.gender}`)}</Text>
-        </View>
-        <View className="flex-row justify-between border-b border-[#eee] py-3">
-          <Text className="text-[#757575]">{t('common:fitnessLevel')}</Text>
-          <Text className="font-semibold">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>
-        </View>
-        <View className="flex-row justify-between border-b border-[#eee] py-3">
-          <Text className="text-[#757575]">{t('common:goal')}</Text>
-          <Text className="font-semibold">{t(`enums:goal.${user.goal}`)}</Text>
-        </View>
-      </View>
+        {deletion.deleteError && (
+          <Text color="danger" style={{ marginBottom: spacing.lg }}>
+            {deletion.deleteError}
+          </Text>
+        )}
 
-      <Text className="mb-2 text-sm font-semibold">{t('profile:language')}</Text>
-      <View className="mb-8">
-        <SegmentedControl
-          options={LANGUAGE_OPTIONS}
-          value={i18n.language as SupportedLanguage}
-          onChange={setAppLanguage}
+        <Button
+          label={deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+          variant="danger"
+          onPress={confirmDelete}
+          disabled={deletion.isDeleting}
         />
-      </View>
-
-      <View className="mb-3">
-        <Button title={t('profile:editProfile')} onPress={editor.startEditing} />
-      </View>
-
-      {deletion.deleteError && <Text className="mb-4 text-[#B00020]">{deletion.deleteError}</Text>}
-
-      <Button
-        title={deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-        variant="danger"
-        onPress={confirmDelete}
-        disabled={deletion.isDeleting}
-      />
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
