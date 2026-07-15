@@ -5,13 +5,16 @@ import '../src/i18n';
 
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { useTranslation } from 'react-i18next';
 
+import { Text } from '../src/components/ui/Text';
 import { db } from '../src/db/client';
 import { seedDatabase } from '../src/db/seed';
 import migrations from '../drizzle/migrations';
+import { colors, spacing } from '../src/theme/tokens';
 
 export default function RootLayout() {
   const { t } = useTranslation('common');
@@ -28,8 +31,16 @@ export default function RootLayout() {
 
   if (error || seedError) {
     return (
-      <View className="flex-1 items-center justify-center p-5">
-        <Text className="text-center text-[#B00020]">
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: spacing.lg,
+          backgroundColor: colors.background,
+        }}
+      >
+        <Text color="danger" style={{ textAlign: 'center' }}>
           {t('databaseSetupFailed', { message: (error ?? seedError)?.message })}
         </Text>
       </View>
@@ -38,11 +49,17 @@ export default function RootLayout() {
 
   if (!success || !seeded) {
     return (
-      <View className="flex-1 items-center justify-center">
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}
+      >
         <Text>{t('loading')}</Text>
       </View>
     );
   }
 
-  return <Stack screenOptions={{ headerShown: false }}></Stack>;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false }}></Stack>
+    </GestureHandlerRootView>
+  );
 }

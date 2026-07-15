@@ -13,8 +13,10 @@
     "seed:fetch": "node scripts/generate-exercise-seed.mjs"
   },
   "dependencies": {
+    "@gorhom/bottom-sheet": "^5.2.14",
     "drizzle-orm": "^0.45.2",
     "expo": "~57.0.0",
+    "expo-haptics": "~57.0.0",
     "expo-linear-gradient": "~57.0.0",
     "expo-localization": "~57.0.0",
     "expo-router": "~57.0.0",
@@ -25,7 +27,9 @@
     "react": "19.2.3",
     "react-i18next": "^17.0.9",
     "react-native": "0.86.0",
+    "react-native-gesture-handler": "~2.32.0",
     "react-native-gifted-charts": "^1.4.77",
+    "react-native-reanimated": "4.5.0",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "^4.25.2",
     "react-native-svg": "15.15.4",

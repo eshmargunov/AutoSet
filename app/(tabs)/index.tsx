@@ -1,14 +1,22 @@
+import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
+import { matchRotationKey } from '@/features/workout/rotation';
+import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
+import { colors, spacing } from '@/theme/tokens';
+
+type TFunc = ReturnType<typeof useTranslation>['t'];
 
 export default function WorkoutsScreen() {
-  const { t, i18n } = useTranslation(['home', 'muscleGroups']);
+  const { t, i18n } = useTranslation(['home', 'workout', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
   const { inProgressSessionId, history, isStarting, start } = useHomeWorkout(user?.id);
@@ -23,37 +31,90 @@ export default function WorkoutsScreen() {
   }
 
   return (
-    <View className="flex-1 bg-white p-5 pt-16">
-      <Text className="mb-5 text-2xl font-bold">{t('home:title')}</Text>
-
-      <View className="mb-6">
-        <Button
-          title={
-            isStarting
-              ? t('home:starting')
-              : inProgressSessionId
-                ? t('home:resumeWorkout')
-                : t('home:startWorkout')
-          }
-          onPress={handlePress}
-        />
-      </View>
-
-      <Text className="mb-2 text-sm font-semibold text-[#757575]">{t('home:history')}</Text>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="light" />
       <FlatList
         data={history}
         keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        ListHeaderComponent={
+          <View style={{ marginBottom: spacing.lg }}>
+            <Text variant="display" style={{ marginBottom: spacing.lg }}>
+              {t('home:title')}
+            </Text>
+            <Button
+              label={
+                isStarting
+                  ? t('home:starting')
+                  : inProgressSessionId
+                    ? t('home:resumeWorkout')
+                    : t('home:startWorkout')
+              }
+              onPress={handlePress}
+              disabled={isStarting}
+            />
+            <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xl }}>
+              {t('home:history')}
+            </Text>
+          </View>
+        }
         renderItem={({ item }) => (
-          <Pressable
-            className="border-b border-[#eee] py-3 active:opacity-60"
+          <HistoryRow
+            item={item}
+            language={i18n.language}
+            t={t}
             onPress={() => router.push(`/workout/${item.id}`)}
-          >
-            <Text className="font-semibold">{translateMuscleGroupNames(t, item.muscleGroupNames)}</Text>
-            <Text className="text-[#757575]">{item.startedAt.toLocaleDateString(i18n.language)}</Text>
-          </Pressable>
+          />
         )}
-        ListEmptyComponent={<Text className="text-[#757575]">{t('home:noWorkouts')}</Text>}
+        ListEmptyComponent={
+          <Text variant="body" color="textSecondary">
+            {t('home:noWorkouts')}
+          </Text>
+        }
       />
     </View>
   );
+}
+
+type HistoryRowProps = {
+  item: CompletedSessionSummary;
+  language: string;
+  t: TFunc;
+  onPress: () => void;
+};
+
+function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
+  const duration = formatDuration(item.startedAt, item.endedAt, t);
+  const rotationKey = matchRotationKey(item.muscleGroupNames);
+  const title = rotationKey
+    ? t(`workout:rotationLabel.${rotationKey}`)
+    : translateMuscleGroupNames(t, item.muscleGroupNames);
+
+  return (
+    <Pressable onPress={onPress}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flex: 1, paddingRight: spacing.sm }}>
+          <Text variant="body">{title}</Text>
+          <Text variant="caption" color="textTertiary" numberOfLines={1} style={{ marginTop: 2 }}>
+            {translateMuscleGroupNames(t, item.muscleGroupNames)}
+          </Text>
+          <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+            {item.startedAt.toLocaleDateString(language)}
+            {duration ? ` · ${duration}` : ''}
+          </Text>
+        </View>
+        <Text variant="title" color="textTertiary">
+          ›
+        </Text>
+      </Card>
+    </Pressable>
+  );
+}
+
+function formatDuration(startedAt: Date, endedAt: Date | null, t: TFunc): string | null {
+  if (!endedAt) return null;
+  const minutes = Math.round((endedAt.getTime() - startedAt.getTime()) / 60000);
+  if (minutes <= 0) return null;
+  return t('home:durationMinutes', { minutes });
 }

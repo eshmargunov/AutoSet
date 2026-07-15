@@ -390,6 +390,30 @@ export async function setExerciseCompleted(workoutExerciseId: number, completed:
   await db.update(workoutExercises).set({ completed }).where(eq(workoutExercises.id, workoutExerciseId));
 }
 
+export type LastPerformance = { weight: number; reps: number } | null;
+
+// Most recent logged set for this exercise from a previously *completed*
+// session (never the in-progress one) — feeds the "last time" reference and
+// weight-delta the active workout screen shows, so progression is visible at
+// a glance instead of requiring a trip to history.
+export async function getLastPerformance(userId: number, exerciseId: string): Promise<LastPerformance> {
+  const [row] = await db
+    .select({ weight: sets.weight, reps: sets.reps })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutExercises.sessionId))
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        eq(workoutExercises.exerciseId, exerciseId),
+      ),
+    )
+    .orderBy(desc(sets.completedAt))
+    .limit(1);
+  return row ?? null;
+}
+
 // Thrown when no other exercise trains the same muscle group (pool
 // exhausted by exclusions/equipment) — the caller should tell the user there
 // is nothing to swap to rather than silently keeping the original exercise.

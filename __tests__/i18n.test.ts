@@ -98,7 +98,9 @@ describe('i18n resources', () => {
   it('interpolates values into a templated key', async () => {
     const i18n = await createTestI18n();
     await i18n.changeLanguage('ru');
-    expect(i18n.t('workout:summary.duration', { minutes: 42 })).toBe('Длительность: 42 мин');
+    expect(i18n.t('common:databaseSetupFailed', { message: 'boom' })).toBe(
+      'Ошибка настройки базы данных: boom',
+    );
   });
 
   it('translates a curated staple exercise name in Russian', async () => {

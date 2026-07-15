@@ -4,5 +4,6 @@
   "resumeWorkout": "Resume Workout",
   "starting": "Starting...",
   "history": "History",
-  "noWorkouts": "No workouts yet"
+  "noWorkouts": "No workouts yet",
+  "durationMinutes": "{{minutes}} min"
 }

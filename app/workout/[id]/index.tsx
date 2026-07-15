@@ -1,18 +1,32 @@
+import type BottomSheet from '@gorhom/bottom-sheet';
+import { StatusBar } from 'expo-status-bar';
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { NumericStepper } from '@/components/ui/NumericStepper';
+import { Pill } from '@/components/ui/Pill';
+import { RotateIcon } from '@/components/ui/RotateIcon';
+import { Sheet } from '@/components/ui/Sheet';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
+import { Tile } from '@/components/ui/Tile';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
+import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
+import { matchRotationKey } from '@/features/workout/rotation';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
-import type { WorkoutExerciseWithDetails } from '@/features/workout/types';
+import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
 import { translateMuscleGroupNames } from '@/i18n';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 export default function WorkoutScreen() {
   const { t } = useTranslation(['workout', 'common', 'muscleGroups']);
@@ -25,18 +39,44 @@ export default function WorkoutScreen() {
     user?.id,
   );
   const lastFeedback = useLastWorkoutFeedback(user?.id);
+  const [manualActiveId, setManualActiveId] = useState<number | null>(null);
+  // Local-only: which workoutExercise ids the user swapped this session, so
+  // the active card can show the "rotated" badge. Not persisted — there's no
+  // schema field for it, so it resets on a fresh app/screen mount.
+  const [swappedIds, setSwappedIds] = useState<ReadonlySet<number>>(new Set());
+  const finishSheetRef = useRef<BottomSheet>(null);
 
   if (isLoading || !session) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <Text>{t('common:loading')}</Text>
+      <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, paddingTop: 64 }}>
+        <StatusBar style="light" />
+        <Skeleton width={200} height={32} />
+        <View style={{ height: spacing.sm }} />
+        <Skeleton width={120} height={16} />
+        <View style={{ height: spacing.xl }} />
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={{ marginBottom: spacing.md }}>
+            <Skeleton height={88} />
+          </View>
+        ))}
       </View>
     );
   }
 
   const isReadOnly = session.status === 'completed';
+  const rotationKey = matchRotationKey(session.muscleGroupNames);
+  const activeIndex = isReadOnly
+    ? -1
+    : manualActiveId !== null
+      ? session.exercises.findIndex((e) => e.id === manualActiveId)
+      : session.exercises.findIndex((e) => !e.completed);
 
-  async function handleFinish() {
+  function handleFinishPress() {
+    finishSheetRef.current?.expand();
+  }
+
+  async function handleFinishConfirm() {
+    finishSheetRef.current?.close();
     await finish();
     router.replace(`/workout/${sessionId}/summary`);
   }
@@ -45,53 +85,116 @@ export default function WorkoutScreen() {
     const result = await swapExercise(workoutExerciseId);
     if (!result.ok) {
       Alert.alert(t('workout:cannotSwapTitle'), result.reason);
+      return;
     }
+    setSwappedIds((prev) => new Set(prev).add(workoutExerciseId));
   }
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="p-5 pt-16">
-      <Text className="mb-1 text-2xl font-bold">
-        {translateMuscleGroupNames(t, session.muscleGroupNames)}
-      </Text>
-      <Text className="mb-6 text-[#757575]">
-        {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
-      </Text>
-
-      {session.exercises.map((workoutExercise) => (
-        <ExerciseCard
-          key={workoutExercise.id}
-          workoutExercise={workoutExercise}
-          user={user}
-          lastFeedback={lastFeedback}
-          readOnly={isReadOnly}
-          onOpenDetail={() =>
-            router.push(
-              `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
-            )
-          }
-          onLogSet={(weight, reps) => logSet(workoutExercise.id, weight, reps)}
-          onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
-          onSwap={() => handleSwap(workoutExercise.id)}
-        />
-      ))}
-
-      {!isReadOnly && (
-        <View className="mt-2">
-          <Button title={t('workout:finishWorkout')} onPress={handleFinish} />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
+        <Text variant="display">
+          {rotationKey
+            ? t(`workout:rotationLabel.${rotationKey}`)
+            : translateMuscleGroupNames(t, session.muscleGroupNames)}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
+          {session.muscleGroupNames.map((name) => (
+            <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+          ))}
         </View>
-      )}
-    </ScrollView>
+        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.sm }}>
+          {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
+        </Text>
+
+        <SessionProgressBar
+          total={session.exercises.length}
+          filledCount={isReadOnly ? session.exercises.length : activeIndex + 1}
+        />
+
+        {session.exercises.map((workoutExercise, index) => (
+          <Animated.View
+            key={workoutExercise.id}
+            layout={LinearTransition}
+            style={{ marginBottom: spacing.md }}
+          >
+            {index === activeIndex ? (
+              <ActiveExerciseCard
+                workoutExercise={workoutExercise}
+                user={user}
+                lastFeedback={lastFeedback}
+                wasSwapped={swappedIds.has(workoutExercise.id)}
+                onOpenDetail={() =>
+                  router.push(
+                    `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
+                  )
+                }
+                onLogSet={(weight, reps) => logSet(workoutExercise.id, weight, reps)}
+                onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
+                onSwap={() => handleSwap(workoutExercise.id)}
+              />
+            ) : (
+              <ExerciseRow
+                workoutExercise={workoutExercise}
+                selectable={!isReadOnly}
+                onPress={() => setManualActiveId(workoutExercise.id)}
+              />
+            )}
+          </Animated.View>
+        ))}
+
+        {!isReadOnly && (
+          <View style={{ marginTop: spacing.sm }}>
+            <Button label={t('workout:finishWorkout')} onPress={handleFinishPress} />
+          </View>
+        )}
+      </ScrollView>
+
+      <Sheet ref={finishSheetRef} snapPoints={['32%']}>
+        <Text variant="title" style={{ marginBottom: spacing.lg }}>
+          {t('workout:finishConfirmTitle')}
+        </Text>
+        <Button label={t('workout:finishConfirmConfirm')} onPress={handleFinishConfirm} />
+        <View style={{ height: spacing.sm }} />
+        <Button
+          label={t('common:cancel')}
+          variant="secondary"
+          onPress={() => finishSheetRef.current?.close()}
+        />
+      </Sheet>
+    </View>
   );
 }
 
-type ExerciseCardProps = {
+// Segmented bar mirroring how far into the session the user is — one segment
+// per exercise, filled up through (and including) the active one.
+function SessionProgressBar({ total, filledCount }: { total: number; filledCount: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.xl }}>
+      {Array.from({ length: total }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            flex: 1,
+            height: 4,
+            borderRadius: radii.pill,
+            backgroundColor: index < filledCount ? colors.primary : colors.border,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+type ActiveExerciseCardProps = {
   workoutExercise: WorkoutExerciseWithDetails;
   user: User | null;
   lastFeedback: WorkoutFeedback | null;
-  readOnly: boolean;
+  wasSwapped: boolean;
   onOpenDetail: () => void;
-  onLogSet: (weight: number, reps: number) => void;
-  onToggleCompleted: (completed: boolean) => void;
+  onLogSet: (weight: number, reps: number) => Promise<void>;
+  onToggleCompleted: (completed: boolean) => Promise<void>;
   onSwap: () => Promise<void>;
 };
 
@@ -99,40 +202,54 @@ type ExerciseCardProps = {
 // one exists), otherwise fall back to a rough estimate from the user's
 // height/weight/fitness level, autoregulated by how the user's last
 // completed workout felt (see estimateStartingWeightKg). Always just a
-// starting point — the field stays freely editable.
+// starting point — the stepper stays freely adjustable.
 function initialWeight(
   workoutExercise: WorkoutExerciseWithDetails,
   user: User | null,
   lastFeedback: WorkoutFeedback | null,
-): string {
+): number {
   const lastSet = workoutExercise.sets[workoutExercise.sets.length - 1];
-  if (lastSet) return String(lastSet.weight);
-  if (!user) return '';
-  const estimate = estimateStartingWeightKg(workoutExercise.exercise, user, lastFeedback);
-  return estimate > 0 ? String(estimate) : '';
+  if (lastSet) return lastSet.weight;
+  if (!user) return 0;
+  return estimateStartingWeightKg(workoutExercise.exercise, user, lastFeedback);
 }
 
-function ExerciseCard({
+function formatDelta(delta: number): string {
+  const rounded = Math.round(delta * 10) / 10;
+  return `${rounded > 0 ? '+' : ''}${rounded}`;
+}
+
+function ActiveExerciseCard({
   workoutExercise,
   user,
   lastFeedback,
-  readOnly,
+  wasSwapped,
   onOpenDetail,
   onLogSet,
   onToggleCompleted,
   onSwap,
-}: ExerciseCardProps) {
+}: ActiveExerciseCardProps) {
   const { t } = useTranslation(['workout', 'common', 'exercises']);
   const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback));
-  const [reps, setReps] = useState('');
+  const [reps, setReps] = useState(workoutExercise.targetReps);
   const [isSwapping, setIsSwapping] = useState(false);
+  const [isLogging, setIsLogging] = useState(false);
+  const lastPerformance = useLastPerformance(user?.id, workoutExercise.exerciseId);
 
-  function handleAddSet() {
-    const weightValue = Number(weight);
-    const repsValue = Number(reps);
-    if (!Number.isFinite(weightValue) || !Number.isFinite(repsValue)) return;
-    onLogSet(weightValue, repsValue);
-    setReps('');
+  const delta = lastPerformance ? weight - lastPerformance.weight : null;
+
+  async function handleFinishSet() {
+    if (reps <= 0 || isLogging) return;
+    setIsLogging(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      await onLogSet(weight, reps);
+      if (workoutExercise.sets.length + 1 >= workoutExercise.targetSets) {
+        await onToggleCompleted(true);
+      }
+    } finally {
+      setIsLogging(false);
+    }
   }
 
   async function handleSwap() {
@@ -145,73 +262,133 @@ function ExerciseCard({
   }
 
   return (
-    <View className="mb-5 rounded-lg border border-[#ddd] p-4">
-      <View className="mb-1 flex-row items-start justify-between">
-        <Pressable onPress={onOpenDetail} className="flex-1 pr-2">
-          <Text className="text-lg font-semibold text-[#6200EE]">
-            {t(`exercises:${workoutExercise.exercise.id}`, {
-              defaultValue: workoutExercise.exercise.name,
-            })}
+    <Card raised>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <Pressable onPress={onOpenDetail} style={{ flex: 1, paddingRight: spacing.sm }}>
+          <Text variant="title">
+            {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
           </Text>
         </Pressable>
-        {!readOnly && (
-          <Pressable
-            onPress={handleSwap}
-            disabled={isSwapping}
-            accessibilityLabel={t('workout:swapAccessibility')}
-            hitSlop={8}
-            className={`active:opacity-60 ${isSwapping ? 'opacity-50' : ''}`}
-          >
-            <Text className="text-lg leading-none text-[#757575]">⟳</Text>
-          </Pressable>
-        )}
+        {wasSwapped && <Pill tone="primary" label={t('workout:swappedBadge')} />}
       </View>
-      <Text className="mb-3 text-[#757575]">
-        {t('workout:targetPrefix')} {t('workout:setsCount', { count: workoutExercise.targetSets })} x{' '}
-        {t('workout:repsCount', { count: workoutExercise.targetReps })}
+
+      <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
+        {t('workout:lastTime')} · {workoutExercise.targetSets}×{workoutExercise.targetReps}
+        {lastPerformance ? ` · ${lastPerformance.weight} ${t('common:kg')}` : ''}
       </Text>
 
-      {workoutExercise.sets.map((set) => (
-        <Text key={set.id} className="mb-1 text-sm">
-          {t('workout:setLinePrefix', { number: set.setNumber })} {set.weight} {t('common:kg')} x{' '}
-          {t('workout:repsCount', { count: set.reps })}
-        </Text>
-      ))}
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
+        <NumericStepper label={t('workout:weightLabel')} value={weight} step={2.5} onChange={setWeight} />
+        <NumericStepper label={t('workout:repsLabel')} value={reps} step={1} onChange={setReps} />
+        {delta !== null && delta !== 0 && (
+          <Tile label={t('workout:progress')} tone="success">
+            <Text variant="numeric" color="success">
+              {formatDelta(delta)}
+            </Text>
+          </Tile>
+        )}
+      </View>
 
-      {!readOnly && (
-        <>
-          <View className="mt-2 flex-row items-start gap-3">
-            <View className="flex-1">
-              <Input
-                placeholder={t('workout:weightPlaceholder')}
-                value={weight}
-                onChangeText={setWeight}
-                keyboardType="numeric"
-              />
-            </View>
-            <View className="flex-1">
-              <Input
-                placeholder={t('workout:repsPlaceholder')}
-                value={reps}
-                onChangeText={setReps}
-                keyboardType="numeric"
-              />
-            </View>
-            <Pressable
-              onPress={handleAddSet}
-              accessibilityLabel={t('workout:addSetAccessibility')}
-              className="mb-4 h-[46px] w-[46px] items-center justify-center rounded-lg bg-[#6200EE] active:opacity-80"
-            >
-              <Text className="text-2xl font-bold leading-none text-white">+</Text>
-            </Pressable>
-          </View>
-          <Button
-            title={workoutExercise.completed ? t('workout:completed') : t('workout:markDone')}
-            variant={workoutExercise.completed ? 'secondary' : 'primary'}
-            onPress={() => onToggleCompleted(!workoutExercise.completed)}
-          />
-        </>
-      )}
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
+        <View style={{ flex: 1 }}>
+          <Button label={t('workout:finishSet')} onPress={handleFinishSet} disabled={isLogging} />
+        </View>
+        <Pressable
+          onPress={handleSwap}
+          disabled={isSwapping}
+          accessibilityLabel={t('workout:swapAccessibility')}
+          style={{
+            width: 52,
+            borderRadius: radii.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: isSwapping ? 0.5 : 1,
+          }}
+        >
+          <RotateIcon size={24} color={colors.textSecondary} />
+        </Pressable>
+      </View>
+
+      <SetHistoryRow sets={workoutExercise.sets} targetSets={workoutExercise.targetSets} />
+    </Card>
+  );
+}
+
+function SetHistoryRow({ sets, targetSets }: { sets: ExerciseSet[]; targetSets: number }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md }}>
+      {sets.map((set) => (
+        <Pill key={set.id} tone="success" label={`${set.weight} × ${set.reps}`} />
+      ))}
+      {sets.length < targetSets && <PendingSetPip number={sets.length + 1} />}
     </View>
   );
+}
+
+function PendingSetPip({ number }: { number: number }) {
+  return (
+    <View
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: colors.border,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text variant="caption" color="textSecondary">
+        {number}
+      </Text>
+    </View>
+  );
+}
+
+type ExerciseRowProps = {
+  workoutExercise: WorkoutExerciseWithDetails;
+  selectable: boolean;
+  onPress: () => void;
+};
+
+function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps) {
+  const { t } = useTranslation(['workout', 'exercises']);
+
+  const row = (
+    <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, paddingRight: spacing.sm }}>
+        <Text variant="body">
+          {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
+        </Text>
+        <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+          {t('workout:setsCount', { count: workoutExercise.targetSets })} · {t('workout:targetPrefix')}{' '}
+          {workoutExercise.targetSets}×{workoutExercise.targetReps}
+        </Text>
+      </View>
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor: workoutExercise.completed ? colors.primary : colors.border,
+          backgroundColor: workoutExercise.completed ? colors.primaryMuted : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {workoutExercise.completed && (
+          <Text variant="caption" color="primary" style={{ fontWeight: '700' }}>
+            ✓
+          </Text>
+        )}
+      </View>
+    </Card>
+  );
+
+  if (!selectable) return row;
+  return <Pressable onPress={onPress}>{row}</Pressable>;
 }
