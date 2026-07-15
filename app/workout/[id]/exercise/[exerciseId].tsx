@@ -7,9 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { ExerciseAnimatedImage } from '@/components/ExerciseAnimatedImage';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { HeartIcon } from '@/components/ui/HeartIcon';
 import { Pill } from '@/components/ui/Pill';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
+import { ThumbsDownIcon } from '@/components/ui/ThumbsDownIcon';
 import { getExerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
@@ -131,6 +133,7 @@ export default function ExerciseDetailScreen() {
               label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
               variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
               onPress={preference.like}
+              icon={(color) => <HeartIcon color={color} />}
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -145,6 +148,7 @@ export default function ExerciseDetailScreen() {
               variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
               onPress={handleDislike}
               disabled={isRegenerating}
+              icon={isRegenerating ? undefined : (color) => <ThumbsDownIcon color={color} />}
             />
           </View>
         </View>

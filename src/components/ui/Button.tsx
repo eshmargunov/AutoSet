@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -14,6 +14,7 @@ type Props = {
   variant?: Variant;
   disabled?: boolean;
   fullWidth?: boolean;
+  icon?: (color: string) => React.ReactNode;
 };
 
 const textColorByVariant: Record<Variant, keyof typeof colors> = {
@@ -23,8 +24,16 @@ const textColorByVariant: Record<Variant, keyof typeof colors> = {
   danger: 'textPrimary',
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled = false, fullWidth = true }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  fullWidth = true,
+  icon,
+}: Props) {
   const [pressed, setPressed] = useState(false);
+  const textColor = colors[textColorByVariant[variant]];
 
   function handlePress() {
     if (disabled) return;
@@ -52,9 +61,12 @@ export function Button({ label, onPress, variant = 'primary', disabled = false, 
         pressed && !disabled && styles.pressed,
       ]}
     >
-      <Text variant="body" color={textColorByVariant[variant]} style={styles.label}>
-        {label}
-      </Text>
+      <View style={styles.content}>
+        {icon && icon(textColor)}
+        <Text variant="body" color={textColorByVariant[variant]} style={styles.label}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -69,6 +81,11 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     alignSelf: 'stretch',
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   label: {
     fontWeight: '600',
