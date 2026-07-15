@@ -239,7 +239,7 @@ function ActiveExerciseCard({
   const delta = lastPerformance ? weight - lastPerformance.weight : null;
 
   async function handleFinishSet() {
-    if (reps <= 0 || isLogging) return;
+    if (weight < 0 || reps <= 0 || isLogging) return;
     setIsLogging(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
