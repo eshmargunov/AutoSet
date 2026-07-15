@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
@@ -15,6 +16,9 @@ import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
+import { calculateAge } from '@/utils/date';
+
+const MIN_BIRTH_DATE = new Date(new Date().getFullYear() - 100, 0, 1);
 
 // Language names are shown in their own language (endonym), not translated —
 // that's how a reader who doesn't yet understand the active language can
@@ -102,12 +106,14 @@ export default function ProfileScreen() {
             error={editor.fieldErrors.weightKg}
             keyboardType="numeric"
           />
-          <Input
-            label={t('common:age')}
-            value={editor.age}
-            onChangeText={editor.setAge}
-            error={editor.fieldErrors.age}
-            keyboardType="numeric"
+          <DateField
+            label={t('common:birthDate')}
+            value={editor.birthDate}
+            onChange={editor.setBirthDate}
+            error={editor.fieldErrors.birthDate}
+            maximumDate={new Date()}
+            minimumDate={MIN_BIRTH_DATE}
+            formatValue={(date) => date.toLocaleDateString(i18n.language)}
           />
 
           <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
@@ -202,7 +208,7 @@ export default function ProfileScreen() {
             <Text variant="numeric">{user.weightKg}</Text>
           </Tile>
           <Tile label={t('common:age')}>
-            <Text variant="numeric">{user.age}</Text>
+            <Text variant="numeric">{calculateAge(user.birthDate)}</Text>
           </Tile>
         </View>
 

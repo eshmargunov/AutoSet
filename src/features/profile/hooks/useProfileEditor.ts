@@ -5,7 +5,7 @@ import { updateUser } from '../api';
 import type { FitnessLevel, Gender, Goal, User } from '../types';
 
 type ProfileFieldErrors = Partial<
-  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'age', string>
+  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'birthDate', string>
 >;
 
 export type UseProfileEditor = {
@@ -17,7 +17,7 @@ export type UseProfileEditor = {
   heightCm: string;
   weightKg: string;
   gender: Gender;
-  age: string;
+  birthDate: Date | null;
   fitnessLevel: FitnessLevel;
   goal: Goal;
   setFirstName: (value: string) => void;
@@ -25,7 +25,7 @@ export type UseProfileEditor = {
   setHeightCm: (value: string) => void;
   setWeightKg: (value: string) => void;
   setGender: (value: Gender) => void;
-  setAge: (value: string) => void;
+  setBirthDate: (value: Date) => void;
   setFitnessLevel: (value: FitnessLevel) => void;
   setGoal: (value: Goal) => void;
   fieldErrors: ProfileFieldErrors;
@@ -41,7 +41,7 @@ function toFormState(user: User | null) {
     heightCm: user ? String(user.heightCm) : '',
     weightKg: user ? String(user.weightKg) : '',
     gender: user?.gender ?? ('male' as Gender),
-    age: user ? String(user.age) : '',
+    birthDate: user?.birthDate ?? null,
     fitnessLevel: user?.fitnessLevel ?? ('beginner' as FitnessLevel),
     goal: user?.goal ?? ('hypertrophy' as Goal),
   };
@@ -89,9 +89,8 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
       errors.weightKg = t('invalidWeight');
     }
 
-    const age = Number(form.age);
-    if (!form.age.trim() || !Number.isInteger(age) || age <= 0) {
-      errors.age = t('invalidAge');
+    if (!form.birthDate) {
+      errors.birthDate = t('invalidBirthDate');
     }
 
     setFieldErrors(errors);
@@ -99,7 +98,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
   }
 
   async function save() {
-    if (!user || !validate()) return;
+    if (!user || !validate() || !form.birthDate) return;
 
     setSaveError(null);
     setIsSaving(true);
@@ -110,7 +109,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
         heightCm: Number(form.heightCm),
         weightKg: Number(form.weightKg),
         gender: form.gender,
-        age: Number(form.age),
+        birthDate: form.birthDate,
         fitnessLevel: form.fitnessLevel,
         goal: form.goal,
       });
@@ -133,7 +132,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: value })),
     setWeightKg: (value) => setForm((f) => ({ ...f, weightKg: value })),
     setGender: (value) => setForm((f) => ({ ...f, gender: value })),
-    setAge: (value) => setForm((f) => ({ ...f, age: value })),
+    setBirthDate: (value) => setForm((f) => ({ ...f, birthDate: value })),
     setFitnessLevel: (value) => setForm((f) => ({ ...f, fitnessLevel: value })),
     setGoal: (value) => setForm((f) => ({ ...f, goal: value })),
     fieldErrors,

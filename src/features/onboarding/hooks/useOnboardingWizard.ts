@@ -6,7 +6,7 @@ import { createUser } from '@/features/profile/api';
 import type { FitnessLevel, Gender, Goal } from '@/features/profile/types';
 
 type ProfileFieldErrors = Partial<
-  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'age', string>
+  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'birthDate', string>
 >;
 
 export function useOnboardingWizard() {
@@ -18,7 +18,7 @@ export function useOnboardingWizard() {
   const [heightCm, setHeightCm] = useState('');
   const [weightKg, setWeightKg] = useState('');
   const [gender, setGender] = useState<Gender>('male');
-  const [age, setAge] = useState('');
+  const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [fitnessLevel, setFitnessLevel] = useState<FitnessLevel>('beginner');
   const [goal, setGoal] = useState<Goal>('hypertrophy');
   const [profileErrors, setProfileErrors] = useState<ProfileFieldErrors>({});
@@ -41,9 +41,8 @@ export function useOnboardingWizard() {
       errors.weightKg = t('invalidWeight');
     }
 
-    const ageValue = Number(age);
-    if (!age.trim() || !Number.isInteger(ageValue) || ageValue <= 0) {
-      errors.age = t('invalidAge');
+    if (!birthDate) {
+      errors.birthDate = t('invalidBirthDate');
     }
 
     setProfileErrors(errors);
@@ -52,6 +51,8 @@ export function useOnboardingWizard() {
 
   async function submit() {
     if (!validateProfile()) return;
+
+    if (!birthDate) return;
 
     setSubmitError(null);
     setIsSubmitting(true);
@@ -62,7 +63,7 @@ export function useOnboardingWizard() {
         heightCm: Number(heightCm),
         weightKg: Number(weightKg),
         gender,
-        age: Number(age),
+        birthDate,
         fitnessLevel,
         goal,
       });
@@ -75,14 +76,14 @@ export function useOnboardingWizard() {
   }
 
   return {
-    profile: { firstName, lastName, heightCm, weightKg, gender, age, fitnessLevel, goal },
+    profile: { firstName, lastName, heightCm, weightKg, gender, birthDate, fitnessLevel, goal },
     profileErrors,
     setFirstName,
     setLastName,
     setHeightCm,
     setWeightKg,
     setGender,
-    setAge,
+    setBirthDate,
     setFitnessLevel,
     setGoal,
     isSubmitting,

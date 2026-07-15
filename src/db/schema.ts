@@ -9,7 +9,9 @@ export const users = sqliteTable('users', {
   heightCm: real('height_cm').notNull(),
   weightKg: real('weight_kg').notNull(),
   gender: text('gender', { enum: ['male', 'female'] }).notNull(),
-  age: integer('age').notNull(),
+  // Stored as a date of birth rather than a static age so age can be derived
+  // (see calculateAge in src/utils/date.ts) instead of going stale.
+  birthDate: integer('birth_date', { mode: 'timestamp' }).notNull(),
   fitnessLevel: text('fitness_level', {
     enum: ['beginner', 'intermediate', 'advanced'],
   }).notNull(),

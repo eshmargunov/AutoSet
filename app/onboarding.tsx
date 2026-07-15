@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
+import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
@@ -10,8 +11,10 @@ import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/cons
 import { useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
 import { colors, spacing } from '@/theme/tokens';
 
+const MIN_BIRTH_DATE = new Date(new Date().getFullYear() - 100, 0, 1);
+
 export default function OnboardingScreen() {
-  const { t } = useTranslation(['onboarding', 'common']);
+  const { t, i18n } = useTranslation(['onboarding', 'common']);
   const wizard = useOnboardingWizard();
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
@@ -52,12 +55,14 @@ export default function OnboardingScreen() {
           onChangeText={wizard.setWeightKg}
           error={wizard.profileErrors.weightKg}
         />
-        <Input
-          label={t('common:age')}
-          value={wizard.profile.age}
-          onChangeText={wizard.setAge}
-          error={wizard.profileErrors.age}
-          keyboardType="numeric"
+        <DateField
+          label={t('common:birthDate')}
+          value={wizard.profile.birthDate}
+          onChange={wizard.setBirthDate}
+          error={wizard.profileErrors.birthDate}
+          maximumDate={new Date()}
+          minimumDate={MIN_BIRTH_DATE}
+          formatValue={(date) => date.toLocaleDateString(i18n.language)}
         />
 
         <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>

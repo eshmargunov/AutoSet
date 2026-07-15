@@ -12,7 +12,7 @@ export type NewProfile = {
   heightCm: number;
   weightKg: number;
   gender: Gender;
-  age: number;
+  birthDate: Date;
   fitnessLevel: FitnessLevel;
   goal: Goal;
 };

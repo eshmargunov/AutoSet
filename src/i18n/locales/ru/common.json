@@ -9,14 +9,16 @@
   "weightKg": "Вес (кг)",
   "gender": "Пол",
   "age": "Возраст",
+  "birthDate": "Дата рождения",
   "fitnessLevel": "Уровень подготовки",
   "goal": "Цель",
   "kg": "кг",
   "years": "лет",
+  "done": "Готово",
   "databaseSetupFailed": "Ошибка настройки базы данных: {{message}}",
   "required": "Обязательное поле",
   "invalidHeight": "Введите корректный рост",
   "invalidWeight": "Введите корректный вес",
-  "invalidAge": "Введите корректный возраст",
+  "invalidBirthDate": "Введите корректную дату рождения",
   "genericError": "Что-то пошло не так"
 }

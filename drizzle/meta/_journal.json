@@ -50,6 +50,13 @@
       "when": 1783847439006,
       "tag": "0006_grey_mephistopheles",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1784049600000,
+      "tag": "0007_wandering_hex",
+      "breakpoints": true
     }
   ]
 }
