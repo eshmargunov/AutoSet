@@ -3,10 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { updateUser } from '../api';
 import type { FitnessLevel, Gender, Goal, User } from '../types';
-
-type ProfileFieldErrors = Partial<
-  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'birthDate', string>
->;
+import { validateProfileForm, type ProfileFieldErrors } from '../validation';
 
 export type UseProfileEditor = {
   isEditing: boolean;
@@ -75,24 +72,7 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
   }
 
   function validate(): boolean {
-    const errors: ProfileFieldErrors = {};
-    if (!form.firstName.trim()) errors.firstName = t('required');
-    if (!form.lastName.trim()) errors.lastName = t('required');
-
-    const height = Number(form.heightCm);
-    if (!form.heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = t('invalidHeight');
-    }
-
-    const weight = Number(form.weightKg);
-    if (!form.weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = t('invalidWeight');
-    }
-
-    if (!form.birthDate) {
-      errors.birthDate = t('invalidBirthDate');
-    }
-
+    const errors = validateProfileForm(form, t);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }

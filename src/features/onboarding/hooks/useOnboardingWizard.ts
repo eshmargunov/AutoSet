@@ -4,10 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { createUser } from '@/features/profile/api';
 import type { FitnessLevel, Gender, Goal } from '@/features/profile/types';
-
-type ProfileFieldErrors = Partial<
-  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'birthDate', string>
->;
+import { validateProfileForm, type ProfileFieldErrors } from '@/features/profile/validation';
 
 export function useOnboardingWizard() {
   const { t } = useTranslation('common');
@@ -27,24 +24,7 @@ export function useOnboardingWizard() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   function validateProfile(): boolean {
-    const errors: ProfileFieldErrors = {};
-    if (!firstName.trim()) errors.firstName = t('required');
-    if (!lastName.trim()) errors.lastName = t('required');
-
-    const height = Number(heightCm);
-    if (!heightCm.trim() || !Number.isFinite(height) || height <= 0) {
-      errors.heightCm = t('invalidHeight');
-    }
-
-    const weight = Number(weightKg);
-    if (!weightKg.trim() || !Number.isFinite(weight) || weight <= 0) {
-      errors.weightKg = t('invalidWeight');
-    }
-
-    if (!birthDate) {
-      errors.birthDate = t('invalidBirthDate');
-    }
-
+    const errors = validateProfileForm({ firstName, lastName, heightCm, weightKg, birthDate }, t);
     setProfileErrors(errors);
     return Object.keys(errors).length === 0;
   }

@@ -17,6 +17,7 @@
   "done": "Готово",
   "databaseSetupFailed": "Ошибка настройки базы данных: {{message}}",
   "required": "Обязательное поле",
+  "nameTooLong": "Не более {{count}} символов",
   "invalidHeight": "Введите корректный рост",
   "invalidWeight": "Введите корректный вес",
   "invalidBirthDate": "Введите корректную дату рождения",

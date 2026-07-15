@@ -17,6 +17,7 @@
   "done": "Done",
   "databaseSetupFailed": "Database setup failed: {{message}}",
   "required": "Required",
+  "nameTooLong": "Must be {{count}} characters or fewer",
   "invalidHeight": "Enter a valid height",
   "invalidWeight": "Enter a valid weight",
   "invalidBirthDate": "Enter a valid date of birth",
