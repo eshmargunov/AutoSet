@@ -1,5 +1,5 @@
 import * as Localization from 'expo-localization';
-import i18next, { changeLanguage, init, use as registerI18nextPlugin } from 'i18next';
+import { changeLanguage, init, use as registerI18nextPlugin } from 'i18next';
 import type { TFunction } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { Storage } from 'expo-sqlite/kv-store';
@@ -12,7 +12,6 @@ import enHome from './locales/en/home.json';
 import enMuscleGroups from './locales/en/muscleGroups.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enProfile from './locales/en/profile.json';
-import enProgress from './locales/en/progress.json';
 import enWorkout from './locales/en/workout.json';
 import ruCommon from './locales/ru/common.json';
 import ruEnums from './locales/ru/enums.json';
@@ -22,10 +21,9 @@ import ruHome from './locales/ru/home.json';
 import ruMuscleGroups from './locales/ru/muscleGroups.json';
 import ruOnboarding from './locales/ru/onboarding.json';
 import ruProfile from './locales/ru/profile.json';
-import ruProgress from './locales/ru/progress.json';
 import ruWorkout from './locales/ru/workout.json';
 
-export const SUPPORTED_LANGUAGES = ['en', 'ru'] as const;
+const SUPPORTED_LANGUAGES = ['en', 'ru'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 const LANGUAGE_STORAGE_KEY = 'app_language';
@@ -40,7 +38,6 @@ const resources = {
     muscleGroups: enMuscleGroups,
     onboarding: enOnboarding,
     profile: enProfile,
-    progress: enProgress,
     workout: enWorkout,
   },
   ru: {
@@ -52,7 +49,6 @@ const resources = {
     muscleGroups: ruMuscleGroups,
     onboarding: ruOnboarding,
     profile: ruProfile,
-    progress: ruProgress,
     workout: ruWorkout,
   },
 } as const;
@@ -111,5 +107,3 @@ init({
   // "muscleGroups:lower back" (silently fell through to defaultValue).
   nsSeparator: ':',
 });
-
-export default i18next;

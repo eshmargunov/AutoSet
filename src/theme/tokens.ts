@@ -54,5 +54,3 @@ export const typography: Record<'display' | 'title' | 'body' | 'caption' | 'nume
 };
 
 export type TypographyVariant = keyof typeof typography;
-
-export const tokens = { spacing, radii, colors, typography };

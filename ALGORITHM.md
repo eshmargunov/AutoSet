@@ -418,9 +418,9 @@ const workout = buildWorkout(
 ### Open coupling note — resolved
 
 `Region` / `Pattern` / `Priority` are centralized in
-`src/features/workout/taxonomy.ts`. `scoring.ts` imports them directly;
-`enrichment.ts` imports and re-exports them (so existing
-`import { Region } from './enrichment'` call sites keep working). The DB
+`src/features/workout/taxonomy.ts`. Both `scoring.ts` and `enrichment.ts`
+import them directly from there — no re-export shim needed since nothing
+imports these types via `enrichment.ts` anymore. The DB
 columns (`region`, `pattern`) stay plain nullable `text` — `assertEnrichment`
 at seed time is the guarantee that every stored value is a taxonomy member, so
 call sites that read from the DB (e.g. `workout/api.ts`) cast once at the

@@ -23,20 +23,6 @@ export function HomeIcon({ size = 24, color }: Props) {
   );
 }
 
-export function ChartIcon({ size = 24, color }: Props) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M5 20V13M12 20V7M19 20V11"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
 export function UserIcon({ size = 24, color }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

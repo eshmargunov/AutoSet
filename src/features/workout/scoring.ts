@@ -17,7 +17,7 @@ import type { Pattern, Priority, Region } from './taxonomy';
 
 // NOTE: matches free-exercise-db, which uses 'expert' (NOT 'advanced').
 export type Level = 'beginner' | 'intermediate' | 'expert';
-export type Goal = 'strength' | 'hypertrophy' | 'endurance';
+type Goal = 'strength' | 'hypertrophy' | 'endurance';
 
 // Self-reported rating of the user's most recently *completed* session
 // ('workout_sessions.feedback' in schema.ts). Used to autoregulate the next

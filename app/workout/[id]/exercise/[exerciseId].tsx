@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimatedImage } from '@/components/ExerciseAnimatedImage';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
 import { HeartIcon } from '@/components/ui/HeartIcon';
 import { Pill } from '@/components/ui/Pill';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -14,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { ThumbsDownIcon } from '@/components/ui/ThumbsDownIcon';
 import { getExerciseImages } from '@/db/seed/imageMap.generated';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { ExerciseHistoryTab } from '@/features/progress/components/ExerciseHistoryTab';
 import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/workout/api';
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
@@ -35,6 +37,8 @@ export default function ExerciseDetailScreen() {
   const preference = useExercisePreference(user?.id, exerciseId);
   const lastFeedback = useLastWorkoutFeedback(user?.id);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [tab, setTab] = useState<'instructions' | 'history'>('instructions');
+  const [instructionsExpanded, setInstructionsExpanded] = useState(false);
 
   if (isLoading || !exercise) {
     return (
@@ -111,49 +115,63 @@ export default function ExerciseDetailScreen() {
           {t('workout:repsCount', { count: targetReps })}
         </Text>
 
-        <Text variant="title" style={{ marginBottom: spacing.md }}>
-          {t('workout:detail.instructions')}
-        </Text>
-        <Card style={{ marginBottom: spacing.xl }}>
-          {instructions.map((step, index) => (
-            <Text
-              key={index}
-              variant="body"
-              color="textSecondary"
-              style={{ marginBottom: index < instructions.length - 1 ? spacing.sm : 0 }}
-            >
-              {index + 1}. {step}
-            </Text>
-          ))}
-        </Card>
-
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
-              variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
-              onPress={preference.like}
-              icon={(color) => <HeartIcon color={color} />}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={
-                isRegenerating
-                  ? t('workout:detail.findingReplacement')
-                  : preference.preference === 'disliked'
-                    ? t('workout:detail.wontSuggestAgain')
-                    : t('workout:detail.dontSuggestAgain')
-              }
-              variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
-              onPress={handleDislike}
-              disabled={isRegenerating}
-              icon={isRegenerating ? undefined : (color) => <ThumbsDownIcon color={color} />}
-            />
-          </View>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg }}>
+          <Chip
+            label={t('workout:detail.instructionsTab')}
+            selected={tab === 'instructions'}
+            onPress={() => setTab('instructions')}
+          />
+          <Chip
+            label={t('workout:detail.history.tab')}
+            selected={tab === 'history'}
+            onPress={() => setTab('history')}
+          />
         </View>
 
-        <Button label={t('workout:detail.backToWorkout')} variant="secondary" onPress={() => router.back()} />
+        {tab === 'instructions' ? (
+          <>
+            <Card style={{ marginBottom: spacing.xl }}>
+              <Pressable onPress={() => setInstructionsExpanded((expanded) => !expanded)}>
+                <Text variant="body" color="textSecondary" numberOfLines={instructionsExpanded ? undefined : 3}>
+                  {instructions.map((step, index) => `${index + 1}. ${step}`).join('\n')}
+                </Text>
+                <Text variant="caption" color="primary" style={{ marginTop: spacing.sm }}>
+                  {instructionsExpanded ? t('workout:detail.showLess') : t('workout:detail.showMore')}
+                </Text>
+              </Pressable>
+            </Card>
+
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
+                  variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
+                  onPress={preference.like}
+                  icon={(color) => <HeartIcon color={color} />}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={
+                    isRegenerating
+                      ? t('workout:detail.findingReplacement')
+                      : preference.preference === 'disliked'
+                        ? t('workout:detail.wontSuggestAgain')
+                        : t('workout:detail.dontSuggestAgain')
+                  }
+                  variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
+                  onPress={handleDislike}
+                  disabled={isRegenerating}
+                  icon={isRegenerating ? undefined : (color) => <ThumbsDownIcon color={color} />}
+                />
+              </View>
+            </View>
+
+            <Button label={t('workout:detail.backToWorkout')} variant="secondary" onPress={() => router.back()} />
+          </>
+        ) : (
+          <ExerciseHistoryTab userId={user?.id} exerciseId={exercise.id} />
+        )}
       </ScrollView>
     </View>
   );

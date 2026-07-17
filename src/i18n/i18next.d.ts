@@ -9,7 +9,6 @@ import type home from './locales/en/home.json';
 import type muscleGroups from './locales/en/muscleGroups.json';
 import type onboarding from './locales/en/onboarding.json';
 import type profile from './locales/en/profile.json';
-import type progress from './locales/en/progress.json';
 import type workout from './locales/en/workout.json';
 
 declare module 'i18next' {
@@ -24,7 +23,6 @@ declare module 'i18next' {
       muscleGroups: typeof muscleGroups;
       onboarding: typeof onboarding;
       profile: typeof profile;
-      progress: typeof progress;
       workout: typeof workout;
     };
   }

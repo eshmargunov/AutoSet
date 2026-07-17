@@ -3,12 +3,12 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/ui/Text';
-import { ChartIcon, HomeIcon, UserIcon } from '@/components/ui/TabIcons';
+import { HomeIcon, UserIcon } from '@/components/ui/TabIcons';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { colors } from '@/theme/tokens';
 
 export default function TabsLayout() {
-  const { t } = useTranslation(['common', 'home', 'progress', 'profile']);
+  const { t } = useTranslation(['common', 'home', 'profile']);
   const { user, isLoading } = useCurrentUser();
 
   if (isLoading) {
@@ -40,13 +40,6 @@ export default function TabsLayout() {
         options={{
           title: t('home:title'),
           tabBarIcon: ({ color, size }) => <HomeIcon color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: t('progress:title'),
-          tabBarIcon: ({ color, size }) => <ChartIcon color={color} size={size} />,
         }}
       />
       <Tabs.Screen

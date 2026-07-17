@@ -1,30 +1,9 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { db } from '@/db/client';
-import { exercises, sets, workoutExercises, workoutSessions } from '@/db/schema';
+import { sets, workoutExercises, workoutSessions } from '@/db/schema';
 
-import type { ExerciseProgressPoint, TrackedExercise } from './types';
-
-// Distinct exercises the user has ever logged a set for, most-recently-
-// trained first (sessions are fetched newest-first, and a Map keeps only
-// each exercise's first/newest occurrence) — used to populate the exercise
-// picker on the Progress screen.
-export async function getTrackedExercises(userId: number): Promise<TrackedExercise[]> {
-  const rows = await db
-    .select({ exerciseId: exercises.id, name: exercises.name })
-    .from(sets)
-    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
-    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutExercises.sessionId))
-    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
-    .where(eq(workoutSessions.userId, userId))
-    .orderBy(desc(workoutSessions.startedAt));
-
-  const tracked = new Map<string, TrackedExercise>();
-  for (const row of rows) {
-    if (!tracked.has(row.exerciseId)) tracked.set(row.exerciseId, row);
-  }
-  return Array.from(tracked.values());
-}
+import type { ExerciseProgressPoint } from './types';
 
 // One point per session that logged at least one set of this exercise:
 // heaviest weight lifted (the classic "PR" metric), total volume

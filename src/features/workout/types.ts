@@ -1,7 +1,7 @@
 import type { exercises, sets, workoutExercises, workoutSessions } from '@/db/schema';
 
-export type WorkoutSession = typeof workoutSessions.$inferSelect;
-export type WorkoutExercise = typeof workoutExercises.$inferSelect;
+type WorkoutSession = typeof workoutSessions.$inferSelect;
+type WorkoutExercise = typeof workoutExercises.$inferSelect;
 export type ExerciseSet = typeof sets.$inferSelect;
 export type Exercise = typeof exercises.$inferSelect;
 

@@ -40,13 +40,24 @@
     }
   },
   "detail": {
+    "instructionsTab": "Instructions",
     "instructions": "Instructions",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "like": "Like this exercise",
     "liked": "Liked",
     "dontSuggestAgain": "Don't suggest again",
     "wontSuggestAgain": "Won't suggest again",
     "findingReplacement": "Finding replacement...",
     "backToWorkout": "Back to workout",
-    "noReplacementTitle": "No replacement available"
+    "noReplacementTitle": "No replacement available",
+    "history": {
+      "tab": "History",
+      "emptyState": "Log this exercise in a workout to see its history",
+      "prWeight": "PR (kg)",
+      "latestWeight": "Latest (kg)",
+      "sessions": "Sessions",
+      "trendHint": "Log this exercise in one more workout to see a trend"
+    }
   }
 }

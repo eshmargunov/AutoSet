@@ -37,15 +37,9 @@ export interface RawExercise {
 
 // Region/Pattern/Priority live in features/workout/taxonomy.ts — the single
 // source of truth shared with scoring.ts (see ALGORITHM.md's "Open coupling
-// note"). Re-exported here so existing `import { Region } from './enrichment'`
-// call sites keep working.
-export { REGIONS, PATTERNS };
-export type { Region, Pattern, Priority };
+// note").
 
-export const EXCLUDE_REASONS = [
-  'category', 'technical_lift', 'odd_object', 'partner_required',
-] as const;
-export type ExcludeReason = (typeof EXCLUDE_REASONS)[number];
+export type ExcludeReason = 'category' | 'technical_lift' | 'odd_object' | 'partner_required';
 
 export interface Enrichment {
   priority: Priority;

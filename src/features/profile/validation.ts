@@ -3,9 +3,9 @@ import type { TFunction } from 'i18next';
 import { calculateAge } from '../../utils/date';
 
 export const MAX_NAME_LENGTH = 50;
-export const MIN_HEIGHT_CM = 0;
+const MIN_HEIGHT_CM = 0;
 export const MAX_HEIGHT_CM = 250;
-export const MIN_WEIGHT_KG = 0;
+const MIN_WEIGHT_KG = 0;
 export const MAX_WEIGHT_KG = 250;
 export const MAX_AGE_YEARS = 100;
 

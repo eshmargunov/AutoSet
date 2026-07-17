@@ -1,8 +1,3 @@
-export type TrackedExercise = {
-  exerciseId: string;
-  name: string;
-};
-
 export type ExerciseProgressPoint = {
   sessionId: number;
   date: Date;

@@ -44,13 +44,24 @@
     }
   },
   "detail": {
+    "instructionsTab": "Инструкция",
     "instructions": "Инструкции",
+    "showMore": "Показать полностью",
+    "showLess": "Свернуть",
     "like": "Нравится это упражнение",
     "liked": "Нравится",
     "dontSuggestAgain": "Не предлагать снова",
     "wontSuggestAgain": "Больше не предложим",
     "findingReplacement": "Ищем замену...",
     "backToWorkout": "Назад к тренировке",
-    "noReplacementTitle": "Нет доступной замены"
+    "noReplacementTitle": "Нет доступной замены",
+    "history": {
+      "tab": "История",
+      "emptyState": "Выполните это упражнение в тренировке, чтобы увидеть историю",
+      "prWeight": "Рекорд (кг)",
+      "latestWeight": "Последний (кг)",
+      "sessions": "Тренировок",
+      "trendHint": "Выполните это упражнение ещё раз, чтобы увидеть тренд"
+    }
   }
 }
