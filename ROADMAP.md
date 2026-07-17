@@ -128,14 +128,19 @@ targets (competitor lesson — hard targets demotivate users when missed).
       ROADMAP (see Stage 4 item 6 above): history and profile shipped as two
       bottom tabs instead of a drawer, with history inline on the Home tab.
       Nothing further needed here.
-- [ ] **History-first weight prefill** — if an exercise has logged sets, last
-      actual performance should override `estimateStartingWeightKg`;
-      estimation becomes cold-start fallback only. Data already exists in
-      `sets` and is already queried via `getLastPerformance` /
-      `useLastPerformance` — but as of now that hook is only used to show a
-      +/- delta next to the weight input on the active workout screen
-      (`ActiveExerciseCard` in `app/workout/[id]/index.tsx`), it does **not**
-      feed `initialWeight`'s prefill yet. Confirmed still open.
+- [x] **History-first weight prefill** (2026-07-18) — `ActiveExerciseCard`
+      (`app/workout/[id]/index.tsx`) now upgrades the weight stepper's
+      prefill to `useLastPerformance`'s real last-logged weight the moment it
+      resolves, but only if the user hasn't already adjusted the stepper and
+      no set has been logged yet this session — `initialWeight`'s
+      `estimateStartingWeightKg` estimate is now purely the cold-start
+      fallback (first render, before the async history query resolves, or a
+      genuinely never-logged exercise) rather than the default. Implemented
+      via React's "adjust state during render" pattern, not a
+      `useEffect` + `setState` — this repo's lint config
+      (`react-hooks/set-state-in-effect`, `react-hooks/refs`) rejects both
+      the effect-based version and a ref-based "has the user edited" guard,
+      so that guard is plain `useState` instead.
 - [ ] Undo for a completed set on the active workout screen — confirmed not
       built (no delete/undo affordance on logged sets in
       `app/workout/[id]/index.tsx`).
@@ -183,9 +188,9 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
    need P1 finished first.
 2. Ship the P0 backlog items above before opening closed testing, since
    those are the items most likely to generate bad early tester feedback if
-   missing. Rest timer/notifications and the EAS preview APK profile are
-   done as of 2026-07-17 (rest timer still needs on-device verification,
-   see above); history-first weight prefill and set-undo remain.
+   missing. Rest timer/notifications, the EAS preview APK profile, and
+   history-first weight prefill are done as of 2026-07-17/18 (rest timer
+   still needs on-device verification, see above); set-undo remains.
 3. Target: production release **late September – October 2026**.
 
 ## Stage 7 — Post-launch — not started

@@ -221,11 +221,13 @@ type ActiveExerciseCardProps = {
   onSwap: () => Promise<void>;
 };
 
-// Prefill: repeat the last logged set's weight (most reliable signal once
-// one exists), otherwise fall back to a rough estimate from the user's
-// height/weight/fitness level, autoregulated by how the user's last
-// completed workout felt (see estimateStartingWeightKg). Always just a
-// starting point — the stepper stays freely adjustable.
+// Synchronous first guess, before useLastPerformance's history query
+// resolves (see the effect in ActiveExerciseCard, which upgrades this to
+// real history the moment it's available): repeat the last logged set's
+// weight *this session* if one exists, otherwise fall back to a rough
+// estimate from the user's height/weight/fitness level, autoregulated by how
+// the user's last completed workout felt (see estimateStartingWeightKg).
+// Always just a starting point — the stepper stays freely adjustable.
 function initialWeight(
   workoutExercise: WorkoutExerciseWithDetails,
   user: User | null,
@@ -258,6 +260,29 @@ function ActiveExerciseCard({
   const [isSwapping, setIsSwapping] = useState(false);
   const [isLogging, setIsLogging] = useState(false);
   const lastPerformance = useLastPerformance(user?.id, workoutExercise.exerciseId);
+  const [hasEditedWeight, setHasEditedWeight] = useState(false);
+
+  // History-first prefill, applied via React's "adjust state during
+  // rendering" pattern (https://react.dev/learn/you-might-not-need-an-effect)
+  // rather than a useEffect + setState, which the react-hooks/set-state-in-
+  // effect lint rule flags as cascading-render prone (refs are off the table
+  // too — this repo's lint config forbids reading ref.current during render,
+  // so "has the user edited yet" is tracked as state, not a ref). initialWeight
+  // only has this session's own sets to go on for its synchronous first
+  // guess, so it falls straight through to the rough estimateStartingWeightKg
+  // estimate on this exercise's first set — even when real logged history
+  // exists, it just hasn't loaded yet (useLastPerformance is async). The
+  // moment it resolves (detected by comparing against the previous render's
+  // value), upgrade the prefill to that real number — but only if the user
+  // hasn't already adjusted the stepper and no set has been logged yet this
+  // session (both of which mean a better signal already applies).
+  const [prevLastPerformance, setPrevLastPerformance] = useState(lastPerformance);
+  if (lastPerformance !== prevLastPerformance) {
+    setPrevLastPerformance(lastPerformance);
+    if (!hasEditedWeight && workoutExercise.sets.length === 0 && lastPerformance) {
+      setWeight(lastPerformance.weight);
+    }
+  }
 
   const delta = lastPerformance ? weight - lastPerformance.weight : null;
 
@@ -301,7 +326,15 @@ function ActiveExerciseCard({
       </Text>
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
-        <NumericStepper label={t('workout:weightLabel')} value={weight} step={2.5} onChange={setWeight} />
+        <NumericStepper
+          label={t('workout:weightLabel')}
+          value={weight}
+          step={2.5}
+          onChange={(value) => {
+            setHasEditedWeight(true);
+            setWeight(value);
+          }}
+        />
         <NumericStepper label={t('workout:repsLabel')} value={reps} step={1} onChange={setReps} />
         {delta !== null && delta !== 0 && (
           <Tile label={t('workout:progress')} tone="success">

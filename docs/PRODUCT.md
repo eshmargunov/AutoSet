@@ -233,7 +233,11 @@ three axes the rest of the algorithm already tunes:
 - **Target sets** — nudged down by one set after a poor session, up by one
   after an excellent one (never below 1 set).
 - **Starting weight** — the prefilled weight for a new exercise scales down
-  slightly after a poor session, up slightly after an excellent one.
+  slightly after a poor session, up slightly after an excellent one. This
+  only applies to the cold-start estimate (an exercise the user has never
+  logged before) — once real history exists for that exercise, the prefill
+  uses the actual last-logged weight instead (see "Exercise selection
+  algorithm" screens above), which the feedback nudge doesn't touch.
 
 An average rating (or no rating yet, e.g. before the very first workout) is a
 no-op — the estimate is unchanged. This is deliberately a **light nudge, not
