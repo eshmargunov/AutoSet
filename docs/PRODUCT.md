@@ -38,7 +38,9 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 4. Workout logging: sets, reps, weight per exercise
 5. Rest timer between sets
 6. Workout history (past sessions, what was done and when)
-7. Basic progress view (e.g. weight/reps trend per exercise over time)
+7. Basic progress view — per-exercise weight trend (PR, latest, session count,
+   chart), shown as a "History" tab on that exercise's detail screen rather
+   than a standalone Progress screen (see "Screens" below)
 8. Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent), which
    autoregulates the *next* session's exercise selection, target sets, and
    starting-weight estimate — see "Session feedback & autoregulation" below
@@ -68,9 +70,10 @@ If muscle-group tagging from free-exercise-db turns out insufficient for the sel
 ## Onboarding (first launch)
 
 Before the main flow is usable, a first-launch onboarding sets up basic profile
-info only (name, weight, height, fitness level, training goal). Editable later
-from the Profile screen — onboarding is just the first-time setup, not a
-one-time locked choice.
+info only (name, height, weight, birth date, gender, fitness level, training
+goal — age is displayed on the profile screen but derived from birth date,
+not collected or stored directly). Editable later from the Profile screen —
+onboarding is just the first-time setup, not a one-time locked choice.
 
 There is deliberately no weekly schedule setup: an earlier design asked the
 user to assign muscle groups to specific days of the week, but nothing
@@ -81,10 +84,25 @@ instead fully automatic, based on training history (see "Screens" and
 
 ## Navigation
 
-A left-side drawer menu gives access to secondary screens, alongside the main 5-screen workout flow (where the user spends ~80% of their time):
+Bottom tab navigation with two tabs — **Home** and **Profile** — alongside the
+workout flow itself (`workout/[id]`), which is pushed on top of the tabs
+rather than being a tab of its own. This replaced an earlier left-side
+drawer-menu design (secondary screens for history/profile, separate from a
+5-screen main flow): workout history turned out to fit naturally as part of
+the Home tab instead of needing its own drawer entry, so the drawer was
+dropped rather than built.
 
-- **Workout history** — list of past sessions (date, muscle groups trained, duration, volume); tapping a session opens a read-only detail view (same shape as the workout screen, but showing what was actually logged).
-- **Profile** — name, weight, height, fitness level (beginner / intermediate / advanced), and training goal (strength / muscle growth / endurance). Both feed the selection algorithm directly (level penalizes exercises above the user, goal shifts the compound-vs-isolation balance) — see "Exercise selection algorithm" below.
+- **Home** — start/resume the active workout, and below that, a
+  reverse-chronological list of past sessions (date, muscle groups trained,
+  duration) — this **is** workout history, there's no separate history
+  screen. Tapping a past session opens a read-only detail view (same shape as
+  the workout screen, but showing what was actually logged).
+- **Profile** — name, height, weight, birth date (age is derived, not
+  stored), gender, fitness level (beginner / intermediate / advanced), and
+  training goal (strength / hypertrophy / endurance). Fitness level and goal
+  feed the selection algorithm directly (level penalizes exercises above the
+  user, goal shifts the compound-vs-isolation balance) — see "Exercise
+  selection algorithm" below.
 
 ## Screens (MVP)
 
@@ -92,8 +110,12 @@ Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
-3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. Exercise substitution (swapping an auto-selected exercise for another) is explicitly **out of MVP scope** — revisit post-MVP.
-4. **Exercise detail** — opened from the workout screen. Shows a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, and target sets/reps. Also where the user can like or dislike the exercise (see "Exercise likes/dislikes" below). Returns to screen 3.
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. There is no dedicated "swap this exercise" control on this screen — but see screen 4, where disliking an exercise does trigger a swap.
+4. **Exercise detail** — opened from the workout screen, with two tabs:
+   - **Instructions** — a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, target sets/reps, and Like / "Don't suggest again" buttons (see "Exercise likes/dislikes" below). Disliking an exercise that belongs to the *active* session immediately swaps it for a replacement — see "Exercise likes/dislikes" below and `ALGORITHM.md` §1c. A dedicated swap control independent of disliking is still out of MVP scope.
+   - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the "basic progress view" MVP feature actually lives; there's no separate standalone Progress screen (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first).
+
+   Returns to screen 3.
 5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and lets the user rate how the session felt (🙁 poor / 😐 average / 🙂 excellent) before closing the workout loop — see "Session feedback & autoregulation" below.
 
 ## Muscle group rotation
@@ -157,15 +179,19 @@ duplicated here).
 The auto-selected exercise database has broad coverage (~870 movements), so
 it inevitably includes plenty of legitimate but less-familiar variants
 (e.g. Good Morning, Floor Press) alongside the obvious defaults — not
-"wrong" exercises, just not what a given user personally wants to see. Since
-substitution (picking a specific replacement) is out of MVP scope, the
-exercise detail screen instead offers two lightweight signals, per exercise,
-per user:
+"wrong" exercises, just not what a given user personally wants to see. There
+is no *dedicated* "pick a specific replacement" swap control, so the exercise
+detail screen instead offers two lightweight signals, per exercise, per user
+— though dislike, below, does end up triggering a swap as a side effect:
 
 - **Like** — a soft boost, so this specific exercise is favored more often
   (still probabilistic, not "always pick this").
 - **Dislike** ("don't suggest again") — a hard exclusion from *that user's*
-  own selection pool, unlike the soft recency penalty above.
+  own selection pool, unlike the soft recency penalty above. If the disliked
+  exercise is part of the *currently active* workout session, disliking it
+  also immediately swaps it for an equal-tier replacement in that session
+  (see `ALGORITHM.md` §1c) — the future-selection exclusion isn't the only
+  effect, so this is a practical, if narrow, form of exercise substitution.
 
 A preference is one or the other, not both (liking something you'd
 previously disliked overwrites the dislike), and both are undoable from the

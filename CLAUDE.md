@@ -20,9 +20,9 @@ Platforms: Android (priority), iOS (later). Single codebase.
 - **Language**: TypeScript (strict mode, avoid `any` unless truly necessary)
 - **Navigation**: expo-router (file-based routing — routes match the folder structure in `app/`)
 - **Local DB**: expo-sqlite (with drizzle-orm on top for type-safe queries)
-- **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth)
-- **Styling**: NativeWind (Tailwind-like classes)
-- **Charts**: react-native-gifted-charts
+- **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). Not actually used yet — no screen so far has needed cross-component UI state beyond what `src/features/*/hooks` + the DB already provide; add a store only when a real need shows up, don't add one preemptively.
+- **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
+- **Charts**: react-native-gifted-charts (used for the per-exercise weight-trend line chart, see `src/features/progress`)
 - **Testing**: Jest + React Native Testing Library
 - **Linting/formatting**: ESLint + Prettier
 
@@ -31,27 +31,33 @@ Platforms: Android (priority), iOS (later). Single codebase.
 ```
 gym-app/
 ├── app/                    # Screens and routes (expo-router, file = route)
-│   ├── (tabs)/              # Main navigation (tabs)
-│   │   ├── index.tsx        # Home screen / workout list
-│   │   ├── progress.tsx     # Stats and progress
-│   │   └── profile.tsx      # Profile
-│   ├── workout/
-│   │   └── [id].tsx         # Specific workout screen
+│   ├── (tabs)/              # Bottom tab navigation — Home + Profile only, no drawer
+│   │   ├── index.tsx        # Home: start/resume workout + inline session history list
+│   │   └── profile.tsx      # Profile: view/edit, workout count, language
+│   ├── workout/[id]/
+│   │   ├── index.tsx         # Active/completed workout screen (exercise list + logging)
+│   │   ├── summary.tsx       # Post-workout summary + feedback rating
+│   │   └── exercise/[exerciseId].tsx  # Exercise detail (Instructions / History tabs, like/dislike)
+│   ├── onboarding.tsx        # First-launch profile setup
 │   └── _layout.tsx          # Root layout
 ├── src/
 │   ├── components/          # Reusable UI components (no business logic)
-│   ├── features/            # Feature-based logic (workout, exercises, progress)
-│   │   └── workout/
-│   │       ├── hooks/
-│   │       ├── api.ts        # Local DB queries
-│   │       └── types.ts
-│   ├── db/                  # DB schema, migrations, drizzle client
+│   │   └── ui/                # Design-system primitives (Button, Card, Input, Chip, ...)
+│   ├── features/            # Feature-based logic
+│   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
+│   │   ├── profile/            # profile CRUD, validation, stats
+│   │   ├── onboarding/          # onboarding wizard state
+│   │   └── progress/             # per-exercise history/trend (the exercise detail "History" tab)
+│   ├── db/                  # DB schema, migrations, drizzle client, seed
 │   │   ├── schema.ts
-│   │   └── client.ts
-│   ├── store/                # Zustand stores (UI state only)
-│   ├── constants/            # Constants (colors, sizes, exercise config)
+│   │   ├── client.ts
+│   │   ├── seed.ts            # runs enrichment + inserts at build/seed time
+│   │   └── seed/                # enrichment.ts + generated seed data / image map
+│   ├── constants/            # Constants (e.g. enum option lists for pickers)
+│   ├── theme/                 # Design tokens: colors, spacing, radii — see "Styling" above
 │   ├── i18n/                 # i18next setup + locales/en, locales/ru translation JSON
 │   └── utils/                 # General-purpose utilities
+├── drizzle/                    # Generated SQL migrations + snapshots (drizzle-kit)
 ├── assets/                    # Icons, images, fonts
 ├── __tests__/                  # Tests
 ├── app.json                    # Expo config
@@ -104,10 +110,15 @@ npm run typecheck    # type check
 
 ## Current MVP status
 
-- [ ] Navigation scaffold
-- [ ] Exercise database
-- [ ] Create/run a workout
-- [ ] Save history
-- [ ] Progress screen
+- [x] Navigation scaffold
+- [x] Exercise database
+- [x] Create/run a workout
+- [x] Save history
+- [x] Progress view — per-exercise history/trend on the exercise detail screen's
+      "History" tab, not a standalone Progress tab (that tab was removed and
+      folded in here — see PRODUCT.md)
 - [ ] Rest timer
 - [ ] Local notifications
+
+See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
+actually been verified end-to-end vs. just scaffolded).

@@ -182,6 +182,33 @@ caveat as `goalFit`/`levelFit` in §6.
 
 ---
 
+## 1c. Exercise substitution (swap)
+
+`swapWorkoutExercise` (`workout/api.ts`) replaces one exercise in an
+**in-progress** session without losing the intended training stimulus: it
+targets the same muscle group (preferring whichever of the exercise's primary
+muscles the session was actually built around), excludes every exercise
+already in the session, and picks an "equal cost" candidate — same
+`priority` tier as the exercise being replaced — via `pickForGroup`, falling
+back to the full group pool if no same-tier candidate survives the hard
+filters (equipment, dislikes). Already-logged sets on the replaced
+`workout_exercises` row are discarded — they belong to a movement the row no
+longer represents. `NoReplacementAvailableError` surfaces when the pool is
+exhausted (e.g. every candidate for that muscle group is disliked or
+equipment-filtered).
+
+The only entry point today is the exercise detail screen's dislike button:
+disliking an exercise that's part of the *active* session both records the
+dislike (hard-excludes it from future selection, per §1) and immediately
+calls `swapWorkoutExercise` to replace it in the current session, so the user
+never has to finish a set on an exercise they just said "don't suggest
+again" to. There is no standalone "swap" button independent of disliking.
+This means exercise substitution is **not** fully out of MVP scope, contrary
+to an earlier draft of PRODUCT.md — only a *dedicated* swap UI (swap without
+also disliking) remains deferred.
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -275,6 +302,10 @@ Use `poolExercises(enriched)` to get the selectable set.
   `-1/0/+1` set adjustment (incl. the floor at 1 set) and the `0.9×/1×/1.05×`
   weight multiplier, both isolated from the BMI-based build adjustment via a
   BMI-neutral test user.
+- **Exercise substitution (swap)** (see §1c) — `swapWorkoutExercise` in
+  `workout/api.ts` lets a dislike on the exercise detail screen swap the
+  disliked exercise out of the *active* session for a same-priority-tier
+  replacement, not just exclude it from future sessions.
 
 ---
 

@@ -14,7 +14,10 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 | last_name | string | |
 | height_cm | number | |
 | weight_kg | number | |
-| fitness_level | enum(beginner, intermediate, advanced) | informational only in MVP, not used by the selection algorithm |
+| gender | enum(male, female) | collected at onboarding, shown on the profile screen; not currently read by the selection/estimation algorithm |
+| birth_date | timestamp | age is derived from this at read time (`calculateAge` in `src/utils/date.ts`) — there is no stored `age` column, to avoid it going stale |
+| fitness_level | enum(beginner, intermediate, advanced) | feeds the selection algorithm's `levelFit` term (penalizes exercises above the user's level) — see ALGORITHM.md §1/§6. Not "informational only" despite an earlier draft of this doc saying so |
+| goal | enum(strength, hypertrophy, endurance) | feeds the selection algorithm's `goalFit` term (strength favors compounds, endurance favors isolation) — see ALGORITHM.md §1/§6 |
 | created_at | timestamp | |
 
 ### muscle_groups
@@ -42,6 +45,12 @@ Seeded from free-exercise-db at first launch / build time. Field names below map
 | target_sets_default | number | not provided by the dataset; MVP hardcodes a sane default (e.g. 3) |
 | target_reps_default | number | same as above (e.g. 10) |
 
+This table also carries later, algorithm-support columns (`priority`, `region`,
+`pattern`, `exclude_from_pool`, `exclude_reason`) added on top of the dataset's
+own fields once the selection algorithm needed them — not duplicated here,
+see [ALGORITHM.md](./ALGORITHM.md) §4 for their definitions and the migration
+that added them.
+
 ### exercise_muscles
 Join table: which muscle groups an exercise trains, and whether primary or secondary (maps to the dataset's `primaryMuscles`/`secondaryMuscles` arrays).
 
@@ -50,6 +59,20 @@ Join table: which muscle groups an exercise trains, and whether primary or secon
 | exercise_id | FK → exercises | |
 | muscle_group_id | FK → muscle_groups | |
 | role | enum(primary, secondary) | |
+
+### exercise_preferences
+Per-user like/dislike signal on a specific exercise — see PRODUCT.md "Exercise
+likes/dislikes". One row per (user, exercise); a preference is one or the
+other, not both — liking something previously disliked overwrites the row.
+Added after the initial schema draft (migration `0003_boring_lifeguard.sql`)
+once the selection algorithm needed somewhere to read `likes`/`dislikes` from.
+
+| Field | Type | Notes |
+|---|---|---|
+| user_id | FK → users | part of the composite PK (user_id, exercise_id) |
+| exercise_id | FK → exercises | |
+| preference | enum(liked, disliked) | disliking an exercise that's part of the *active* session also triggers an immediate swap to a replacement — see ALGORITHM.md §1c |
+| created_at | timestamp | |
 
 ### workout_sessions
 One row per gym visit. This **is** the "workout history" — history is just a query over completed sessions, not a separate table.
@@ -61,6 +84,7 @@ One row per gym visit. This **is** the "workout history" — history is just a q
 | started_at | timestamp | |
 | ended_at | timestamp, nullable | null while the workout is in progress |
 | status | enum(in_progress, completed) | needed to distinguish an unfinished session from history |
+| feedback | enum(poor, average, excellent), nullable | self-reported rating captured on the summary screen after finishing; null until set. Feeds autoregulation of the *next* session's exercise selection, target sets, and starting-weight estimate — see ALGORITHM.md §1b. Added in migration `0005_loose_blink.sql`, after the initial schema draft |
 
 ### workout_session_muscle_groups
 Join table: which muscle group(s) the user picked on screen 1 for this session (may differ from the exercises' own tags if the fallback logic kicks in).
@@ -99,6 +123,15 @@ Actual logged performance — one row per set, since weight/reps vary set-to-set
 
 "Exercises used in the last N sessions for muscle group X" (see PRODUCT.md) is answered by joining:
 `sets` → `workout_exercises` → `workout_sessions` (ordered by `started_at desc`, `status = completed`, limit N) → `exercises` → `exercise_muscles` (filtered by `muscle_group_id = X`).
+
+## Migrations
+
+Actual SQL migrations + snapshots live in `drizzle/` at the repo root
+(drizzle-kit generated, run via `npm run db:generate`), numbered sequentially
+(`0000`…). Every schema change in `src/db/schema.ts` must ship with one — see
+CLAUDE.md rule 5. This document is the conceptual/entity view, not a mirror of
+the migration history; when the two disagree, `schema.ts` + `drizzle/` are the
+source of truth.
 
 ## Not covered here (out of MVP scope)
 
