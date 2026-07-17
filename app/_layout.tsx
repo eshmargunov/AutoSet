@@ -2,6 +2,10 @@ import '../global.css';
 // Side-effect import: registers and initializes i18next synchronously at
 // module load, before RootLayout's first render ever calls useTranslation().
 import '../src/i18n';
+// Side-effect import: registers the notification handler (suppresses the
+// foreground banner for rest-timer notifications) before any workout screen
+// could schedule one — see src/utils/notifications.ts.
+import '../src/utils/notifications';
 
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';

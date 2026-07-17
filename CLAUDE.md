@@ -20,7 +20,7 @@ Platforms: Android (priority), iOS (later). Single codebase.
 - **Language**: TypeScript (strict mode, avoid `any` unless truly necessary)
 - **Navigation**: expo-router (file-based routing — routes match the folder structure in `app/`)
 - **Local DB**: expo-sqlite (with drizzle-orm on top for type-safe queries)
-- **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). Not actually used yet — no screen so far has needed cross-component UI state beyond what `src/features/*/hooks` + the DB already provide; add a store only when a real need shows up, don't add one preemptively.
+- **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). First real usage: `src/store/restTimerStore.ts` (rest-timer countdown, ephemeral — needs to survive navigating from the workout screen to the exercise detail screen and back, which local component state can't do). Add further stores only when a screen has a similar cross-component/cross-navigation UI-state need, not preemptively.
 - **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
 - **Charts**: react-native-gifted-charts (used for the per-exercise weight-trend line chart, see `src/features/progress`)
 - **Testing**: Jest + React Native Testing Library
@@ -54,9 +54,10 @@ gym-app/
 │   │   ├── seed.ts            # runs enrichment + inserts at build/seed time
 │   │   └── seed/                # enrichment.ts + generated seed data / image map
 │   ├── constants/            # Constants (e.g. enum option lists for pickers)
+│   ├── store/                 # Zustand stores — ephemeral cross-screen UI state only (e.g. restTimerStore.ts)
 │   ├── theme/                 # Design tokens: colors, spacing, radii — see "Styling" above
 │   ├── i18n/                 # i18next setup + locales/en, locales/ru translation JSON
-│   └── utils/                 # General-purpose utilities
+│   └── utils/                 # General-purpose utilities (e.g. notifications.ts)
 ├── drizzle/                    # Generated SQL migrations + snapshots (drizzle-kit)
 ├── scripts/                     # One-off/build-time scripts (e.g. generate-exercise-seed.mjs)
 ├── assets/                    # Icons, images, fonts
@@ -118,8 +119,13 @@ npm run typecheck    # type check
 - [x] Progress view — per-exercise history/trend on the exercise detail screen's
       "History" tab, not a standalone Progress tab (that tab was removed and
       folded in here — see PRODUCT.md)
-- [ ] Rest timer
-- [ ] Local notifications
+- [x] Rest timer — auto-starts after each logged set (`src/features/workout/hooks/useRestTimer.ts`
+      + `src/store/restTimerStore.ts`), floating bar with +15s/skip
+      (`src/components/ui/RestTimerBar.tsx`)
+- [x] Local notifications — scoped to the rest timer for now (fires if the
+      app is backgrounded when the timer ends; suppressed in foreground since
+      the in-app bar already shows completion), not a general notification
+      system. `src/utils/notifications.ts`, `expo-notifications`.
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).

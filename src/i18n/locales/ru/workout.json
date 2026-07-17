@@ -28,6 +28,15 @@
   "finishSet": "Завершить подход",
   "finishConfirmTitle": "Завершить тренировку?",
   "finishConfirmConfirm": "Завершить",
+  "restTimer": {
+    "label": "Отдых",
+    "addSeconds": "+15с",
+    "addSecondsAccessibility": "Добавить 15 секунд к таймеру отдыха",
+    "skip": "Пропустить",
+    "skipAccessibility": "Пропустить таймер отдыха",
+    "notificationTitle": "Отдых закончен",
+    "notificationBody": "Время для следующего подхода"
+  },
   "summary": {
     "title": "Тренировка завершена",
     "durationLabel": "Длительность",

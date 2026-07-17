@@ -174,6 +174,27 @@ variations back to back). Full detail, scoring weights, and the underlying
 research/tuning are in `ALGORITHM.md` (engineering design doc, not
 duplicated here).
 
+## Rest timer
+
+A 90-second countdown starts automatically after every logged set, shown as
+a floating bar at the bottom of the workout screen (not a blocking modal —
+the exercise list stays scrollable and usable while resting). The user can
+add 15 seconds or skip it entirely; there's no per-exercise or per-user
+configurable default yet, and no on-device verification of the background
+notification path yet either (permission prompt, Android notification
+channel, actual background delivery) — see ROADMAP.md's Backlog.
+
+If the app is backgrounded or the screen locks before the timer ends, a
+local notification fires as a fallback so the user still knows when rest is
+over without having to keep the screen on. This is local-only — no server,
+no push infrastructure, consistent with the app's offline-first requirement
+— and degrades gracefully to in-app-only if the user denies the notification
+permission prompt (the timer itself still works, just without the
+background reminder). Full implementation detail in `ALGORITHM.md` is not
+needed here since this is pure client-side UX, not part of the
+exercise-selection algorithm; see `CLAUDE.md`'s project structure
+(`useRestTimer`, `restTimerStore`, `RestTimerBar`) for where it lives.
+
 ## Exercise likes/dislikes
 
 The auto-selected exercise database has broad coverage (~870 movements), so

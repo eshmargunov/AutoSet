@@ -50,7 +50,20 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 6. [x] Workout history & profile — built as two bottom tabs (Home, Profile) instead of the originally planned drawer menu: workout history turned out to fit naturally as an inline list on the Home tab, so no drawer or separate history screen was built. Profile screen also grew beyond the original PRODUCT.md field list — now collects gender and birth date (age is derived, not stored) alongside height/weight/fitness level/goal, with form validation. See PRODUCT.md "Navigation" (updated) for the current shape.
 7. [x] Exercise substitution (partial) — disliking an exercise that's part of the *active* session now triggers `swapWorkoutExercise`, swapping it for a same-priority-tier replacement (see ALGORITHM.md §1c). A dedicated swap control independent of disliking is still not built.
 8. [x] Exercise detail screen consolidation — merged the standalone Progress tab into the exercise detail screen as a second "History" tab (PR weight, latest weight, session count, line chart via react-native-gifted-charts), alongside the existing "Instructions" tab. There is no separate Progress screen anymore.
-9. [ ] Rest timer, local notifications
+9. [x] Rest timer + local notifications (2026-07-17) — auto-starts a 90s
+       countdown after each logged set, floating bar on the workout screen
+       with +15s/skip (`RestTimerBar`, `useRestTimer`, `restTimerStore` — the
+       first real use of the Zustand dependency, since the timer needs to
+       survive navigating to the exercise detail screen and back). A local
+       notification (`expo-notifications`, `src/utils/notifications.ts`) is
+       scheduled alongside it so the user is still notified if the app is
+       backgrounded when the timer ends; suppressed in foreground since the
+       in-app bar already shows completion. Degrades gracefully to
+       in-app-only if notification permission is denied. Not yet verified
+       end-to-end on a real device/emulator (permission prompt, Android
+       notification channel, background delivery) — only typecheck/lint/test
+       and a Metro bundle export were used to verify this session; see
+       Stage 5.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
@@ -104,10 +117,12 @@ targets (competitor lesson — hard targets demotivate users when missed).
 
 ### P0 — blocks a personal/internal APK
 
-- [ ] Rest timer + local notifications (foreground/background-safe — timer
-      notification bugs are a known rating-killer in this app category).
-      Confirmed not started: no rest-timer or `expo-notifications` code
-      exists yet anywhere in `src/`.
+- [x] Rest timer + local notifications (2026-07-17) — see Stage 4 item 9
+      above. Built, typechecked/linted/tested, and bundled successfully via
+      `expo export`, but **not yet run on a real device/emulator** — verify
+      the permission prompt, Android notification channel, and actual
+      background delivery before treating the "background-safe" half of this
+      as confirmed, not just "should work per the API".
 - [x] ~~Drawer menu: workout history, profile~~ — **already done, differently.**
       This item in the handoff was carried over from an older draft of this
       ROADMAP (see Stage 4 item 6 above): history and profile shipped as two
@@ -166,10 +181,11 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
    before production access is granted. Start closed testing **in parallel
    with the P1 backlog work above, not after** — the 14-day clock doesn't
    need P1 finished first.
-2. Ship the P0 backlog items above (rest timer/notifications, weight
-   prefill, undo, EAS preview APK) before opening closed testing, since
+2. Ship the P0 backlog items above before opening closed testing, since
    those are the items most likely to generate bad early tester feedback if
-   missing.
+   missing. Rest timer/notifications and the EAS preview APK profile are
+   done as of 2026-07-17 (rest timer still needs on-device verification,
+   see above); history-first weight prefill and set-undo remain.
 3. Target: production release **late September – October 2026**.
 
 ## Stage 7 — Post-launch — not started

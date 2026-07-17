@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { NumericStepper } from '@/components/ui/NumericStepper';
 import { Pill } from '@/components/ui/Pill';
+import { RestTimerBar } from '@/components/ui/RestTimerBar';
 import { RotateIcon } from '@/components/ui/RotateIcon';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -21,6 +22,7 @@ import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
 import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
+import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
 import { matchRotationKey } from '@/features/workout/rotation';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
@@ -39,6 +41,7 @@ export default function WorkoutScreen() {
     user?.id,
   );
   const lastFeedback = useLastWorkoutFeedback(user?.id);
+  const restTimer = useRestTimer();
   const [manualActiveId, setManualActiveId] = useState<number | null>(null);
   // Local-only: which workoutExercise ids the user swapped this session, so
   // the active card can show the "rotated" badge. Not persisted — there's no
@@ -93,7 +96,15 @@ export default function WorkoutScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          paddingTop: 64,
+          // Extra room so the floating RestTimerBar doesn't sit on top of the
+          // "Finish Workout" button while a rest timer is running.
+          paddingBottom: restTimer.isRunning ? spacing.xxxl + 96 : spacing.xxxl,
+        }}
+      >
         <Text variant="display">
           {rotationKey
             ? t(`workout:rotationLabel.${rotationKey}`)
@@ -130,7 +141,10 @@ export default function WorkoutScreen() {
                     `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
                   )
                 }
-                onLogSet={(weight, reps) => logSet(workoutExercise.id, weight, reps)}
+                onLogSet={async (weight, reps) => {
+                  await logSet(workoutExercise.id, weight, reps);
+                  restTimer.start();
+                }}
                 onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
                 onSwap={() => handleSwap(workoutExercise.id)}
               />
@@ -150,6 +164,15 @@ export default function WorkoutScreen() {
           </View>
         )}
       </ScrollView>
+
+      {!isReadOnly && restTimer.isRunning && restTimer.remainingSeconds !== null && (
+        <RestTimerBar
+          remainingSeconds={restTimer.remainingSeconds}
+          durationSeconds={restTimer.durationSeconds}
+          onAddTime={restTimer.addTime}
+          onSkip={restTimer.skip}
+        />
+      )}
 
       <Sheet ref={finishSheetRef} snapPoints={['32%']}>
         <Text variant="title" style={{ marginBottom: spacing.lg }}>
