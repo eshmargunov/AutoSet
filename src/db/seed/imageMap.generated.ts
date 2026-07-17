@@ -3,1761 +3,1754 @@ import type { ImageSourcePropType } from 'react-native';
 
 // One frame for exercises outside the auto-selection pool, two (start, end)
 // for pooled ones — the second frame drives the detail screen's animation.
-// A switch (rather than one big object literal) so that require()-ing this
-// module doesn't eagerly resolve and construct arrays for all ~873
-// exercises' image assets on first load — only the matched case's requires
-// actually execute. That first load happens whenever the exercise-detail
-// screen route is first required (expo-router lazy-requires route modules
-// on first navigation), so an eager map was a multi-hundred-require stall
-// right when the user opened any exercise's detail screen.
 export function getExerciseImages(exerciseId: string): ImageSourcePropType[] | undefined {
   switch (exerciseId) {
     case "3_4_Sit-Up":
-      return [require('../../../assets/exercises/3_4_Sit-Up.jpg'), require('../../../assets/exercises/3_4_Sit-Up_end.jpg')];
+      return [require('../../../assets/exercises/3_4_Sit-Up.webp'), require('../../../assets/exercises/3_4_Sit-Up_end.webp')];
     case "90_90_Hamstring":
-      return [require('../../../assets/exercises/90_90_Hamstring.jpg')];
+      return [require('../../../assets/exercises/90_90_Hamstring.webp')];
     case "Ab_Crunch_Machine":
-      return [require('../../../assets/exercises/Ab_Crunch_Machine.jpg'), require('../../../assets/exercises/Ab_Crunch_Machine_end.jpg')];
+      return [require('../../../assets/exercises/Ab_Crunch_Machine.webp'), require('../../../assets/exercises/Ab_Crunch_Machine_end.webp')];
     case "Ab_Roller":
-      return [require('../../../assets/exercises/Ab_Roller.jpg'), require('../../../assets/exercises/Ab_Roller_end.jpg')];
+      return [require('../../../assets/exercises/Ab_Roller.webp'), require('../../../assets/exercises/Ab_Roller_end.webp')];
     case "Adductor":
-      return [require('../../../assets/exercises/Adductor.jpg')];
+      return [require('../../../assets/exercises/Adductor.webp')];
     case "Adductor_Groin":
-      return [require('../../../assets/exercises/Adductor_Groin.jpg')];
+      return [require('../../../assets/exercises/Adductor_Groin.webp')];
     case "Advanced_Kettlebell_Windmill":
-      return [require('../../../assets/exercises/Advanced_Kettlebell_Windmill.jpg'), require('../../../assets/exercises/Advanced_Kettlebell_Windmill_end.jpg')];
+      return [require('../../../assets/exercises/Advanced_Kettlebell_Windmill.webp'), require('../../../assets/exercises/Advanced_Kettlebell_Windmill_end.webp')];
     case "Air_Bike":
-      return [require('../../../assets/exercises/Air_Bike.jpg'), require('../../../assets/exercises/Air_Bike_end.jpg')];
+      return [require('../../../assets/exercises/Air_Bike.webp'), require('../../../assets/exercises/Air_Bike_end.webp')];
     case "All_Fours_Quad_Stretch":
-      return [require('../../../assets/exercises/All_Fours_Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/All_Fours_Quad_Stretch.webp')];
     case "Alternate_Hammer_Curl":
-      return [require('../../../assets/exercises/Alternate_Hammer_Curl.jpg'), require('../../../assets/exercises/Alternate_Hammer_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Alternate_Hammer_Curl.webp'), require('../../../assets/exercises/Alternate_Hammer_Curl_end.webp')];
     case "Alternate_Heel_Touchers":
-      return [require('../../../assets/exercises/Alternate_Heel_Touchers.jpg'), require('../../../assets/exercises/Alternate_Heel_Touchers_end.jpg')];
+      return [require('../../../assets/exercises/Alternate_Heel_Touchers.webp'), require('../../../assets/exercises/Alternate_Heel_Touchers_end.webp')];
     case "Alternate_Incline_Dumbbell_Curl":
-      return [require('../../../assets/exercises/Alternate_Incline_Dumbbell_Curl.jpg'), require('../../../assets/exercises/Alternate_Incline_Dumbbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Alternate_Incline_Dumbbell_Curl.webp'), require('../../../assets/exercises/Alternate_Incline_Dumbbell_Curl_end.webp')];
     case "Alternate_Leg_Diagonal_Bound":
-      return [require('../../../assets/exercises/Alternate_Leg_Diagonal_Bound.jpg')];
+      return [require('../../../assets/exercises/Alternate_Leg_Diagonal_Bound.webp')];
     case "Alternating_Cable_Shoulder_Press":
-      return [require('../../../assets/exercises/Alternating_Cable_Shoulder_Press.jpg'), require('../../../assets/exercises/Alternating_Cable_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Cable_Shoulder_Press.webp'), require('../../../assets/exercises/Alternating_Cable_Shoulder_Press_end.webp')];
     case "Alternating_Deltoid_Raise":
-      return [require('../../../assets/exercises/Alternating_Deltoid_Raise.jpg'), require('../../../assets/exercises/Alternating_Deltoid_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Deltoid_Raise.webp'), require('../../../assets/exercises/Alternating_Deltoid_Raise_end.webp')];
     case "Alternating_Floor_Press":
-      return [require('../../../assets/exercises/Alternating_Floor_Press.jpg'), require('../../../assets/exercises/Alternating_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Floor_Press.webp'), require('../../../assets/exercises/Alternating_Floor_Press_end.webp')];
     case "Alternating_Hang_Clean":
-      return [require('../../../assets/exercises/Alternating_Hang_Clean.jpg')];
+      return [require('../../../assets/exercises/Alternating_Hang_Clean.webp')];
     case "Alternating_Kettlebell_Press":
-      return [require('../../../assets/exercises/Alternating_Kettlebell_Press.jpg'), require('../../../assets/exercises/Alternating_Kettlebell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Kettlebell_Press.webp'), require('../../../assets/exercises/Alternating_Kettlebell_Press_end.webp')];
     case "Alternating_Kettlebell_Row":
-      return [require('../../../assets/exercises/Alternating_Kettlebell_Row.jpg'), require('../../../assets/exercises/Alternating_Kettlebell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Kettlebell_Row.webp'), require('../../../assets/exercises/Alternating_Kettlebell_Row_end.webp')];
     case "Alternating_Renegade_Row":
-      return [require('../../../assets/exercises/Alternating_Renegade_Row.jpg'), require('../../../assets/exercises/Alternating_Renegade_Row_end.jpg')];
+      return [require('../../../assets/exercises/Alternating_Renegade_Row.webp'), require('../../../assets/exercises/Alternating_Renegade_Row_end.webp')];
     case "Ankle_Circles":
-      return [require('../../../assets/exercises/Ankle_Circles.jpg')];
+      return [require('../../../assets/exercises/Ankle_Circles.webp')];
     case "Ankle_On_The_Knee":
-      return [require('../../../assets/exercises/Ankle_On_The_Knee.jpg')];
+      return [require('../../../assets/exercises/Ankle_On_The_Knee.webp')];
     case "Anterior_Tibialis-SMR":
-      return [require('../../../assets/exercises/Anterior_Tibialis-SMR.jpg')];
+      return [require('../../../assets/exercises/Anterior_Tibialis-SMR.webp')];
     case "Anti-Gravity_Press":
-      return [require('../../../assets/exercises/Anti-Gravity_Press.jpg'), require('../../../assets/exercises/Anti-Gravity_Press_end.jpg')];
+      return [require('../../../assets/exercises/Anti-Gravity_Press.webp'), require('../../../assets/exercises/Anti-Gravity_Press_end.webp')];
     case "Arm_Circles":
-      return [require('../../../assets/exercises/Arm_Circles.jpg')];
+      return [require('../../../assets/exercises/Arm_Circles.webp')];
     case "Arnold_Dumbbell_Press":
-      return [require('../../../assets/exercises/Arnold_Dumbbell_Press.jpg'), require('../../../assets/exercises/Arnold_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Arnold_Dumbbell_Press.webp'), require('../../../assets/exercises/Arnold_Dumbbell_Press_end.webp')];
     case "Around_The_Worlds":
-      return [require('../../../assets/exercises/Around_The_Worlds.jpg'), require('../../../assets/exercises/Around_The_Worlds_end.jpg')];
+      return [require('../../../assets/exercises/Around_The_Worlds.webp'), require('../../../assets/exercises/Around_The_Worlds_end.webp')];
     case "Atlas_Stone_Trainer":
-      return [require('../../../assets/exercises/Atlas_Stone_Trainer.jpg')];
+      return [require('../../../assets/exercises/Atlas_Stone_Trainer.webp')];
     case "Atlas_Stones":
-      return [require('../../../assets/exercises/Atlas_Stones.jpg')];
+      return [require('../../../assets/exercises/Atlas_Stones.webp')];
     case "Axle_Deadlift":
-      return [require('../../../assets/exercises/Axle_Deadlift.jpg')];
+      return [require('../../../assets/exercises/Axle_Deadlift.webp')];
     case "Back_Flyes_-_With_Bands":
-      return [require('../../../assets/exercises/Back_Flyes_-_With_Bands.jpg'), require('../../../assets/exercises/Back_Flyes_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Back_Flyes_-_With_Bands.webp'), require('../../../assets/exercises/Back_Flyes_-_With_Bands_end.webp')];
     case "Backward_Drag":
-      return [require('../../../assets/exercises/Backward_Drag.jpg')];
+      return [require('../../../assets/exercises/Backward_Drag.webp')];
     case "Backward_Medicine_Ball_Throw":
-      return [require('../../../assets/exercises/Backward_Medicine_Ball_Throw.jpg')];
+      return [require('../../../assets/exercises/Backward_Medicine_Ball_Throw.webp')];
     case "Balance_Board":
-      return [require('../../../assets/exercises/Balance_Board.jpg'), require('../../../assets/exercises/Balance_Board_end.jpg')];
+      return [require('../../../assets/exercises/Balance_Board.webp'), require('../../../assets/exercises/Balance_Board_end.webp')];
     case "Ball_Leg_Curl":
-      return [require('../../../assets/exercises/Ball_Leg_Curl.jpg'), require('../../../assets/exercises/Ball_Leg_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Ball_Leg_Curl.webp'), require('../../../assets/exercises/Ball_Leg_Curl_end.webp')];
     case "Band_Assisted_Pull-Up":
-      return [require('../../../assets/exercises/Band_Assisted_Pull-Up.jpg'), require('../../../assets/exercises/Band_Assisted_Pull-Up_end.jpg')];
+      return [require('../../../assets/exercises/Band_Assisted_Pull-Up.webp'), require('../../../assets/exercises/Band_Assisted_Pull-Up_end.webp')];
     case "Band_Good_Morning":
-      return [require('../../../assets/exercises/Band_Good_Morning.jpg'), require('../../../assets/exercises/Band_Good_Morning_end.jpg')];
+      return [require('../../../assets/exercises/Band_Good_Morning.webp'), require('../../../assets/exercises/Band_Good_Morning_end.webp')];
     case "Band_Good_Morning_Pull_Through":
-      return [require('../../../assets/exercises/Band_Good_Morning_Pull_Through.jpg'), require('../../../assets/exercises/Band_Good_Morning_Pull_Through_end.jpg')];
+      return [require('../../../assets/exercises/Band_Good_Morning_Pull_Through.webp'), require('../../../assets/exercises/Band_Good_Morning_Pull_Through_end.webp')];
     case "Band_Hip_Adductions":
-      return [require('../../../assets/exercises/Band_Hip_Adductions.jpg'), require('../../../assets/exercises/Band_Hip_Adductions_end.jpg')];
+      return [require('../../../assets/exercises/Band_Hip_Adductions.webp'), require('../../../assets/exercises/Band_Hip_Adductions_end.webp')];
     case "Band_Pull_Apart":
-      return [require('../../../assets/exercises/Band_Pull_Apart.jpg'), require('../../../assets/exercises/Band_Pull_Apart_end.jpg')];
+      return [require('../../../assets/exercises/Band_Pull_Apart.webp'), require('../../../assets/exercises/Band_Pull_Apart_end.webp')];
     case "Band_Skull_Crusher":
-      return [require('../../../assets/exercises/Band_Skull_Crusher.jpg'), require('../../../assets/exercises/Band_Skull_Crusher_end.jpg')];
+      return [require('../../../assets/exercises/Band_Skull_Crusher.webp'), require('../../../assets/exercises/Band_Skull_Crusher_end.webp')];
     case "Barbell_Ab_Rollout":
-      return [require('../../../assets/exercises/Barbell_Ab_Rollout.jpg'), require('../../../assets/exercises/Barbell_Ab_Rollout_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Ab_Rollout.webp'), require('../../../assets/exercises/Barbell_Ab_Rollout_end.webp')];
     case "Barbell_Ab_Rollout_-_On_Knees":
-      return [require('../../../assets/exercises/Barbell_Ab_Rollout_-_On_Knees.jpg'), require('../../../assets/exercises/Barbell_Ab_Rollout_-_On_Knees_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Ab_Rollout_-_On_Knees.webp'), require('../../../assets/exercises/Barbell_Ab_Rollout_-_On_Knees_end.webp')];
     case "Barbell_Bench_Press_-_Medium_Grip":
-      return [require('../../../assets/exercises/Barbell_Bench_Press_-_Medium_Grip.jpg'), require('../../../assets/exercises/Barbell_Bench_Press_-_Medium_Grip_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Bench_Press_-_Medium_Grip.webp'), require('../../../assets/exercises/Barbell_Bench_Press_-_Medium_Grip_end.webp')];
     case "Barbell_Curl":
-      return [require('../../../assets/exercises/Barbell_Curl.jpg'), require('../../../assets/exercises/Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Curl.webp'), require('../../../assets/exercises/Barbell_Curl_end.webp')];
     case "Barbell_Curls_Lying_Against_An_Incline":
-      return [require('../../../assets/exercises/Barbell_Curls_Lying_Against_An_Incline.jpg'), require('../../../assets/exercises/Barbell_Curls_Lying_Against_An_Incline_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Curls_Lying_Against_An_Incline.webp'), require('../../../assets/exercises/Barbell_Curls_Lying_Against_An_Incline_end.webp')];
     case "Barbell_Deadlift":
-      return [require('../../../assets/exercises/Barbell_Deadlift.jpg'), require('../../../assets/exercises/Barbell_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Deadlift.webp'), require('../../../assets/exercises/Barbell_Deadlift_end.webp')];
     case "Barbell_Full_Squat":
-      return [require('../../../assets/exercises/Barbell_Full_Squat.jpg'), require('../../../assets/exercises/Barbell_Full_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Full_Squat.webp'), require('../../../assets/exercises/Barbell_Full_Squat_end.webp')];
     case "Barbell_Glute_Bridge":
-      return [require('../../../assets/exercises/Barbell_Glute_Bridge.jpg'), require('../../../assets/exercises/Barbell_Glute_Bridge_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Glute_Bridge.webp'), require('../../../assets/exercises/Barbell_Glute_Bridge_end.webp')];
     case "Barbell_Guillotine_Bench_Press":
-      return [require('../../../assets/exercises/Barbell_Guillotine_Bench_Press.jpg'), require('../../../assets/exercises/Barbell_Guillotine_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Guillotine_Bench_Press.webp'), require('../../../assets/exercises/Barbell_Guillotine_Bench_Press_end.webp')];
     case "Barbell_Hack_Squat":
-      return [require('../../../assets/exercises/Barbell_Hack_Squat.jpg'), require('../../../assets/exercises/Barbell_Hack_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Hack_Squat.webp'), require('../../../assets/exercises/Barbell_Hack_Squat_end.webp')];
     case "Barbell_Hip_Thrust":
-      return [require('../../../assets/exercises/Barbell_Hip_Thrust.jpg'), require('../../../assets/exercises/Barbell_Hip_Thrust_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Hip_Thrust.webp'), require('../../../assets/exercises/Barbell_Hip_Thrust_end.webp')];
     case "Barbell_Incline_Bench_Press_-_Medium_Grip":
-      return [require('../../../assets/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip.jpg'), require('../../../assets/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip.webp'), require('../../../assets/exercises/Barbell_Incline_Bench_Press_-_Medium_Grip_end.webp')];
     case "Barbell_Incline_Shoulder_Raise":
-      return [require('../../../assets/exercises/Barbell_Incline_Shoulder_Raise.jpg'), require('../../../assets/exercises/Barbell_Incline_Shoulder_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Incline_Shoulder_Raise.webp'), require('../../../assets/exercises/Barbell_Incline_Shoulder_Raise_end.webp')];
     case "Barbell_Lunge":
-      return [require('../../../assets/exercises/Barbell_Lunge.jpg'), require('../../../assets/exercises/Barbell_Lunge_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Lunge.webp'), require('../../../assets/exercises/Barbell_Lunge_end.webp')];
     case "Barbell_Rear_Delt_Row":
-      return [require('../../../assets/exercises/Barbell_Rear_Delt_Row.jpg'), require('../../../assets/exercises/Barbell_Rear_Delt_Row_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Rear_Delt_Row.webp'), require('../../../assets/exercises/Barbell_Rear_Delt_Row_end.webp')];
     case "Barbell_Rollout_from_Bench":
-      return [require('../../../assets/exercises/Barbell_Rollout_from_Bench.jpg'), require('../../../assets/exercises/Barbell_Rollout_from_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Rollout_from_Bench.webp'), require('../../../assets/exercises/Barbell_Rollout_from_Bench_end.webp')];
     case "Barbell_Seated_Calf_Raise":
-      return [require('../../../assets/exercises/Barbell_Seated_Calf_Raise.jpg'), require('../../../assets/exercises/Barbell_Seated_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Seated_Calf_Raise.webp'), require('../../../assets/exercises/Barbell_Seated_Calf_Raise_end.webp')];
     case "Barbell_Shoulder_Press":
-      return [require('../../../assets/exercises/Barbell_Shoulder_Press.jpg'), require('../../../assets/exercises/Barbell_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Shoulder_Press.webp'), require('../../../assets/exercises/Barbell_Shoulder_Press_end.webp')];
     case "Barbell_Shrug":
-      return [require('../../../assets/exercises/Barbell_Shrug.jpg'), require('../../../assets/exercises/Barbell_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Shrug.webp'), require('../../../assets/exercises/Barbell_Shrug_end.webp')];
     case "Barbell_Shrug_Behind_The_Back":
-      return [require('../../../assets/exercises/Barbell_Shrug_Behind_The_Back.jpg'), require('../../../assets/exercises/Barbell_Shrug_Behind_The_Back_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Shrug_Behind_The_Back.webp'), require('../../../assets/exercises/Barbell_Shrug_Behind_The_Back_end.webp')];
     case "Barbell_Side_Bend":
-      return [require('../../../assets/exercises/Barbell_Side_Bend.jpg'), require('../../../assets/exercises/Barbell_Side_Bend_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Side_Bend.webp'), require('../../../assets/exercises/Barbell_Side_Bend_end.webp')];
     case "Barbell_Side_Split_Squat":
-      return [require('../../../assets/exercises/Barbell_Side_Split_Squat.jpg'), require('../../../assets/exercises/Barbell_Side_Split_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Side_Split_Squat.webp'), require('../../../assets/exercises/Barbell_Side_Split_Squat_end.webp')];
     case "Barbell_Squat":
-      return [require('../../../assets/exercises/Barbell_Squat.jpg'), require('../../../assets/exercises/Barbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Squat.webp'), require('../../../assets/exercises/Barbell_Squat_end.webp')];
     case "Barbell_Squat_To_A_Bench":
-      return [require('../../../assets/exercises/Barbell_Squat_To_A_Bench.jpg'), require('../../../assets/exercises/Barbell_Squat_To_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Squat_To_A_Bench.webp'), require('../../../assets/exercises/Barbell_Squat_To_A_Bench_end.webp')];
     case "Barbell_Step_Ups":
-      return [require('../../../assets/exercises/Barbell_Step_Ups.jpg'), require('../../../assets/exercises/Barbell_Step_Ups_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Step_Ups.webp'), require('../../../assets/exercises/Barbell_Step_Ups_end.webp')];
     case "Barbell_Walking_Lunge":
-      return [require('../../../assets/exercises/Barbell_Walking_Lunge.jpg'), require('../../../assets/exercises/Barbell_Walking_Lunge_end.jpg')];
+      return [require('../../../assets/exercises/Barbell_Walking_Lunge.webp'), require('../../../assets/exercises/Barbell_Walking_Lunge_end.webp')];
     case "Battling_Ropes":
-      return [require('../../../assets/exercises/Battling_Ropes.jpg'), require('../../../assets/exercises/Battling_Ropes_end.jpg')];
+      return [require('../../../assets/exercises/Battling_Ropes.webp'), require('../../../assets/exercises/Battling_Ropes_end.webp')];
     case "Bear_Crawl_Sled_Drags":
-      return [require('../../../assets/exercises/Bear_Crawl_Sled_Drags.jpg')];
+      return [require('../../../assets/exercises/Bear_Crawl_Sled_Drags.webp')];
     case "Behind_Head_Chest_Stretch":
-      return [require('../../../assets/exercises/Behind_Head_Chest_Stretch.jpg')];
+      return [require('../../../assets/exercises/Behind_Head_Chest_Stretch.webp')];
     case "Bench_Dips":
-      return [require('../../../assets/exercises/Bench_Dips.jpg'), require('../../../assets/exercises/Bench_Dips_end.jpg')];
+      return [require('../../../assets/exercises/Bench_Dips.webp'), require('../../../assets/exercises/Bench_Dips_end.webp')];
     case "Bench_Jump":
-      return [require('../../../assets/exercises/Bench_Jump.jpg')];
+      return [require('../../../assets/exercises/Bench_Jump.webp')];
     case "Bench_Press_-_Powerlifting":
-      return [require('../../../assets/exercises/Bench_Press_-_Powerlifting.jpg'), require('../../../assets/exercises/Bench_Press_-_Powerlifting_end.jpg')];
+      return [require('../../../assets/exercises/Bench_Press_-_Powerlifting.webp'), require('../../../assets/exercises/Bench_Press_-_Powerlifting_end.webp')];
     case "Bench_Press_-_With_Bands":
-      return [require('../../../assets/exercises/Bench_Press_-_With_Bands.jpg'), require('../../../assets/exercises/Bench_Press_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Bench_Press_-_With_Bands.webp'), require('../../../assets/exercises/Bench_Press_-_With_Bands_end.webp')];
     case "Bench_Press_with_Chains":
-      return [require('../../../assets/exercises/Bench_Press_with_Chains.jpg'), require('../../../assets/exercises/Bench_Press_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Bench_Press_with_Chains.webp'), require('../../../assets/exercises/Bench_Press_with_Chains_end.webp')];
     case "Bench_Sprint":
-      return [require('../../../assets/exercises/Bench_Sprint.jpg')];
+      return [require('../../../assets/exercises/Bench_Sprint.webp')];
     case "Bent-Arm_Barbell_Pullover":
-      return [require('../../../assets/exercises/Bent-Arm_Barbell_Pullover.jpg'), require('../../../assets/exercises/Bent-Arm_Barbell_Pullover_end.jpg')];
+      return [require('../../../assets/exercises/Bent-Arm_Barbell_Pullover.webp'), require('../../../assets/exercises/Bent-Arm_Barbell_Pullover_end.webp')];
     case "Bent-Arm_Dumbbell_Pullover":
-      return [require('../../../assets/exercises/Bent-Arm_Dumbbell_Pullover.jpg'), require('../../../assets/exercises/Bent-Arm_Dumbbell_Pullover_end.jpg')];
+      return [require('../../../assets/exercises/Bent-Arm_Dumbbell_Pullover.webp'), require('../../../assets/exercises/Bent-Arm_Dumbbell_Pullover_end.webp')];
     case "Bent-Knee_Hip_Raise":
-      return [require('../../../assets/exercises/Bent-Knee_Hip_Raise.jpg'), require('../../../assets/exercises/Bent-Knee_Hip_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Bent-Knee_Hip_Raise.webp'), require('../../../assets/exercises/Bent-Knee_Hip_Raise_end.webp')];
     case "Bent_Over_Barbell_Row":
-      return [require('../../../assets/exercises/Bent_Over_Barbell_Row.jpg'), require('../../../assets/exercises/Bent_Over_Barbell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Barbell_Row.webp'), require('../../../assets/exercises/Bent_Over_Barbell_Row_end.webp')];
     case "Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench":
-      return [require('../../../assets/exercises/Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench.jpg'), require('../../../assets/exercises/Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench.webp'), require('../../../assets/exercises/Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench_end.webp')];
     case "Bent_Over_Low-Pulley_Side_Lateral":
-      return [require('../../../assets/exercises/Bent_Over_Low-Pulley_Side_Lateral.jpg'), require('../../../assets/exercises/Bent_Over_Low-Pulley_Side_Lateral_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Low-Pulley_Side_Lateral.webp'), require('../../../assets/exercises/Bent_Over_Low-Pulley_Side_Lateral_end.webp')];
     case "Bent_Over_One-Arm_Long_Bar_Row":
-      return [require('../../../assets/exercises/Bent_Over_One-Arm_Long_Bar_Row.jpg'), require('../../../assets/exercises/Bent_Over_One-Arm_Long_Bar_Row_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_One-Arm_Long_Bar_Row.webp'), require('../../../assets/exercises/Bent_Over_One-Arm_Long_Bar_Row_end.webp')];
     case "Bent_Over_Two-Arm_Long_Bar_Row":
-      return [require('../../../assets/exercises/Bent_Over_Two-Arm_Long_Bar_Row.jpg'), require('../../../assets/exercises/Bent_Over_Two-Arm_Long_Bar_Row_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Two-Arm_Long_Bar_Row.webp'), require('../../../assets/exercises/Bent_Over_Two-Arm_Long_Bar_Row_end.webp')];
     case "Bent_Over_Two-Dumbbell_Row":
-      return [require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row.jpg'), require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row.webp'), require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_end.webp')];
     case "Bent_Over_Two-Dumbbell_Row_With_Palms_In":
-      return [require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_With_Palms_In.jpg'), require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_With_Palms_In_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_With_Palms_In.webp'), require('../../../assets/exercises/Bent_Over_Two-Dumbbell_Row_With_Palms_In_end.webp')];
     case "Bent_Press":
-      return [require('../../../assets/exercises/Bent_Press.jpg'), require('../../../assets/exercises/Bent_Press_end.jpg')];
+      return [require('../../../assets/exercises/Bent_Press.webp'), require('../../../assets/exercises/Bent_Press_end.webp')];
     case "Bicycling":
-      return [require('../../../assets/exercises/Bicycling.jpg')];
+      return [require('../../../assets/exercises/Bicycling.webp')];
     case "Bicycling_Stationary":
-      return [require('../../../assets/exercises/Bicycling_Stationary.jpg')];
+      return [require('../../../assets/exercises/Bicycling_Stationary.webp')];
     case "Board_Press":
-      return [require('../../../assets/exercises/Board_Press.jpg'), require('../../../assets/exercises/Board_Press_end.jpg')];
+      return [require('../../../assets/exercises/Board_Press.webp'), require('../../../assets/exercises/Board_Press_end.webp')];
     case "Body-Up":
-      return [require('../../../assets/exercises/Body-Up.jpg'), require('../../../assets/exercises/Body-Up_end.jpg')];
+      return [require('../../../assets/exercises/Body-Up.webp'), require('../../../assets/exercises/Body-Up_end.webp')];
     case "Body_Tricep_Press":
-      return [require('../../../assets/exercises/Body_Tricep_Press.jpg'), require('../../../assets/exercises/Body_Tricep_Press_end.jpg')];
+      return [require('../../../assets/exercises/Body_Tricep_Press.webp'), require('../../../assets/exercises/Body_Tricep_Press_end.webp')];
     case "Bodyweight_Flyes":
-      return [require('../../../assets/exercises/Bodyweight_Flyes.jpg'), require('../../../assets/exercises/Bodyweight_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Bodyweight_Flyes.webp'), require('../../../assets/exercises/Bodyweight_Flyes_end.webp')];
     case "Bodyweight_Mid_Row":
-      return [require('../../../assets/exercises/Bodyweight_Mid_Row.jpg'), require('../../../assets/exercises/Bodyweight_Mid_Row_end.jpg')];
+      return [require('../../../assets/exercises/Bodyweight_Mid_Row.webp'), require('../../../assets/exercises/Bodyweight_Mid_Row_end.webp')];
     case "Bodyweight_Squat":
-      return [require('../../../assets/exercises/Bodyweight_Squat.jpg'), require('../../../assets/exercises/Bodyweight_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Bodyweight_Squat.webp'), require('../../../assets/exercises/Bodyweight_Squat_end.webp')];
     case "Bodyweight_Walking_Lunge":
-      return [require('../../../assets/exercises/Bodyweight_Walking_Lunge.jpg'), require('../../../assets/exercises/Bodyweight_Walking_Lunge_end.jpg')];
+      return [require('../../../assets/exercises/Bodyweight_Walking_Lunge.webp'), require('../../../assets/exercises/Bodyweight_Walking_Lunge_end.webp')];
     case "Bosu_Ball_Cable_Crunch_With_Side_Bends":
-      return [require('../../../assets/exercises/Bosu_Ball_Cable_Crunch_With_Side_Bends.jpg'), require('../../../assets/exercises/Bosu_Ball_Cable_Crunch_With_Side_Bends_end.jpg')];
+      return [require('../../../assets/exercises/Bosu_Ball_Cable_Crunch_With_Side_Bends.webp'), require('../../../assets/exercises/Bosu_Ball_Cable_Crunch_With_Side_Bends_end.webp')];
     case "Bottoms-Up_Clean_From_The_Hang_Position":
-      return [require('../../../assets/exercises/Bottoms-Up_Clean_From_The_Hang_Position.jpg')];
+      return [require('../../../assets/exercises/Bottoms-Up_Clean_From_The_Hang_Position.webp')];
     case "Bottoms_Up":
-      return [require('../../../assets/exercises/Bottoms_Up.jpg'), require('../../../assets/exercises/Bottoms_Up_end.jpg')];
+      return [require('../../../assets/exercises/Bottoms_Up.webp'), require('../../../assets/exercises/Bottoms_Up_end.webp')];
     case "Box_Jump_Multiple_Response":
-      return [require('../../../assets/exercises/Box_Jump_Multiple_Response.jpg')];
+      return [require('../../../assets/exercises/Box_Jump_Multiple_Response.webp')];
     case "Box_Skip":
-      return [require('../../../assets/exercises/Box_Skip.jpg')];
+      return [require('../../../assets/exercises/Box_Skip.webp')];
     case "Box_Squat":
-      return [require('../../../assets/exercises/Box_Squat.jpg'), require('../../../assets/exercises/Box_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Box_Squat.webp'), require('../../../assets/exercises/Box_Squat_end.webp')];
     case "Box_Squat_with_Bands":
-      return [require('../../../assets/exercises/Box_Squat_with_Bands.jpg'), require('../../../assets/exercises/Box_Squat_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Box_Squat_with_Bands.webp'), require('../../../assets/exercises/Box_Squat_with_Bands_end.webp')];
     case "Box_Squat_with_Chains":
-      return [require('../../../assets/exercises/Box_Squat_with_Chains.jpg'), require('../../../assets/exercises/Box_Squat_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Box_Squat_with_Chains.webp'), require('../../../assets/exercises/Box_Squat_with_Chains_end.webp')];
     case "Brachialis-SMR":
-      return [require('../../../assets/exercises/Brachialis-SMR.jpg')];
+      return [require('../../../assets/exercises/Brachialis-SMR.webp')];
     case "Bradford_Rocky_Presses":
-      return [require('../../../assets/exercises/Bradford_Rocky_Presses.jpg'), require('../../../assets/exercises/Bradford_Rocky_Presses_end.jpg')];
+      return [require('../../../assets/exercises/Bradford_Rocky_Presses.webp'), require('../../../assets/exercises/Bradford_Rocky_Presses_end.webp')];
     case "Butt-Ups":
-      return [require('../../../assets/exercises/Butt-Ups.jpg'), require('../../../assets/exercises/Butt-Ups_end.jpg')];
+      return [require('../../../assets/exercises/Butt-Ups.webp'), require('../../../assets/exercises/Butt-Ups_end.webp')];
     case "Butt_Lift_Bridge":
-      return [require('../../../assets/exercises/Butt_Lift_Bridge.jpg'), require('../../../assets/exercises/Butt_Lift_Bridge_end.jpg')];
+      return [require('../../../assets/exercises/Butt_Lift_Bridge.webp'), require('../../../assets/exercises/Butt_Lift_Bridge_end.webp')];
     case "Butterfly":
-      return [require('../../../assets/exercises/Butterfly.jpg'), require('../../../assets/exercises/Butterfly_end.jpg')];
+      return [require('../../../assets/exercises/Butterfly.webp'), require('../../../assets/exercises/Butterfly_end.webp')];
     case "Cable_Chest_Press":
-      return [require('../../../assets/exercises/Cable_Chest_Press.jpg'), require('../../../assets/exercises/Cable_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Chest_Press.webp'), require('../../../assets/exercises/Cable_Chest_Press_end.webp')];
     case "Cable_Crossover":
-      return [require('../../../assets/exercises/Cable_Crossover.jpg'), require('../../../assets/exercises/Cable_Crossover_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Crossover.webp'), require('../../../assets/exercises/Cable_Crossover_end.webp')];
     case "Cable_Crunch":
-      return [require('../../../assets/exercises/Cable_Crunch.jpg'), require('../../../assets/exercises/Cable_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Crunch.webp'), require('../../../assets/exercises/Cable_Crunch_end.webp')];
     case "Cable_Deadlifts":
-      return [require('../../../assets/exercises/Cable_Deadlifts.jpg'), require('../../../assets/exercises/Cable_Deadlifts_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Deadlifts.webp'), require('../../../assets/exercises/Cable_Deadlifts_end.webp')];
     case "Cable_Hammer_Curls_-_Rope_Attachment":
-      return [require('../../../assets/exercises/Cable_Hammer_Curls_-_Rope_Attachment.jpg'), require('../../../assets/exercises/Cable_Hammer_Curls_-_Rope_Attachment_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Hammer_Curls_-_Rope_Attachment.webp'), require('../../../assets/exercises/Cable_Hammer_Curls_-_Rope_Attachment_end.webp')];
     case "Cable_Hip_Adduction":
-      return [require('../../../assets/exercises/Cable_Hip_Adduction.jpg'), require('../../../assets/exercises/Cable_Hip_Adduction_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Hip_Adduction.webp'), require('../../../assets/exercises/Cable_Hip_Adduction_end.webp')];
     case "Cable_Incline_Pushdown":
-      return [require('../../../assets/exercises/Cable_Incline_Pushdown.jpg'), require('../../../assets/exercises/Cable_Incline_Pushdown_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Incline_Pushdown.webp'), require('../../../assets/exercises/Cable_Incline_Pushdown_end.webp')];
     case "Cable_Incline_Triceps_Extension":
-      return [require('../../../assets/exercises/Cable_Incline_Triceps_Extension.jpg'), require('../../../assets/exercises/Cable_Incline_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Incline_Triceps_Extension.webp'), require('../../../assets/exercises/Cable_Incline_Triceps_Extension_end.webp')];
     case "Cable_Internal_Rotation":
-      return [require('../../../assets/exercises/Cable_Internal_Rotation.jpg'), require('../../../assets/exercises/Cable_Internal_Rotation_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Internal_Rotation.webp'), require('../../../assets/exercises/Cable_Internal_Rotation_end.webp')];
     case "Cable_Iron_Cross":
-      return [require('../../../assets/exercises/Cable_Iron_Cross.jpg'), require('../../../assets/exercises/Cable_Iron_Cross_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Iron_Cross.webp'), require('../../../assets/exercises/Cable_Iron_Cross_end.webp')];
     case "Cable_Judo_Flip":
-      return [require('../../../assets/exercises/Cable_Judo_Flip.jpg'), require('../../../assets/exercises/Cable_Judo_Flip_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Judo_Flip.webp'), require('../../../assets/exercises/Cable_Judo_Flip_end.webp')];
     case "Cable_Lying_Triceps_Extension":
-      return [require('../../../assets/exercises/Cable_Lying_Triceps_Extension.jpg'), require('../../../assets/exercises/Cable_Lying_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Lying_Triceps_Extension.webp'), require('../../../assets/exercises/Cable_Lying_Triceps_Extension_end.webp')];
     case "Cable_One_Arm_Tricep_Extension":
-      return [require('../../../assets/exercises/Cable_One_Arm_Tricep_Extension.jpg'), require('../../../assets/exercises/Cable_One_Arm_Tricep_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Cable_One_Arm_Tricep_Extension.webp'), require('../../../assets/exercises/Cable_One_Arm_Tricep_Extension_end.webp')];
     case "Cable_Preacher_Curl":
-      return [require('../../../assets/exercises/Cable_Preacher_Curl.jpg'), require('../../../assets/exercises/Cable_Preacher_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Preacher_Curl.webp'), require('../../../assets/exercises/Cable_Preacher_Curl_end.webp')];
     case "Cable_Rear_Delt_Fly":
-      return [require('../../../assets/exercises/Cable_Rear_Delt_Fly.jpg'), require('../../../assets/exercises/Cable_Rear_Delt_Fly_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Rear_Delt_Fly.webp'), require('../../../assets/exercises/Cable_Rear_Delt_Fly_end.webp')];
     case "Cable_Reverse_Crunch":
-      return [require('../../../assets/exercises/Cable_Reverse_Crunch.jpg'), require('../../../assets/exercises/Cable_Reverse_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Reverse_Crunch.webp'), require('../../../assets/exercises/Cable_Reverse_Crunch_end.webp')];
     case "Cable_Rope_Overhead_Triceps_Extension":
-      return [require('../../../assets/exercises/Cable_Rope_Overhead_Triceps_Extension.jpg'), require('../../../assets/exercises/Cable_Rope_Overhead_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Rope_Overhead_Triceps_Extension.webp'), require('../../../assets/exercises/Cable_Rope_Overhead_Triceps_Extension_end.webp')];
     case "Cable_Rope_Rear-Delt_Rows":
-      return [require('../../../assets/exercises/Cable_Rope_Rear-Delt_Rows.jpg'), require('../../../assets/exercises/Cable_Rope_Rear-Delt_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Rope_Rear-Delt_Rows.webp'), require('../../../assets/exercises/Cable_Rope_Rear-Delt_Rows_end.webp')];
     case "Cable_Russian_Twists":
-      return [require('../../../assets/exercises/Cable_Russian_Twists.jpg'), require('../../../assets/exercises/Cable_Russian_Twists_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Russian_Twists.webp'), require('../../../assets/exercises/Cable_Russian_Twists_end.webp')];
     case "Cable_Seated_Crunch":
-      return [require('../../../assets/exercises/Cable_Seated_Crunch.jpg'), require('../../../assets/exercises/Cable_Seated_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Seated_Crunch.webp'), require('../../../assets/exercises/Cable_Seated_Crunch_end.webp')];
     case "Cable_Seated_Lateral_Raise":
-      return [require('../../../assets/exercises/Cable_Seated_Lateral_Raise.jpg'), require('../../../assets/exercises/Cable_Seated_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Seated_Lateral_Raise.webp'), require('../../../assets/exercises/Cable_Seated_Lateral_Raise_end.webp')];
     case "Cable_Shoulder_Press":
-      return [require('../../../assets/exercises/Cable_Shoulder_Press.jpg'), require('../../../assets/exercises/Cable_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Shoulder_Press.webp'), require('../../../assets/exercises/Cable_Shoulder_Press_end.webp')];
     case "Cable_Shrugs":
-      return [require('../../../assets/exercises/Cable_Shrugs.jpg'), require('../../../assets/exercises/Cable_Shrugs_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Shrugs.webp'), require('../../../assets/exercises/Cable_Shrugs_end.webp')];
     case "Cable_Wrist_Curl":
-      return [require('../../../assets/exercises/Cable_Wrist_Curl.jpg'), require('../../../assets/exercises/Cable_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Cable_Wrist_Curl.webp'), require('../../../assets/exercises/Cable_Wrist_Curl_end.webp')];
     case "Calf-Machine_Shoulder_Shrug":
-      return [require('../../../assets/exercises/Calf-Machine_Shoulder_Shrug.jpg'), require('../../../assets/exercises/Calf-Machine_Shoulder_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Calf-Machine_Shoulder_Shrug.webp'), require('../../../assets/exercises/Calf-Machine_Shoulder_Shrug_end.webp')];
     case "Calf_Press":
-      return [require('../../../assets/exercises/Calf_Press.jpg'), require('../../../assets/exercises/Calf_Press_end.jpg')];
+      return [require('../../../assets/exercises/Calf_Press.webp'), require('../../../assets/exercises/Calf_Press_end.webp')];
     case "Calf_Press_On_The_Leg_Press_Machine":
-      return [require('../../../assets/exercises/Calf_Press_On_The_Leg_Press_Machine.jpg'), require('../../../assets/exercises/Calf_Press_On_The_Leg_Press_Machine_end.jpg')];
+      return [require('../../../assets/exercises/Calf_Press_On_The_Leg_Press_Machine.webp'), require('../../../assets/exercises/Calf_Press_On_The_Leg_Press_Machine_end.webp')];
     case "Calf_Raise_On_A_Dumbbell":
-      return [require('../../../assets/exercises/Calf_Raise_On_A_Dumbbell.jpg'), require('../../../assets/exercises/Calf_Raise_On_A_Dumbbell_end.jpg')];
+      return [require('../../../assets/exercises/Calf_Raise_On_A_Dumbbell.webp'), require('../../../assets/exercises/Calf_Raise_On_A_Dumbbell_end.webp')];
     case "Calf_Raises_-_With_Bands":
-      return [require('../../../assets/exercises/Calf_Raises_-_With_Bands.jpg'), require('../../../assets/exercises/Calf_Raises_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Calf_Raises_-_With_Bands.webp'), require('../../../assets/exercises/Calf_Raises_-_With_Bands_end.webp')];
     case "Calf_Stretch_Elbows_Against_Wall":
-      return [require('../../../assets/exercises/Calf_Stretch_Elbows_Against_Wall.jpg')];
+      return [require('../../../assets/exercises/Calf_Stretch_Elbows_Against_Wall.webp')];
     case "Calf_Stretch_Hands_Against_Wall":
-      return [require('../../../assets/exercises/Calf_Stretch_Hands_Against_Wall.jpg')];
+      return [require('../../../assets/exercises/Calf_Stretch_Hands_Against_Wall.webp')];
     case "Calves-SMR":
-      return [require('../../../assets/exercises/Calves-SMR.jpg')];
+      return [require('../../../assets/exercises/Calves-SMR.webp')];
     case "Car_Deadlift":
-      return [require('../../../assets/exercises/Car_Deadlift.jpg')];
+      return [require('../../../assets/exercises/Car_Deadlift.webp')];
     case "Car_Drivers":
-      return [require('../../../assets/exercises/Car_Drivers.jpg'), require('../../../assets/exercises/Car_Drivers_end.jpg')];
+      return [require('../../../assets/exercises/Car_Drivers.webp'), require('../../../assets/exercises/Car_Drivers_end.webp')];
     case "Carioca_Quick_Step":
-      return [require('../../../assets/exercises/Carioca_Quick_Step.jpg')];
+      return [require('../../../assets/exercises/Carioca_Quick_Step.webp')];
     case "Cat_Stretch":
-      return [require('../../../assets/exercises/Cat_Stretch.jpg')];
+      return [require('../../../assets/exercises/Cat_Stretch.webp')];
     case "Catch_and_Overhead_Throw":
-      return [require('../../../assets/exercises/Catch_and_Overhead_Throw.jpg')];
+      return [require('../../../assets/exercises/Catch_and_Overhead_Throw.webp')];
     case "Chain_Handle_Extension":
-      return [require('../../../assets/exercises/Chain_Handle_Extension.jpg'), require('../../../assets/exercises/Chain_Handle_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Chain_Handle_Extension.webp'), require('../../../assets/exercises/Chain_Handle_Extension_end.webp')];
     case "Chain_Press":
-      return [require('../../../assets/exercises/Chain_Press.jpg'), require('../../../assets/exercises/Chain_Press_end.jpg')];
+      return [require('../../../assets/exercises/Chain_Press.webp'), require('../../../assets/exercises/Chain_Press_end.webp')];
     case "Chair_Leg_Extended_Stretch":
-      return [require('../../../assets/exercises/Chair_Leg_Extended_Stretch.jpg')];
+      return [require('../../../assets/exercises/Chair_Leg_Extended_Stretch.webp')];
     case "Chair_Lower_Back_Stretch":
-      return [require('../../../assets/exercises/Chair_Lower_Back_Stretch.jpg')];
+      return [require('../../../assets/exercises/Chair_Lower_Back_Stretch.webp')];
     case "Chair_Squat":
-      return [require('../../../assets/exercises/Chair_Squat.jpg'), require('../../../assets/exercises/Chair_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Chair_Squat.webp'), require('../../../assets/exercises/Chair_Squat_end.webp')];
     case "Chair_Upper_Body_Stretch":
-      return [require('../../../assets/exercises/Chair_Upper_Body_Stretch.jpg')];
+      return [require('../../../assets/exercises/Chair_Upper_Body_Stretch.webp')];
     case "Chest_And_Front_Of_Shoulder_Stretch":
-      return [require('../../../assets/exercises/Chest_And_Front_Of_Shoulder_Stretch.jpg')];
+      return [require('../../../assets/exercises/Chest_And_Front_Of_Shoulder_Stretch.webp')];
     case "Chest_Push_from_3_point_stance":
-      return [require('../../../assets/exercises/Chest_Push_from_3_point_stance.jpg')];
+      return [require('../../../assets/exercises/Chest_Push_from_3_point_stance.webp')];
     case "Chest_Push_multiple_response":
-      return [require('../../../assets/exercises/Chest_Push_multiple_response.jpg')];
+      return [require('../../../assets/exercises/Chest_Push_multiple_response.webp')];
     case "Chest_Push_single_response":
-      return [require('../../../assets/exercises/Chest_Push_single_response.jpg')];
+      return [require('../../../assets/exercises/Chest_Push_single_response.webp')];
     case "Chest_Push_with_Run_Release":
-      return [require('../../../assets/exercises/Chest_Push_with_Run_Release.jpg')];
+      return [require('../../../assets/exercises/Chest_Push_with_Run_Release.webp')];
     case "Chest_Stretch_on_Stability_Ball":
-      return [require('../../../assets/exercises/Chest_Stretch_on_Stability_Ball.jpg')];
+      return [require('../../../assets/exercises/Chest_Stretch_on_Stability_Ball.webp')];
     case "Childs_Pose":
-      return [require('../../../assets/exercises/Childs_Pose.jpg')];
+      return [require('../../../assets/exercises/Childs_Pose.webp')];
     case "Chin-Up":
-      return [require('../../../assets/exercises/Chin-Up.jpg'), require('../../../assets/exercises/Chin-Up_end.jpg')];
+      return [require('../../../assets/exercises/Chin-Up.webp'), require('../../../assets/exercises/Chin-Up_end.webp')];
     case "Chin_To_Chest_Stretch":
-      return [require('../../../assets/exercises/Chin_To_Chest_Stretch.jpg')];
+      return [require('../../../assets/exercises/Chin_To_Chest_Stretch.webp')];
     case "Circus_Bell":
-      return [require('../../../assets/exercises/Circus_Bell.jpg')];
+      return [require('../../../assets/exercises/Circus_Bell.webp')];
     case "Clean":
-      return [require('../../../assets/exercises/Clean.jpg')];
+      return [require('../../../assets/exercises/Clean.webp')];
     case "Clean_Deadlift":
-      return [require('../../../assets/exercises/Clean_Deadlift.jpg')];
+      return [require('../../../assets/exercises/Clean_Deadlift.webp')];
     case "Clean_Pull":
-      return [require('../../../assets/exercises/Clean_Pull.jpg')];
+      return [require('../../../assets/exercises/Clean_Pull.webp')];
     case "Clean_Shrug":
-      return [require('../../../assets/exercises/Clean_Shrug.jpg')];
+      return [require('../../../assets/exercises/Clean_Shrug.webp')];
     case "Clean_and_Jerk":
-      return [require('../../../assets/exercises/Clean_and_Jerk.jpg')];
+      return [require('../../../assets/exercises/Clean_and_Jerk.webp')];
     case "Clean_and_Press":
-      return [require('../../../assets/exercises/Clean_and_Press.jpg')];
+      return [require('../../../assets/exercises/Clean_and_Press.webp')];
     case "Clean_from_Blocks":
-      return [require('../../../assets/exercises/Clean_from_Blocks.jpg')];
+      return [require('../../../assets/exercises/Clean_from_Blocks.webp')];
     case "Clock_Push-Up":
-      return [require('../../../assets/exercises/Clock_Push-Up.jpg'), require('../../../assets/exercises/Clock_Push-Up_end.jpg')];
+      return [require('../../../assets/exercises/Clock_Push-Up.webp'), require('../../../assets/exercises/Clock_Push-Up_end.webp')];
     case "Close-Grip_Barbell_Bench_Press":
-      return [require('../../../assets/exercises/Close-Grip_Barbell_Bench_Press.jpg'), require('../../../assets/exercises/Close-Grip_Barbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_Barbell_Bench_Press.webp'), require('../../../assets/exercises/Close-Grip_Barbell_Bench_Press_end.webp')];
     case "Close-Grip_Dumbbell_Press":
-      return [require('../../../assets/exercises/Close-Grip_Dumbbell_Press.jpg'), require('../../../assets/exercises/Close-Grip_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_Dumbbell_Press.webp'), require('../../../assets/exercises/Close-Grip_Dumbbell_Press_end.webp')];
     case "Close-Grip_EZ-Bar_Curl_with_Band":
-      return [require('../../../assets/exercises/Close-Grip_EZ-Bar_Curl_with_Band.jpg'), require('../../../assets/exercises/Close-Grip_EZ-Bar_Curl_with_Band_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_EZ-Bar_Curl_with_Band.webp'), require('../../../assets/exercises/Close-Grip_EZ-Bar_Curl_with_Band_end.webp')];
     case "Close-Grip_EZ-Bar_Press":
-      return [require('../../../assets/exercises/Close-Grip_EZ-Bar_Press.jpg'), require('../../../assets/exercises/Close-Grip_EZ-Bar_Press_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_EZ-Bar_Press.webp'), require('../../../assets/exercises/Close-Grip_EZ-Bar_Press_end.webp')];
     case "Close-Grip_EZ_Bar_Curl":
-      return [require('../../../assets/exercises/Close-Grip_EZ_Bar_Curl.jpg'), require('../../../assets/exercises/Close-Grip_EZ_Bar_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_EZ_Bar_Curl.webp'), require('../../../assets/exercises/Close-Grip_EZ_Bar_Curl_end.webp')];
     case "Close-Grip_Front_Lat_Pulldown":
-      return [require('../../../assets/exercises/Close-Grip_Front_Lat_Pulldown.jpg'), require('../../../assets/exercises/Close-Grip_Front_Lat_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_Front_Lat_Pulldown.webp'), require('../../../assets/exercises/Close-Grip_Front_Lat_Pulldown_end.webp')];
     case "Close-Grip_Push-Up_off_of_a_Dumbbell":
-      return [require('../../../assets/exercises/Close-Grip_Push-Up_off_of_a_Dumbbell.jpg'), require('../../../assets/exercises/Close-Grip_Push-Up_off_of_a_Dumbbell_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_Push-Up_off_of_a_Dumbbell.webp'), require('../../../assets/exercises/Close-Grip_Push-Up_off_of_a_Dumbbell_end.webp')];
     case "Close-Grip_Standing_Barbell_Curl":
-      return [require('../../../assets/exercises/Close-Grip_Standing_Barbell_Curl.jpg'), require('../../../assets/exercises/Close-Grip_Standing_Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Close-Grip_Standing_Barbell_Curl.webp'), require('../../../assets/exercises/Close-Grip_Standing_Barbell_Curl_end.webp')];
     case "Cocoons":
-      return [require('../../../assets/exercises/Cocoons.jpg'), require('../../../assets/exercises/Cocoons_end.jpg')];
+      return [require('../../../assets/exercises/Cocoons.webp'), require('../../../assets/exercises/Cocoons_end.webp')];
     case "Conans_Wheel":
-      return [require('../../../assets/exercises/Conans_Wheel.jpg')];
+      return [require('../../../assets/exercises/Conans_Wheel.webp')];
     case "Concentration_Curls":
-      return [require('../../../assets/exercises/Concentration_Curls.jpg'), require('../../../assets/exercises/Concentration_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Concentration_Curls.webp'), require('../../../assets/exercises/Concentration_Curls_end.webp')];
     case "Cross-Body_Crunch":
-      return [require('../../../assets/exercises/Cross-Body_Crunch.jpg'), require('../../../assets/exercises/Cross-Body_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Cross-Body_Crunch.webp'), require('../../../assets/exercises/Cross-Body_Crunch_end.webp')];
     case "Cross_Body_Hammer_Curl":
-      return [require('../../../assets/exercises/Cross_Body_Hammer_Curl.jpg'), require('../../../assets/exercises/Cross_Body_Hammer_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Cross_Body_Hammer_Curl.webp'), require('../../../assets/exercises/Cross_Body_Hammer_Curl_end.webp')];
     case "Cross_Over_-_With_Bands":
-      return [require('../../../assets/exercises/Cross_Over_-_With_Bands.jpg'), require('../../../assets/exercises/Cross_Over_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Cross_Over_-_With_Bands.webp'), require('../../../assets/exercises/Cross_Over_-_With_Bands_end.webp')];
     case "Crossover_Reverse_Lunge":
-      return [require('../../../assets/exercises/Crossover_Reverse_Lunge.jpg')];
+      return [require('../../../assets/exercises/Crossover_Reverse_Lunge.webp')];
     case "Crucifix":
-      return [require('../../../assets/exercises/Crucifix.jpg')];
+      return [require('../../../assets/exercises/Crucifix.webp')];
     case "Crunch_-_Hands_Overhead":
-      return [require('../../../assets/exercises/Crunch_-_Hands_Overhead.jpg'), require('../../../assets/exercises/Crunch_-_Hands_Overhead_end.jpg')];
+      return [require('../../../assets/exercises/Crunch_-_Hands_Overhead.webp'), require('../../../assets/exercises/Crunch_-_Hands_Overhead_end.webp')];
     case "Crunch_-_Legs_On_Exercise_Ball":
-      return [require('../../../assets/exercises/Crunch_-_Legs_On_Exercise_Ball.jpg'), require('../../../assets/exercises/Crunch_-_Legs_On_Exercise_Ball_end.jpg')];
+      return [require('../../../assets/exercises/Crunch_-_Legs_On_Exercise_Ball.webp'), require('../../../assets/exercises/Crunch_-_Legs_On_Exercise_Ball_end.webp')];
     case "Crunches":
-      return [require('../../../assets/exercises/Crunches.jpg'), require('../../../assets/exercises/Crunches_end.jpg')];
+      return [require('../../../assets/exercises/Crunches.webp'), require('../../../assets/exercises/Crunches_end.webp')];
     case "Cuban_Press":
-      return [require('../../../assets/exercises/Cuban_Press.jpg'), require('../../../assets/exercises/Cuban_Press_end.jpg')];
+      return [require('../../../assets/exercises/Cuban_Press.webp'), require('../../../assets/exercises/Cuban_Press_end.webp')];
     case "Dancers_Stretch":
-      return [require('../../../assets/exercises/Dancers_Stretch.jpg')];
+      return [require('../../../assets/exercises/Dancers_Stretch.webp')];
     case "Dead_Bug":
-      return [require('../../../assets/exercises/Dead_Bug.jpg'), require('../../../assets/exercises/Dead_Bug_end.jpg')];
+      return [require('../../../assets/exercises/Dead_Bug.webp'), require('../../../assets/exercises/Dead_Bug_end.webp')];
     case "Deadlift_with_Bands":
-      return [require('../../../assets/exercises/Deadlift_with_Bands.jpg'), require('../../../assets/exercises/Deadlift_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Deadlift_with_Bands.webp'), require('../../../assets/exercises/Deadlift_with_Bands_end.webp')];
     case "Deadlift_with_Chains":
-      return [require('../../../assets/exercises/Deadlift_with_Chains.jpg'), require('../../../assets/exercises/Deadlift_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Deadlift_with_Chains.webp'), require('../../../assets/exercises/Deadlift_with_Chains_end.webp')];
     case "Decline_Barbell_Bench_Press":
-      return [require('../../../assets/exercises/Decline_Barbell_Bench_Press.jpg'), require('../../../assets/exercises/Decline_Barbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Barbell_Bench_Press.webp'), require('../../../assets/exercises/Decline_Barbell_Bench_Press_end.webp')];
     case "Decline_Close-Grip_Bench_To_Skull_Crusher":
-      return [require('../../../assets/exercises/Decline_Close-Grip_Bench_To_Skull_Crusher.jpg'), require('../../../assets/exercises/Decline_Close-Grip_Bench_To_Skull_Crusher_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Close-Grip_Bench_To_Skull_Crusher.webp'), require('../../../assets/exercises/Decline_Close-Grip_Bench_To_Skull_Crusher_end.webp')];
     case "Decline_Crunch":
-      return [require('../../../assets/exercises/Decline_Crunch.jpg'), require('../../../assets/exercises/Decline_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Crunch.webp'), require('../../../assets/exercises/Decline_Crunch_end.webp')];
     case "Decline_Dumbbell_Bench_Press":
-      return [require('../../../assets/exercises/Decline_Dumbbell_Bench_Press.jpg'), require('../../../assets/exercises/Decline_Dumbbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Dumbbell_Bench_Press.webp'), require('../../../assets/exercises/Decline_Dumbbell_Bench_Press_end.webp')];
     case "Decline_Dumbbell_Flyes":
-      return [require('../../../assets/exercises/Decline_Dumbbell_Flyes.jpg'), require('../../../assets/exercises/Decline_Dumbbell_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Dumbbell_Flyes.webp'), require('../../../assets/exercises/Decline_Dumbbell_Flyes_end.webp')];
     case "Decline_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Decline_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Decline_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Decline_Dumbbell_Triceps_Extension_end.webp')];
     case "Decline_EZ_Bar_Triceps_Extension":
-      return [require('../../../assets/exercises/Decline_EZ_Bar_Triceps_Extension.jpg'), require('../../../assets/exercises/Decline_EZ_Bar_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Decline_EZ_Bar_Triceps_Extension.webp'), require('../../../assets/exercises/Decline_EZ_Bar_Triceps_Extension_end.webp')];
     case "Decline_Oblique_Crunch":
-      return [require('../../../assets/exercises/Decline_Oblique_Crunch.jpg'), require('../../../assets/exercises/Decline_Oblique_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Oblique_Crunch.webp'), require('../../../assets/exercises/Decline_Oblique_Crunch_end.webp')];
     case "Decline_Push-Up":
-      return [require('../../../assets/exercises/Decline_Push-Up.jpg'), require('../../../assets/exercises/Decline_Push-Up_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Push-Up.webp'), require('../../../assets/exercises/Decline_Push-Up_end.webp')];
     case "Decline_Reverse_Crunch":
-      return [require('../../../assets/exercises/Decline_Reverse_Crunch.jpg'), require('../../../assets/exercises/Decline_Reverse_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Reverse_Crunch.webp'), require('../../../assets/exercises/Decline_Reverse_Crunch_end.webp')];
     case "Decline_Smith_Press":
-      return [require('../../../assets/exercises/Decline_Smith_Press.jpg'), require('../../../assets/exercises/Decline_Smith_Press_end.jpg')];
+      return [require('../../../assets/exercises/Decline_Smith_Press.webp'), require('../../../assets/exercises/Decline_Smith_Press_end.webp')];
     case "Deficit_Deadlift":
-      return [require('../../../assets/exercises/Deficit_Deadlift.jpg'), require('../../../assets/exercises/Deficit_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Deficit_Deadlift.webp'), require('../../../assets/exercises/Deficit_Deadlift_end.webp')];
     case "Depth_Jump_Leap":
-      return [require('../../../assets/exercises/Depth_Jump_Leap.jpg')];
+      return [require('../../../assets/exercises/Depth_Jump_Leap.webp')];
     case "Dip_Machine":
-      return [require('../../../assets/exercises/Dip_Machine.jpg'), require('../../../assets/exercises/Dip_Machine_end.jpg')];
+      return [require('../../../assets/exercises/Dip_Machine.webp'), require('../../../assets/exercises/Dip_Machine_end.webp')];
     case "Dips_-_Chest_Version":
-      return [require('../../../assets/exercises/Dips_-_Chest_Version.jpg'), require('../../../assets/exercises/Dips_-_Chest_Version_end.jpg')];
+      return [require('../../../assets/exercises/Dips_-_Chest_Version.webp'), require('../../../assets/exercises/Dips_-_Chest_Version_end.webp')];
     case "Dips_-_Triceps_Version":
-      return [require('../../../assets/exercises/Dips_-_Triceps_Version.jpg'), require('../../../assets/exercises/Dips_-_Triceps_Version_end.jpg')];
+      return [require('../../../assets/exercises/Dips_-_Triceps_Version.webp'), require('../../../assets/exercises/Dips_-_Triceps_Version_end.webp')];
     case "Donkey_Calf_Raises":
-      return [require('../../../assets/exercises/Donkey_Calf_Raises.jpg'), require('../../../assets/exercises/Donkey_Calf_Raises_end.jpg')];
+      return [require('../../../assets/exercises/Donkey_Calf_Raises.webp'), require('../../../assets/exercises/Donkey_Calf_Raises_end.webp')];
     case "Double_Kettlebell_Alternating_Hang_Clean":
-      return [require('../../../assets/exercises/Double_Kettlebell_Alternating_Hang_Clean.jpg')];
+      return [require('../../../assets/exercises/Double_Kettlebell_Alternating_Hang_Clean.webp')];
     case "Double_Kettlebell_Jerk":
-      return [require('../../../assets/exercises/Double_Kettlebell_Jerk.jpg')];
+      return [require('../../../assets/exercises/Double_Kettlebell_Jerk.webp')];
     case "Double_Kettlebell_Push_Press":
-      return [require('../../../assets/exercises/Double_Kettlebell_Push_Press.jpg'), require('../../../assets/exercises/Double_Kettlebell_Push_Press_end.jpg')];
+      return [require('../../../assets/exercises/Double_Kettlebell_Push_Press.webp'), require('../../../assets/exercises/Double_Kettlebell_Push_Press_end.webp')];
     case "Double_Kettlebell_Snatch":
-      return [require('../../../assets/exercises/Double_Kettlebell_Snatch.jpg')];
+      return [require('../../../assets/exercises/Double_Kettlebell_Snatch.webp')];
     case "Double_Kettlebell_Windmill":
-      return [require('../../../assets/exercises/Double_Kettlebell_Windmill.jpg'), require('../../../assets/exercises/Double_Kettlebell_Windmill_end.jpg')];
+      return [require('../../../assets/exercises/Double_Kettlebell_Windmill.webp'), require('../../../assets/exercises/Double_Kettlebell_Windmill_end.webp')];
     case "Double_Leg_Butt_Kick":
-      return [require('../../../assets/exercises/Double_Leg_Butt_Kick.jpg')];
+      return [require('../../../assets/exercises/Double_Leg_Butt_Kick.webp')];
     case "Downward_Facing_Balance":
-      return [require('../../../assets/exercises/Downward_Facing_Balance.jpg'), require('../../../assets/exercises/Downward_Facing_Balance_end.jpg')];
+      return [require('../../../assets/exercises/Downward_Facing_Balance.webp'), require('../../../assets/exercises/Downward_Facing_Balance_end.webp')];
     case "Drag_Curl":
-      return [require('../../../assets/exercises/Drag_Curl.jpg'), require('../../../assets/exercises/Drag_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Drag_Curl.webp'), require('../../../assets/exercises/Drag_Curl_end.webp')];
     case "Drop_Push":
-      return [require('../../../assets/exercises/Drop_Push.jpg')];
+      return [require('../../../assets/exercises/Drop_Push.webp')];
     case "Dumbbell_Alternate_Bicep_Curl":
-      return [require('../../../assets/exercises/Dumbbell_Alternate_Bicep_Curl.jpg'), require('../../../assets/exercises/Dumbbell_Alternate_Bicep_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Alternate_Bicep_Curl.webp'), require('../../../assets/exercises/Dumbbell_Alternate_Bicep_Curl_end.webp')];
     case "Dumbbell_Bench_Press":
-      return [require('../../../assets/exercises/Dumbbell_Bench_Press.jpg'), require('../../../assets/exercises/Dumbbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Bench_Press.webp'), require('../../../assets/exercises/Dumbbell_Bench_Press_end.webp')];
     case "Dumbbell_Bench_Press_with_Neutral_Grip":
-      return [require('../../../assets/exercises/Dumbbell_Bench_Press_with_Neutral_Grip.jpg'), require('../../../assets/exercises/Dumbbell_Bench_Press_with_Neutral_Grip_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Bench_Press_with_Neutral_Grip.webp'), require('../../../assets/exercises/Dumbbell_Bench_Press_with_Neutral_Grip_end.webp')];
     case "Dumbbell_Bicep_Curl":
-      return [require('../../../assets/exercises/Dumbbell_Bicep_Curl.jpg'), require('../../../assets/exercises/Dumbbell_Bicep_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Bicep_Curl.webp'), require('../../../assets/exercises/Dumbbell_Bicep_Curl_end.webp')];
     case "Dumbbell_Clean":
-      return [require('../../../assets/exercises/Dumbbell_Clean.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Clean.webp')];
     case "Dumbbell_Floor_Press":
-      return [require('../../../assets/exercises/Dumbbell_Floor_Press.jpg'), require('../../../assets/exercises/Dumbbell_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Floor_Press.webp'), require('../../../assets/exercises/Dumbbell_Floor_Press_end.webp')];
     case "Dumbbell_Flyes":
-      return [require('../../../assets/exercises/Dumbbell_Flyes.jpg'), require('../../../assets/exercises/Dumbbell_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Flyes.webp'), require('../../../assets/exercises/Dumbbell_Flyes_end.webp')];
     case "Dumbbell_Incline_Row":
-      return [require('../../../assets/exercises/Dumbbell_Incline_Row.jpg'), require('../../../assets/exercises/Dumbbell_Incline_Row_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Incline_Row.webp'), require('../../../assets/exercises/Dumbbell_Incline_Row_end.webp')];
     case "Dumbbell_Incline_Shoulder_Raise":
-      return [require('../../../assets/exercises/Dumbbell_Incline_Shoulder_Raise.jpg'), require('../../../assets/exercises/Dumbbell_Incline_Shoulder_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Incline_Shoulder_Raise.webp'), require('../../../assets/exercises/Dumbbell_Incline_Shoulder_Raise_end.webp')];
     case "Dumbbell_Lunges":
-      return [require('../../../assets/exercises/Dumbbell_Lunges.jpg'), require('../../../assets/exercises/Dumbbell_Lunges_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Lunges.webp'), require('../../../assets/exercises/Dumbbell_Lunges_end.webp')];
     case "Dumbbell_Lying_One-Arm_Rear_Lateral_Raise":
-      return [require('../../../assets/exercises/Dumbbell_Lying_One-Arm_Rear_Lateral_Raise.jpg'), require('../../../assets/exercises/Dumbbell_Lying_One-Arm_Rear_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Lying_One-Arm_Rear_Lateral_Raise.webp'), require('../../../assets/exercises/Dumbbell_Lying_One-Arm_Rear_Lateral_Raise_end.webp')];
     case "Dumbbell_Lying_Pronation":
-      return [require('../../../assets/exercises/Dumbbell_Lying_Pronation.jpg'), require('../../../assets/exercises/Dumbbell_Lying_Pronation_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Lying_Pronation.webp'), require('../../../assets/exercises/Dumbbell_Lying_Pronation_end.webp')];
     case "Dumbbell_Lying_Rear_Lateral_Raise":
-      return [require('../../../assets/exercises/Dumbbell_Lying_Rear_Lateral_Raise.jpg'), require('../../../assets/exercises/Dumbbell_Lying_Rear_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Lying_Rear_Lateral_Raise.webp'), require('../../../assets/exercises/Dumbbell_Lying_Rear_Lateral_Raise_end.webp')];
     case "Dumbbell_Lying_Supination":
-      return [require('../../../assets/exercises/Dumbbell_Lying_Supination.jpg'), require('../../../assets/exercises/Dumbbell_Lying_Supination_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Lying_Supination.webp'), require('../../../assets/exercises/Dumbbell_Lying_Supination_end.webp')];
     case "Dumbbell_One-Arm_Shoulder_Press":
-      return [require('../../../assets/exercises/Dumbbell_One-Arm_Shoulder_Press.jpg'), require('../../../assets/exercises/Dumbbell_One-Arm_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_One-Arm_Shoulder_Press.webp'), require('../../../assets/exercises/Dumbbell_One-Arm_Shoulder_Press_end.webp')];
     case "Dumbbell_One-Arm_Triceps_Extension":
-      return [require('../../../assets/exercises/Dumbbell_One-Arm_Triceps_Extension.jpg'), require('../../../assets/exercises/Dumbbell_One-Arm_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_One-Arm_Triceps_Extension.webp'), require('../../../assets/exercises/Dumbbell_One-Arm_Triceps_Extension_end.webp')];
     case "Dumbbell_One-Arm_Upright_Row":
-      return [require('../../../assets/exercises/Dumbbell_One-Arm_Upright_Row.jpg'), require('../../../assets/exercises/Dumbbell_One-Arm_Upright_Row_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_One-Arm_Upright_Row.webp'), require('../../../assets/exercises/Dumbbell_One-Arm_Upright_Row_end.webp')];
     case "Dumbbell_Prone_Incline_Curl":
-      return [require('../../../assets/exercises/Dumbbell_Prone_Incline_Curl.jpg'), require('../../../assets/exercises/Dumbbell_Prone_Incline_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Prone_Incline_Curl.webp'), require('../../../assets/exercises/Dumbbell_Prone_Incline_Curl_end.webp')];
     case "Dumbbell_Raise":
-      return [require('../../../assets/exercises/Dumbbell_Raise.jpg'), require('../../../assets/exercises/Dumbbell_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Raise.webp'), require('../../../assets/exercises/Dumbbell_Raise_end.webp')];
     case "Dumbbell_Rear_Lunge":
-      return [require('../../../assets/exercises/Dumbbell_Rear_Lunge.jpg'), require('../../../assets/exercises/Dumbbell_Rear_Lunge_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Rear_Lunge.webp'), require('../../../assets/exercises/Dumbbell_Rear_Lunge_end.webp')];
     case "Dumbbell_Scaption":
-      return [require('../../../assets/exercises/Dumbbell_Scaption.jpg'), require('../../../assets/exercises/Dumbbell_Scaption_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Scaption.webp'), require('../../../assets/exercises/Dumbbell_Scaption_end.webp')];
     case "Dumbbell_Seated_Box_Jump":
-      return [require('../../../assets/exercises/Dumbbell_Seated_Box_Jump.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Seated_Box_Jump.webp')];
     case "Dumbbell_Seated_One-Leg_Calf_Raise":
-      return [require('../../../assets/exercises/Dumbbell_Seated_One-Leg_Calf_Raise.jpg'), require('../../../assets/exercises/Dumbbell_Seated_One-Leg_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Seated_One-Leg_Calf_Raise.webp'), require('../../../assets/exercises/Dumbbell_Seated_One-Leg_Calf_Raise_end.webp')];
     case "Dumbbell_Shoulder_Press":
-      return [require('../../../assets/exercises/Dumbbell_Shoulder_Press.jpg'), require('../../../assets/exercises/Dumbbell_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Shoulder_Press.webp'), require('../../../assets/exercises/Dumbbell_Shoulder_Press_end.webp')];
     case "Dumbbell_Shrug":
-      return [require('../../../assets/exercises/Dumbbell_Shrug.jpg'), require('../../../assets/exercises/Dumbbell_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Shrug.webp'), require('../../../assets/exercises/Dumbbell_Shrug_end.webp')];
     case "Dumbbell_Side_Bend":
-      return [require('../../../assets/exercises/Dumbbell_Side_Bend.jpg'), require('../../../assets/exercises/Dumbbell_Side_Bend_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Side_Bend.webp'), require('../../../assets/exercises/Dumbbell_Side_Bend_end.webp')];
     case "Dumbbell_Squat":
-      return [require('../../../assets/exercises/Dumbbell_Squat.jpg'), require('../../../assets/exercises/Dumbbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Squat.webp'), require('../../../assets/exercises/Dumbbell_Squat_end.webp')];
     case "Dumbbell_Squat_To_A_Bench":
-      return [require('../../../assets/exercises/Dumbbell_Squat_To_A_Bench.jpg'), require('../../../assets/exercises/Dumbbell_Squat_To_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Squat_To_A_Bench.webp'), require('../../../assets/exercises/Dumbbell_Squat_To_A_Bench_end.webp')];
     case "Dumbbell_Step_Ups":
-      return [require('../../../assets/exercises/Dumbbell_Step_Ups.jpg'), require('../../../assets/exercises/Dumbbell_Step_Ups_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Step_Ups.webp'), require('../../../assets/exercises/Dumbbell_Step_Ups_end.webp')];
     case "Dumbbell_Tricep_Extension_-Pronated_Grip":
-      return [require('../../../assets/exercises/Dumbbell_Tricep_Extension_-Pronated_Grip.jpg'), require('../../../assets/exercises/Dumbbell_Tricep_Extension_-Pronated_Grip_end.jpg')];
+      return [require('../../../assets/exercises/Dumbbell_Tricep_Extension_-Pronated_Grip.webp'), require('../../../assets/exercises/Dumbbell_Tricep_Extension_-Pronated_Grip_end.webp')];
     case "Dynamic_Back_Stretch":
-      return [require('../../../assets/exercises/Dynamic_Back_Stretch.jpg')];
+      return [require('../../../assets/exercises/Dynamic_Back_Stretch.webp')];
     case "Dynamic_Chest_Stretch":
-      return [require('../../../assets/exercises/Dynamic_Chest_Stretch.jpg')];
+      return [require('../../../assets/exercises/Dynamic_Chest_Stretch.webp')];
     case "EZ-Bar_Curl":
-      return [require('../../../assets/exercises/EZ-Bar_Curl.jpg'), require('../../../assets/exercises/EZ-Bar_Curl_end.jpg')];
+      return [require('../../../assets/exercises/EZ-Bar_Curl.webp'), require('../../../assets/exercises/EZ-Bar_Curl_end.webp')];
     case "EZ-Bar_Skullcrusher":
-      return [require('../../../assets/exercises/EZ-Bar_Skullcrusher.jpg'), require('../../../assets/exercises/EZ-Bar_Skullcrusher_end.jpg')];
+      return [require('../../../assets/exercises/EZ-Bar_Skullcrusher.webp'), require('../../../assets/exercises/EZ-Bar_Skullcrusher_end.webp')];
     case "Elbow_Circles":
-      return [require('../../../assets/exercises/Elbow_Circles.jpg')];
+      return [require('../../../assets/exercises/Elbow_Circles.webp')];
     case "Elbow_to_Knee":
-      return [require('../../../assets/exercises/Elbow_to_Knee.jpg'), require('../../../assets/exercises/Elbow_to_Knee_end.jpg')];
+      return [require('../../../assets/exercises/Elbow_to_Knee.webp'), require('../../../assets/exercises/Elbow_to_Knee_end.webp')];
     case "Elbows_Back":
-      return [require('../../../assets/exercises/Elbows_Back.jpg')];
+      return [require('../../../assets/exercises/Elbows_Back.webp')];
     case "Elevated_Back_Lunge":
-      return [require('../../../assets/exercises/Elevated_Back_Lunge.jpg'), require('../../../assets/exercises/Elevated_Back_Lunge_end.jpg')];
+      return [require('../../../assets/exercises/Elevated_Back_Lunge.webp'), require('../../../assets/exercises/Elevated_Back_Lunge_end.webp')];
     case "Elevated_Cable_Rows":
-      return [require('../../../assets/exercises/Elevated_Cable_Rows.jpg'), require('../../../assets/exercises/Elevated_Cable_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Elevated_Cable_Rows.webp'), require('../../../assets/exercises/Elevated_Cable_Rows_end.webp')];
     case "Elliptical_Trainer":
-      return [require('../../../assets/exercises/Elliptical_Trainer.jpg')];
+      return [require('../../../assets/exercises/Elliptical_Trainer.webp')];
     case "Exercise_Ball_Crunch":
-      return [require('../../../assets/exercises/Exercise_Ball_Crunch.jpg'), require('../../../assets/exercises/Exercise_Ball_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Exercise_Ball_Crunch.webp'), require('../../../assets/exercises/Exercise_Ball_Crunch_end.webp')];
     case "Exercise_Ball_Pull-In":
-      return [require('../../../assets/exercises/Exercise_Ball_Pull-In.jpg'), require('../../../assets/exercises/Exercise_Ball_Pull-In_end.jpg')];
+      return [require('../../../assets/exercises/Exercise_Ball_Pull-In.webp'), require('../../../assets/exercises/Exercise_Ball_Pull-In_end.webp')];
     case "Extended_Range_One-Arm_Kettlebell_Floor_Press":
-      return [require('../../../assets/exercises/Extended_Range_One-Arm_Kettlebell_Floor_Press.jpg'), require('../../../assets/exercises/Extended_Range_One-Arm_Kettlebell_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/Extended_Range_One-Arm_Kettlebell_Floor_Press.webp'), require('../../../assets/exercises/Extended_Range_One-Arm_Kettlebell_Floor_Press_end.webp')];
     case "External_Rotation":
-      return [require('../../../assets/exercises/External_Rotation.jpg'), require('../../../assets/exercises/External_Rotation_end.jpg')];
+      return [require('../../../assets/exercises/External_Rotation.webp'), require('../../../assets/exercises/External_Rotation_end.webp')];
     case "External_Rotation_with_Band":
-      return [require('../../../assets/exercises/External_Rotation_with_Band.jpg'), require('../../../assets/exercises/External_Rotation_with_Band_end.jpg')];
+      return [require('../../../assets/exercises/External_Rotation_with_Band.webp'), require('../../../assets/exercises/External_Rotation_with_Band_end.webp')];
     case "External_Rotation_with_Cable":
-      return [require('../../../assets/exercises/External_Rotation_with_Cable.jpg'), require('../../../assets/exercises/External_Rotation_with_Cable_end.jpg')];
+      return [require('../../../assets/exercises/External_Rotation_with_Cable.webp'), require('../../../assets/exercises/External_Rotation_with_Cable_end.webp')];
     case "Face_Pull":
-      return [require('../../../assets/exercises/Face_Pull.jpg'), require('../../../assets/exercises/Face_Pull_end.jpg')];
+      return [require('../../../assets/exercises/Face_Pull.webp'), require('../../../assets/exercises/Face_Pull_end.webp')];
     case "Farmers_Walk":
-      return [require('../../../assets/exercises/Farmers_Walk.jpg')];
+      return [require('../../../assets/exercises/Farmers_Walk.webp')];
     case "Fast_Skipping":
-      return [require('../../../assets/exercises/Fast_Skipping.jpg')];
+      return [require('../../../assets/exercises/Fast_Skipping.webp')];
     case "Finger_Curls":
-      return [require('../../../assets/exercises/Finger_Curls.jpg'), require('../../../assets/exercises/Finger_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Finger_Curls.webp'), require('../../../assets/exercises/Finger_Curls_end.webp')];
     case "Flat_Bench_Cable_Flyes":
-      return [require('../../../assets/exercises/Flat_Bench_Cable_Flyes.jpg'), require('../../../assets/exercises/Flat_Bench_Cable_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Flat_Bench_Cable_Flyes.webp'), require('../../../assets/exercises/Flat_Bench_Cable_Flyes_end.webp')];
     case "Flat_Bench_Leg_Pull-In":
-      return [require('../../../assets/exercises/Flat_Bench_Leg_Pull-In.jpg'), require('../../../assets/exercises/Flat_Bench_Leg_Pull-In_end.jpg')];
+      return [require('../../../assets/exercises/Flat_Bench_Leg_Pull-In.webp'), require('../../../assets/exercises/Flat_Bench_Leg_Pull-In_end.webp')];
     case "Flat_Bench_Lying_Leg_Raise":
-      return [require('../../../assets/exercises/Flat_Bench_Lying_Leg_Raise.jpg'), require('../../../assets/exercises/Flat_Bench_Lying_Leg_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Flat_Bench_Lying_Leg_Raise.webp'), require('../../../assets/exercises/Flat_Bench_Lying_Leg_Raise_end.webp')];
     case "Flexor_Incline_Dumbbell_Curls":
-      return [require('../../../assets/exercises/Flexor_Incline_Dumbbell_Curls.jpg'), require('../../../assets/exercises/Flexor_Incline_Dumbbell_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Flexor_Incline_Dumbbell_Curls.webp'), require('../../../assets/exercises/Flexor_Incline_Dumbbell_Curls_end.webp')];
     case "Floor_Glute-Ham_Raise":
-      return [require('../../../assets/exercises/Floor_Glute-Ham_Raise.jpg'), require('../../../assets/exercises/Floor_Glute-Ham_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Floor_Glute-Ham_Raise.webp'), require('../../../assets/exercises/Floor_Glute-Ham_Raise_end.webp')];
     case "Floor_Press":
-      return [require('../../../assets/exercises/Floor_Press.jpg'), require('../../../assets/exercises/Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/Floor_Press.webp'), require('../../../assets/exercises/Floor_Press_end.webp')];
     case "Floor_Press_with_Chains":
-      return [require('../../../assets/exercises/Floor_Press_with_Chains.jpg'), require('../../../assets/exercises/Floor_Press_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Floor_Press_with_Chains.webp'), require('../../../assets/exercises/Floor_Press_with_Chains_end.webp')];
     case "Flutter_Kicks":
-      return [require('../../../assets/exercises/Flutter_Kicks.jpg'), require('../../../assets/exercises/Flutter_Kicks_end.jpg')];
+      return [require('../../../assets/exercises/Flutter_Kicks.webp'), require('../../../assets/exercises/Flutter_Kicks_end.webp')];
     case "Foot-SMR":
-      return [require('../../../assets/exercises/Foot-SMR.jpg')];
+      return [require('../../../assets/exercises/Foot-SMR.webp')];
     case "Forward_Drag_with_Press":
-      return [require('../../../assets/exercises/Forward_Drag_with_Press.jpg')];
+      return [require('../../../assets/exercises/Forward_Drag_with_Press.webp')];
     case "Frankenstein_Squat":
-      return [require('../../../assets/exercises/Frankenstein_Squat.jpg')];
+      return [require('../../../assets/exercises/Frankenstein_Squat.webp')];
     case "Freehand_Jump_Squat":
-      return [require('../../../assets/exercises/Freehand_Jump_Squat.jpg'), require('../../../assets/exercises/Freehand_Jump_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Freehand_Jump_Squat.webp'), require('../../../assets/exercises/Freehand_Jump_Squat_end.webp')];
     case "Frog_Hops":
-      return [require('../../../assets/exercises/Frog_Hops.jpg')];
+      return [require('../../../assets/exercises/Frog_Hops.webp')];
     case "Frog_Sit-Ups":
-      return [require('../../../assets/exercises/Frog_Sit-Ups.jpg'), require('../../../assets/exercises/Frog_Sit-Ups_end.jpg')];
+      return [require('../../../assets/exercises/Frog_Sit-Ups.webp'), require('../../../assets/exercises/Frog_Sit-Ups_end.webp')];
     case "Front_Barbell_Squat":
-      return [require('../../../assets/exercises/Front_Barbell_Squat.jpg'), require('../../../assets/exercises/Front_Barbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Front_Barbell_Squat.webp'), require('../../../assets/exercises/Front_Barbell_Squat_end.webp')];
     case "Front_Barbell_Squat_To_A_Bench":
-      return [require('../../../assets/exercises/Front_Barbell_Squat_To_A_Bench.jpg'), require('../../../assets/exercises/Front_Barbell_Squat_To_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Front_Barbell_Squat_To_A_Bench.webp'), require('../../../assets/exercises/Front_Barbell_Squat_To_A_Bench_end.webp')];
     case "Front_Box_Jump":
-      return [require('../../../assets/exercises/Front_Box_Jump.jpg')];
+      return [require('../../../assets/exercises/Front_Box_Jump.webp')];
     case "Front_Cable_Raise":
-      return [require('../../../assets/exercises/Front_Cable_Raise.jpg'), require('../../../assets/exercises/Front_Cable_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Front_Cable_Raise.webp'), require('../../../assets/exercises/Front_Cable_Raise_end.webp')];
     case "Front_Cone_Hops_or_hurdle_hops":
-      return [require('../../../assets/exercises/Front_Cone_Hops_or_hurdle_hops.jpg')];
+      return [require('../../../assets/exercises/Front_Cone_Hops_or_hurdle_hops.webp')];
     case "Front_Dumbbell_Raise":
-      return [require('../../../assets/exercises/Front_Dumbbell_Raise.jpg'), require('../../../assets/exercises/Front_Dumbbell_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Front_Dumbbell_Raise.webp'), require('../../../assets/exercises/Front_Dumbbell_Raise_end.webp')];
     case "Front_Incline_Dumbbell_Raise":
-      return [require('../../../assets/exercises/Front_Incline_Dumbbell_Raise.jpg'), require('../../../assets/exercises/Front_Incline_Dumbbell_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Front_Incline_Dumbbell_Raise.webp'), require('../../../assets/exercises/Front_Incline_Dumbbell_Raise_end.webp')];
     case "Front_Leg_Raises":
-      return [require('../../../assets/exercises/Front_Leg_Raises.jpg')];
+      return [require('../../../assets/exercises/Front_Leg_Raises.webp')];
     case "Front_Plate_Raise":
-      return [require('../../../assets/exercises/Front_Plate_Raise.jpg'), require('../../../assets/exercises/Front_Plate_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Front_Plate_Raise.webp'), require('../../../assets/exercises/Front_Plate_Raise_end.webp')];
     case "Front_Raise_And_Pullover":
-      return [require('../../../assets/exercises/Front_Raise_And_Pullover.jpg'), require('../../../assets/exercises/Front_Raise_And_Pullover_end.jpg')];
+      return [require('../../../assets/exercises/Front_Raise_And_Pullover.webp'), require('../../../assets/exercises/Front_Raise_And_Pullover_end.webp')];
     case "Front_Squat_Clean_Grip":
-      return [require('../../../assets/exercises/Front_Squat_Clean_Grip.jpg')];
+      return [require('../../../assets/exercises/Front_Squat_Clean_Grip.webp')];
     case "Front_Squats_With_Two_Kettlebells":
-      return [require('../../../assets/exercises/Front_Squats_With_Two_Kettlebells.jpg'), require('../../../assets/exercises/Front_Squats_With_Two_Kettlebells_end.jpg')];
+      return [require('../../../assets/exercises/Front_Squats_With_Two_Kettlebells.webp'), require('../../../assets/exercises/Front_Squats_With_Two_Kettlebells_end.webp')];
     case "Front_Two-Dumbbell_Raise":
-      return [require('../../../assets/exercises/Front_Two-Dumbbell_Raise.jpg'), require('../../../assets/exercises/Front_Two-Dumbbell_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Front_Two-Dumbbell_Raise.webp'), require('../../../assets/exercises/Front_Two-Dumbbell_Raise_end.webp')];
     case "Full_Range-Of-Motion_Lat_Pulldown":
-      return [require('../../../assets/exercises/Full_Range-Of-Motion_Lat_Pulldown.jpg'), require('../../../assets/exercises/Full_Range-Of-Motion_Lat_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/Full_Range-Of-Motion_Lat_Pulldown.webp'), require('../../../assets/exercises/Full_Range-Of-Motion_Lat_Pulldown_end.webp')];
     case "Gironda_Sternum_Chins":
-      return [require('../../../assets/exercises/Gironda_Sternum_Chins.jpg'), require('../../../assets/exercises/Gironda_Sternum_Chins_end.jpg')];
+      return [require('../../../assets/exercises/Gironda_Sternum_Chins.webp'), require('../../../assets/exercises/Gironda_Sternum_Chins_end.webp')];
     case "Glute_Ham_Raise":
-      return [require('../../../assets/exercises/Glute_Ham_Raise.jpg'), require('../../../assets/exercises/Glute_Ham_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Glute_Ham_Raise.webp'), require('../../../assets/exercises/Glute_Ham_Raise_end.webp')];
     case "Glute_Kickback":
-      return [require('../../../assets/exercises/Glute_Kickback.jpg'), require('../../../assets/exercises/Glute_Kickback_end.jpg')];
+      return [require('../../../assets/exercises/Glute_Kickback.webp'), require('../../../assets/exercises/Glute_Kickback_end.webp')];
     case "Goblet_Squat":
-      return [require('../../../assets/exercises/Goblet_Squat.jpg'), require('../../../assets/exercises/Goblet_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Goblet_Squat.webp'), require('../../../assets/exercises/Goblet_Squat_end.webp')];
     case "Good_Morning":
-      return [require('../../../assets/exercises/Good_Morning.jpg'), require('../../../assets/exercises/Good_Morning_end.jpg')];
+      return [require('../../../assets/exercises/Good_Morning.webp'), require('../../../assets/exercises/Good_Morning_end.webp')];
     case "Good_Morning_off_Pins":
-      return [require('../../../assets/exercises/Good_Morning_off_Pins.jpg'), require('../../../assets/exercises/Good_Morning_off_Pins_end.jpg')];
+      return [require('../../../assets/exercises/Good_Morning_off_Pins.webp'), require('../../../assets/exercises/Good_Morning_off_Pins_end.webp')];
     case "Gorilla_Chin_Crunch":
-      return [require('../../../assets/exercises/Gorilla_Chin_Crunch.jpg'), require('../../../assets/exercises/Gorilla_Chin_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Gorilla_Chin_Crunch.webp'), require('../../../assets/exercises/Gorilla_Chin_Crunch_end.webp')];
     case "Groin_and_Back_Stretch":
-      return [require('../../../assets/exercises/Groin_and_Back_Stretch.jpg')];
+      return [require('../../../assets/exercises/Groin_and_Back_Stretch.webp')];
     case "Groiners":
-      return [require('../../../assets/exercises/Groiners.jpg')];
+      return [require('../../../assets/exercises/Groiners.webp')];
     case "Hack_Squat":
-      return [require('../../../assets/exercises/Hack_Squat.jpg'), require('../../../assets/exercises/Hack_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Hack_Squat.webp'), require('../../../assets/exercises/Hack_Squat_end.webp')];
     case "Hammer_Curls":
-      return [require('../../../assets/exercises/Hammer_Curls.jpg'), require('../../../assets/exercises/Hammer_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Hammer_Curls.webp'), require('../../../assets/exercises/Hammer_Curls_end.webp')];
     case "Hammer_Grip_Incline_DB_Bench_Press":
-      return [require('../../../assets/exercises/Hammer_Grip_Incline_DB_Bench_Press.jpg'), require('../../../assets/exercises/Hammer_Grip_Incline_DB_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Hammer_Grip_Incline_DB_Bench_Press.webp'), require('../../../assets/exercises/Hammer_Grip_Incline_DB_Bench_Press_end.webp')];
     case "Hamstring-SMR":
-      return [require('../../../assets/exercises/Hamstring-SMR.jpg')];
+      return [require('../../../assets/exercises/Hamstring-SMR.webp')];
     case "Hamstring_Stretch":
-      return [require('../../../assets/exercises/Hamstring_Stretch.jpg')];
+      return [require('../../../assets/exercises/Hamstring_Stretch.webp')];
     case "Handstand_Push-Ups":
-      return [require('../../../assets/exercises/Handstand_Push-Ups.jpg'), require('../../../assets/exercises/Handstand_Push-Ups_end.jpg')];
+      return [require('../../../assets/exercises/Handstand_Push-Ups.webp'), require('../../../assets/exercises/Handstand_Push-Ups_end.webp')];
     case "Hang_Clean":
-      return [require('../../../assets/exercises/Hang_Clean.jpg')];
+      return [require('../../../assets/exercises/Hang_Clean.webp')];
     case "Hang_Clean_-_Below_the_Knees":
-      return [require('../../../assets/exercises/Hang_Clean_-_Below_the_Knees.jpg')];
+      return [require('../../../assets/exercises/Hang_Clean_-_Below_the_Knees.webp')];
     case "Hang_Snatch":
-      return [require('../../../assets/exercises/Hang_Snatch.jpg')];
+      return [require('../../../assets/exercises/Hang_Snatch.webp')];
     case "Hang_Snatch_-_Below_Knees":
-      return [require('../../../assets/exercises/Hang_Snatch_-_Below_Knees.jpg')];
+      return [require('../../../assets/exercises/Hang_Snatch_-_Below_Knees.webp')];
     case "Hanging_Bar_Good_Morning":
-      return [require('../../../assets/exercises/Hanging_Bar_Good_Morning.jpg'), require('../../../assets/exercises/Hanging_Bar_Good_Morning_end.jpg')];
+      return [require('../../../assets/exercises/Hanging_Bar_Good_Morning.webp'), require('../../../assets/exercises/Hanging_Bar_Good_Morning_end.webp')];
     case "Hanging_Leg_Raise":
-      return [require('../../../assets/exercises/Hanging_Leg_Raise.jpg'), require('../../../assets/exercises/Hanging_Leg_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Hanging_Leg_Raise.webp'), require('../../../assets/exercises/Hanging_Leg_Raise_end.webp')];
     case "Hanging_Pike":
-      return [require('../../../assets/exercises/Hanging_Pike.jpg'), require('../../../assets/exercises/Hanging_Pike_end.jpg')];
+      return [require('../../../assets/exercises/Hanging_Pike.webp'), require('../../../assets/exercises/Hanging_Pike_end.webp')];
     case "Heaving_Snatch_Balance":
-      return [require('../../../assets/exercises/Heaving_Snatch_Balance.jpg')];
+      return [require('../../../assets/exercises/Heaving_Snatch_Balance.webp')];
     case "Heavy_Bag_Thrust":
-      return [require('../../../assets/exercises/Heavy_Bag_Thrust.jpg')];
+      return [require('../../../assets/exercises/Heavy_Bag_Thrust.webp')];
     case "High_Cable_Curls":
-      return [require('../../../assets/exercises/High_Cable_Curls.jpg'), require('../../../assets/exercises/High_Cable_Curls_end.jpg')];
+      return [require('../../../assets/exercises/High_Cable_Curls.webp'), require('../../../assets/exercises/High_Cable_Curls_end.webp')];
     case "Hip_Circles_prone":
-      return [require('../../../assets/exercises/Hip_Circles_prone.jpg')];
+      return [require('../../../assets/exercises/Hip_Circles_prone.webp')];
     case "Hip_Extension_with_Bands":
-      return [require('../../../assets/exercises/Hip_Extension_with_Bands.jpg'), require('../../../assets/exercises/Hip_Extension_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Hip_Extension_with_Bands.webp'), require('../../../assets/exercises/Hip_Extension_with_Bands_end.webp')];
     case "Hip_Flexion_with_Band":
-      return [require('../../../assets/exercises/Hip_Flexion_with_Band.jpg'), require('../../../assets/exercises/Hip_Flexion_with_Band_end.jpg')];
+      return [require('../../../assets/exercises/Hip_Flexion_with_Band.webp'), require('../../../assets/exercises/Hip_Flexion_with_Band_end.webp')];
     case "Hip_Lift_with_Band":
-      return [require('../../../assets/exercises/Hip_Lift_with_Band.jpg'), require('../../../assets/exercises/Hip_Lift_with_Band_end.jpg')];
+      return [require('../../../assets/exercises/Hip_Lift_with_Band.webp'), require('../../../assets/exercises/Hip_Lift_with_Band_end.webp')];
     case "Hug_A_Ball":
-      return [require('../../../assets/exercises/Hug_A_Ball.jpg')];
+      return [require('../../../assets/exercises/Hug_A_Ball.webp')];
     case "Hug_Knees_To_Chest":
-      return [require('../../../assets/exercises/Hug_Knees_To_Chest.jpg')];
+      return [require('../../../assets/exercises/Hug_Knees_To_Chest.webp')];
     case "Hurdle_Hops":
-      return [require('../../../assets/exercises/Hurdle_Hops.jpg')];
+      return [require('../../../assets/exercises/Hurdle_Hops.webp')];
     case "Hyperextensions_Back_Extensions":
-      return [require('../../../assets/exercises/Hyperextensions_Back_Extensions.jpg'), require('../../../assets/exercises/Hyperextensions_Back_Extensions_end.jpg')];
+      return [require('../../../assets/exercises/Hyperextensions_Back_Extensions.webp'), require('../../../assets/exercises/Hyperextensions_Back_Extensions_end.webp')];
     case "Hyperextensions_With_No_Hyperextension_Bench":
-      return [require('../../../assets/exercises/Hyperextensions_With_No_Hyperextension_Bench.jpg'), require('../../../assets/exercises/Hyperextensions_With_No_Hyperextension_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Hyperextensions_With_No_Hyperextension_Bench.webp'), require('../../../assets/exercises/Hyperextensions_With_No_Hyperextension_Bench_end.webp')];
     case "IT_Band_and_Glute_Stretch":
-      return [require('../../../assets/exercises/IT_Band_and_Glute_Stretch.jpg')];
+      return [require('../../../assets/exercises/IT_Band_and_Glute_Stretch.webp')];
     case "Iliotibial_Tract-SMR":
-      return [require('../../../assets/exercises/Iliotibial_Tract-SMR.jpg')];
+      return [require('../../../assets/exercises/Iliotibial_Tract-SMR.webp')];
     case "Inchworm":
-      return [require('../../../assets/exercises/Inchworm.jpg')];
+      return [require('../../../assets/exercises/Inchworm.webp')];
     case "Incline_Barbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Incline_Barbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Incline_Barbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Barbell_Triceps_Extension.webp'), require('../../../assets/exercises/Incline_Barbell_Triceps_Extension_end.webp')];
     case "Incline_Bench_Pull":
-      return [require('../../../assets/exercises/Incline_Bench_Pull.jpg'), require('../../../assets/exercises/Incline_Bench_Pull_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Bench_Pull.webp'), require('../../../assets/exercises/Incline_Bench_Pull_end.webp')];
     case "Incline_Cable_Chest_Press":
-      return [require('../../../assets/exercises/Incline_Cable_Chest_Press.jpg'), require('../../../assets/exercises/Incline_Cable_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Cable_Chest_Press.webp'), require('../../../assets/exercises/Incline_Cable_Chest_Press_end.webp')];
     case "Incline_Cable_Flye":
-      return [require('../../../assets/exercises/Incline_Cable_Flye.jpg'), require('../../../assets/exercises/Incline_Cable_Flye_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Cable_Flye.webp'), require('../../../assets/exercises/Incline_Cable_Flye_end.webp')];
     case "Incline_Dumbbell_Bench_With_Palms_Facing_In":
-      return [require('../../../assets/exercises/Incline_Dumbbell_Bench_With_Palms_Facing_In.jpg'), require('../../../assets/exercises/Incline_Dumbbell_Bench_With_Palms_Facing_In_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Dumbbell_Bench_With_Palms_Facing_In.webp'), require('../../../assets/exercises/Incline_Dumbbell_Bench_With_Palms_Facing_In_end.webp')];
     case "Incline_Dumbbell_Curl":
-      return [require('../../../assets/exercises/Incline_Dumbbell_Curl.jpg'), require('../../../assets/exercises/Incline_Dumbbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Dumbbell_Curl.webp'), require('../../../assets/exercises/Incline_Dumbbell_Curl_end.webp')];
     case "Incline_Dumbbell_Flyes":
-      return [require('../../../assets/exercises/Incline_Dumbbell_Flyes.jpg'), require('../../../assets/exercises/Incline_Dumbbell_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Dumbbell_Flyes.webp'), require('../../../assets/exercises/Incline_Dumbbell_Flyes_end.webp')];
     case "Incline_Dumbbell_Flyes_-_With_A_Twist":
-      return [require('../../../assets/exercises/Incline_Dumbbell_Flyes_-_With_A_Twist.jpg'), require('../../../assets/exercises/Incline_Dumbbell_Flyes_-_With_A_Twist_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Dumbbell_Flyes_-_With_A_Twist.webp'), require('../../../assets/exercises/Incline_Dumbbell_Flyes_-_With_A_Twist_end.webp')];
     case "Incline_Dumbbell_Press":
-      return [require('../../../assets/exercises/Incline_Dumbbell_Press.jpg'), require('../../../assets/exercises/Incline_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Dumbbell_Press.webp'), require('../../../assets/exercises/Incline_Dumbbell_Press_end.webp')];
     case "Incline_Hammer_Curls":
-      return [require('../../../assets/exercises/Incline_Hammer_Curls.jpg'), require('../../../assets/exercises/Incline_Hammer_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Hammer_Curls.webp'), require('../../../assets/exercises/Incline_Hammer_Curls_end.webp')];
     case "Incline_Inner_Biceps_Curl":
-      return [require('../../../assets/exercises/Incline_Inner_Biceps_Curl.jpg'), require('../../../assets/exercises/Incline_Inner_Biceps_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Inner_Biceps_Curl.webp'), require('../../../assets/exercises/Incline_Inner_Biceps_Curl_end.webp')];
     case "Incline_Push-Up":
-      return [require('../../../assets/exercises/Incline_Push-Up.jpg'), require('../../../assets/exercises/Incline_Push-Up_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up.webp'), require('../../../assets/exercises/Incline_Push-Up_end.webp')];
     case "Incline_Push-Up_Close-Grip":
-      return [require('../../../assets/exercises/Incline_Push-Up_Close-Grip.jpg'), require('../../../assets/exercises/Incline_Push-Up_Close-Grip_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up_Close-Grip.webp'), require('../../../assets/exercises/Incline_Push-Up_Close-Grip_end.webp')];
     case "Incline_Push-Up_Depth_Jump":
-      return [require('../../../assets/exercises/Incline_Push-Up_Depth_Jump.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up_Depth_Jump.webp')];
     case "Incline_Push-Up_Medium":
-      return [require('../../../assets/exercises/Incline_Push-Up_Medium.jpg'), require('../../../assets/exercises/Incline_Push-Up_Medium_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up_Medium.webp'), require('../../../assets/exercises/Incline_Push-Up_Medium_end.webp')];
     case "Incline_Push-Up_Reverse_Grip":
-      return [require('../../../assets/exercises/Incline_Push-Up_Reverse_Grip.jpg'), require('../../../assets/exercises/Incline_Push-Up_Reverse_Grip_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up_Reverse_Grip.webp'), require('../../../assets/exercises/Incline_Push-Up_Reverse_Grip_end.webp')];
     case "Incline_Push-Up_Wide":
-      return [require('../../../assets/exercises/Incline_Push-Up_Wide.jpg'), require('../../../assets/exercises/Incline_Push-Up_Wide_end.jpg')];
+      return [require('../../../assets/exercises/Incline_Push-Up_Wide.webp'), require('../../../assets/exercises/Incline_Push-Up_Wide_end.webp')];
     case "Intermediate_Groin_Stretch":
-      return [require('../../../assets/exercises/Intermediate_Groin_Stretch.jpg')];
+      return [require('../../../assets/exercises/Intermediate_Groin_Stretch.webp')];
     case "Intermediate_Hip_Flexor_and_Quad_Stretch":
-      return [require('../../../assets/exercises/Intermediate_Hip_Flexor_and_Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/Intermediate_Hip_Flexor_and_Quad_Stretch.webp')];
     case "Internal_Rotation_with_Band":
-      return [require('../../../assets/exercises/Internal_Rotation_with_Band.jpg'), require('../../../assets/exercises/Internal_Rotation_with_Band_end.jpg')];
+      return [require('../../../assets/exercises/Internal_Rotation_with_Band.webp'), require('../../../assets/exercises/Internal_Rotation_with_Band_end.webp')];
     case "Inverted_Row":
-      return [require('../../../assets/exercises/Inverted_Row.jpg'), require('../../../assets/exercises/Inverted_Row_end.jpg')];
+      return [require('../../../assets/exercises/Inverted_Row.webp'), require('../../../assets/exercises/Inverted_Row_end.webp')];
     case "Inverted_Row_with_Straps":
-      return [require('../../../assets/exercises/Inverted_Row_with_Straps.jpg'), require('../../../assets/exercises/Inverted_Row_with_Straps_end.jpg')];
+      return [require('../../../assets/exercises/Inverted_Row_with_Straps.webp'), require('../../../assets/exercises/Inverted_Row_with_Straps_end.webp')];
     case "Iron_Cross":
-      return [require('../../../assets/exercises/Iron_Cross.jpg'), require('../../../assets/exercises/Iron_Cross_end.jpg')];
+      return [require('../../../assets/exercises/Iron_Cross.webp'), require('../../../assets/exercises/Iron_Cross_end.webp')];
     case "Iron_Crosses_stretch":
-      return [require('../../../assets/exercises/Iron_Crosses_stretch.jpg')];
+      return [require('../../../assets/exercises/Iron_Crosses_stretch.webp')];
     case "Isometric_Chest_Squeezes":
-      return [require('../../../assets/exercises/Isometric_Chest_Squeezes.jpg')];
+      return [require('../../../assets/exercises/Isometric_Chest_Squeezes.webp')];
     case "Isometric_Neck_Exercise_-_Front_And_Back":
-      return [require('../../../assets/exercises/Isometric_Neck_Exercise_-_Front_And_Back.jpg'), require('../../../assets/exercises/Isometric_Neck_Exercise_-_Front_And_Back_end.jpg')];
+      return [require('../../../assets/exercises/Isometric_Neck_Exercise_-_Front_And_Back.webp'), require('../../../assets/exercises/Isometric_Neck_Exercise_-_Front_And_Back_end.webp')];
     case "Isometric_Neck_Exercise_-_Sides":
-      return [require('../../../assets/exercises/Isometric_Neck_Exercise_-_Sides.jpg'), require('../../../assets/exercises/Isometric_Neck_Exercise_-_Sides_end.jpg')];
+      return [require('../../../assets/exercises/Isometric_Neck_Exercise_-_Sides.webp'), require('../../../assets/exercises/Isometric_Neck_Exercise_-_Sides_end.webp')];
     case "Isometric_Wipers":
-      return [require('../../../assets/exercises/Isometric_Wipers.jpg'), require('../../../assets/exercises/Isometric_Wipers_end.jpg')];
+      return [require('../../../assets/exercises/Isometric_Wipers.webp'), require('../../../assets/exercises/Isometric_Wipers_end.webp')];
     case "JM_Press":
-      return [require('../../../assets/exercises/JM_Press.jpg'), require('../../../assets/exercises/JM_Press_end.jpg')];
+      return [require('../../../assets/exercises/JM_Press.webp'), require('../../../assets/exercises/JM_Press_end.webp')];
     case "Jackknife_Sit-Up":
-      return [require('../../../assets/exercises/Jackknife_Sit-Up.jpg'), require('../../../assets/exercises/Jackknife_Sit-Up_end.jpg')];
+      return [require('../../../assets/exercises/Jackknife_Sit-Up.webp'), require('../../../assets/exercises/Jackknife_Sit-Up_end.webp')];
     case "Janda_Sit-Up":
-      return [require('../../../assets/exercises/Janda_Sit-Up.jpg'), require('../../../assets/exercises/Janda_Sit-Up_end.jpg')];
+      return [require('../../../assets/exercises/Janda_Sit-Up.webp'), require('../../../assets/exercises/Janda_Sit-Up_end.webp')];
     case "Jefferson_Squats":
-      return [require('../../../assets/exercises/Jefferson_Squats.jpg'), require('../../../assets/exercises/Jefferson_Squats_end.jpg')];
+      return [require('../../../assets/exercises/Jefferson_Squats.webp'), require('../../../assets/exercises/Jefferson_Squats_end.webp')];
     case "Jerk_Balance":
-      return [require('../../../assets/exercises/Jerk_Balance.jpg')];
+      return [require('../../../assets/exercises/Jerk_Balance.webp')];
     case "Jerk_Dip_Squat":
-      return [require('../../../assets/exercises/Jerk_Dip_Squat.jpg')];
+      return [require('../../../assets/exercises/Jerk_Dip_Squat.webp')];
     case "Jogging_Treadmill":
-      return [require('../../../assets/exercises/Jogging_Treadmill.jpg')];
+      return [require('../../../assets/exercises/Jogging_Treadmill.webp')];
     case "Keg_Load":
-      return [require('../../../assets/exercises/Keg_Load.jpg')];
+      return [require('../../../assets/exercises/Keg_Load.webp')];
     case "Kettlebell_Arnold_Press":
-      return [require('../../../assets/exercises/Kettlebell_Arnold_Press.jpg'), require('../../../assets/exercises/Kettlebell_Arnold_Press_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Arnold_Press.webp'), require('../../../assets/exercises/Kettlebell_Arnold_Press_end.webp')];
     case "Kettlebell_Dead_Clean":
-      return [require('../../../assets/exercises/Kettlebell_Dead_Clean.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Dead_Clean.webp')];
     case "Kettlebell_Figure_8":
-      return [require('../../../assets/exercises/Kettlebell_Figure_8.jpg'), require('../../../assets/exercises/Kettlebell_Figure_8_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Figure_8.webp'), require('../../../assets/exercises/Kettlebell_Figure_8_end.webp')];
     case "Kettlebell_Hang_Clean":
-      return [require('../../../assets/exercises/Kettlebell_Hang_Clean.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Hang_Clean.webp')];
     case "Kettlebell_One-Legged_Deadlift":
-      return [require('../../../assets/exercises/Kettlebell_One-Legged_Deadlift.jpg'), require('../../../assets/exercises/Kettlebell_One-Legged_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_One-Legged_Deadlift.webp'), require('../../../assets/exercises/Kettlebell_One-Legged_Deadlift_end.webp')];
     case "Kettlebell_Pass_Between_The_Legs":
-      return [require('../../../assets/exercises/Kettlebell_Pass_Between_The_Legs.jpg'), require('../../../assets/exercises/Kettlebell_Pass_Between_The_Legs_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Pass_Between_The_Legs.webp'), require('../../../assets/exercises/Kettlebell_Pass_Between_The_Legs_end.webp')];
     case "Kettlebell_Pirate_Ships":
-      return [require('../../../assets/exercises/Kettlebell_Pirate_Ships.jpg'), require('../../../assets/exercises/Kettlebell_Pirate_Ships_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Pirate_Ships.webp'), require('../../../assets/exercises/Kettlebell_Pirate_Ships_end.webp')];
     case "Kettlebell_Pistol_Squat":
-      return [require('../../../assets/exercises/Kettlebell_Pistol_Squat.jpg'), require('../../../assets/exercises/Kettlebell_Pistol_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Pistol_Squat.webp'), require('../../../assets/exercises/Kettlebell_Pistol_Squat_end.webp')];
     case "Kettlebell_Seated_Press":
-      return [require('../../../assets/exercises/Kettlebell_Seated_Press.jpg'), require('../../../assets/exercises/Kettlebell_Seated_Press_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Seated_Press.webp'), require('../../../assets/exercises/Kettlebell_Seated_Press_end.webp')];
     case "Kettlebell_Seesaw_Press":
-      return [require('../../../assets/exercises/Kettlebell_Seesaw_Press.jpg'), require('../../../assets/exercises/Kettlebell_Seesaw_Press_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Seesaw_Press.webp'), require('../../../assets/exercises/Kettlebell_Seesaw_Press_end.webp')];
     case "Kettlebell_Sumo_High_Pull":
-      return [require('../../../assets/exercises/Kettlebell_Sumo_High_Pull.jpg'), require('../../../assets/exercises/Kettlebell_Sumo_High_Pull_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Sumo_High_Pull.webp'), require('../../../assets/exercises/Kettlebell_Sumo_High_Pull_end.webp')];
     case "Kettlebell_Thruster":
-      return [require('../../../assets/exercises/Kettlebell_Thruster.jpg'), require('../../../assets/exercises/Kettlebell_Thruster_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Thruster.webp'), require('../../../assets/exercises/Kettlebell_Thruster_end.webp')];
     case "Kettlebell_Turkish_Get-Up_Lunge_style":
-      return [require('../../../assets/exercises/Kettlebell_Turkish_Get-Up_Lunge_style.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Turkish_Get-Up_Lunge_style.webp')];
     case "Kettlebell_Turkish_Get-Up_Squat_style":
-      return [require('../../../assets/exercises/Kettlebell_Turkish_Get-Up_Squat_style.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Turkish_Get-Up_Squat_style.webp')];
     case "Kettlebell_Windmill":
-      return [require('../../../assets/exercises/Kettlebell_Windmill.jpg'), require('../../../assets/exercises/Kettlebell_Windmill_end.jpg')];
+      return [require('../../../assets/exercises/Kettlebell_Windmill.webp'), require('../../../assets/exercises/Kettlebell_Windmill_end.webp')];
     case "Kipping_Muscle_Up":
-      return [require('../../../assets/exercises/Kipping_Muscle_Up.jpg')];
+      return [require('../../../assets/exercises/Kipping_Muscle_Up.webp')];
     case "Knee_Across_The_Body":
-      return [require('../../../assets/exercises/Knee_Across_The_Body.jpg')];
+      return [require('../../../assets/exercises/Knee_Across_The_Body.webp')];
     case "Knee_Circles":
-      return [require('../../../assets/exercises/Knee_Circles.jpg')];
+      return [require('../../../assets/exercises/Knee_Circles.webp')];
     case "Knee_Hip_Raise_On_Parallel_Bars":
-      return [require('../../../assets/exercises/Knee_Hip_Raise_On_Parallel_Bars.jpg'), require('../../../assets/exercises/Knee_Hip_Raise_On_Parallel_Bars_end.jpg')];
+      return [require('../../../assets/exercises/Knee_Hip_Raise_On_Parallel_Bars.webp'), require('../../../assets/exercises/Knee_Hip_Raise_On_Parallel_Bars_end.webp')];
     case "Knee_Tuck_Jump":
-      return [require('../../../assets/exercises/Knee_Tuck_Jump.jpg')];
+      return [require('../../../assets/exercises/Knee_Tuck_Jump.webp')];
     case "Kneeling_Arm_Drill":
-      return [require('../../../assets/exercises/Kneeling_Arm_Drill.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Arm_Drill.webp')];
     case "Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists":
-      return [require('../../../assets/exercises/Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists.jpg'), require('../../../assets/exercises/Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists_end.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists.webp'), require('../../../assets/exercises/Kneeling_Cable_Crunch_With_Alternating_Oblique_Twists_end.webp')];
     case "Kneeling_Cable_Triceps_Extension":
-      return [require('../../../assets/exercises/Kneeling_Cable_Triceps_Extension.jpg'), require('../../../assets/exercises/Kneeling_Cable_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Cable_Triceps_Extension.webp'), require('../../../assets/exercises/Kneeling_Cable_Triceps_Extension_end.webp')];
     case "Kneeling_Forearm_Stretch":
-      return [require('../../../assets/exercises/Kneeling_Forearm_Stretch.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Forearm_Stretch.webp')];
     case "Kneeling_High_Pulley_Row":
-      return [require('../../../assets/exercises/Kneeling_High_Pulley_Row.jpg'), require('../../../assets/exercises/Kneeling_High_Pulley_Row_end.jpg')];
+      return [require('../../../assets/exercises/Kneeling_High_Pulley_Row.webp'), require('../../../assets/exercises/Kneeling_High_Pulley_Row_end.webp')];
     case "Kneeling_Hip_Flexor":
-      return [require('../../../assets/exercises/Kneeling_Hip_Flexor.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Hip_Flexor.webp')];
     case "Kneeling_Jump_Squat":
-      return [require('../../../assets/exercises/Kneeling_Jump_Squat.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Jump_Squat.webp')];
     case "Kneeling_Single-Arm_High_Pulley_Row":
-      return [require('../../../assets/exercises/Kneeling_Single-Arm_High_Pulley_Row.jpg'), require('../../../assets/exercises/Kneeling_Single-Arm_High_Pulley_Row_end.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Single-Arm_High_Pulley_Row.webp'), require('../../../assets/exercises/Kneeling_Single-Arm_High_Pulley_Row_end.webp')];
     case "Kneeling_Squat":
-      return [require('../../../assets/exercises/Kneeling_Squat.jpg'), require('../../../assets/exercises/Kneeling_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Kneeling_Squat.webp'), require('../../../assets/exercises/Kneeling_Squat_end.webp')];
     case "Landmine_180s":
-      return [require('../../../assets/exercises/Landmine_180s.jpg'), require('../../../assets/exercises/Landmine_180s_end.jpg')];
+      return [require('../../../assets/exercises/Landmine_180s.webp'), require('../../../assets/exercises/Landmine_180s_end.webp')];
     case "Landmine_Linear_Jammer":
-      return [require('../../../assets/exercises/Landmine_Linear_Jammer.jpg'), require('../../../assets/exercises/Landmine_Linear_Jammer_end.jpg')];
+      return [require('../../../assets/exercises/Landmine_Linear_Jammer.webp'), require('../../../assets/exercises/Landmine_Linear_Jammer_end.webp')];
     case "Lateral_Bound":
-      return [require('../../../assets/exercises/Lateral_Bound.jpg')];
+      return [require('../../../assets/exercises/Lateral_Bound.webp')];
     case "Lateral_Box_Jump":
-      return [require('../../../assets/exercises/Lateral_Box_Jump.jpg')];
+      return [require('../../../assets/exercises/Lateral_Box_Jump.webp')];
     case "Lateral_Cone_Hops":
-      return [require('../../../assets/exercises/Lateral_Cone_Hops.jpg')];
+      return [require('../../../assets/exercises/Lateral_Cone_Hops.webp')];
     case "Lateral_Raise_-_With_Bands":
-      return [require('../../../assets/exercises/Lateral_Raise_-_With_Bands.jpg'), require('../../../assets/exercises/Lateral_Raise_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Lateral_Raise_-_With_Bands.webp'), require('../../../assets/exercises/Lateral_Raise_-_With_Bands_end.webp')];
     case "Latissimus_Dorsi-SMR":
-      return [require('../../../assets/exercises/Latissimus_Dorsi-SMR.jpg')];
+      return [require('../../../assets/exercises/Latissimus_Dorsi-SMR.webp')];
     case "Leg-Over_Floor_Press":
-      return [require('../../../assets/exercises/Leg-Over_Floor_Press.jpg'), require('../../../assets/exercises/Leg-Over_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leg-Over_Floor_Press.webp'), require('../../../assets/exercises/Leg-Over_Floor_Press_end.webp')];
     case "Leg-Up_Hamstring_Stretch":
-      return [require('../../../assets/exercises/Leg-Up_Hamstring_Stretch.jpg')];
+      return [require('../../../assets/exercises/Leg-Up_Hamstring_Stretch.webp')];
     case "Leg_Extensions":
-      return [require('../../../assets/exercises/Leg_Extensions.jpg'), require('../../../assets/exercises/Leg_Extensions_end.jpg')];
+      return [require('../../../assets/exercises/Leg_Extensions.webp'), require('../../../assets/exercises/Leg_Extensions_end.webp')];
     case "Leg_Lift":
-      return [require('../../../assets/exercises/Leg_Lift.jpg'), require('../../../assets/exercises/Leg_Lift_end.jpg')];
+      return [require('../../../assets/exercises/Leg_Lift.webp'), require('../../../assets/exercises/Leg_Lift_end.webp')];
     case "Leg_Press":
-      return [require('../../../assets/exercises/Leg_Press.jpg'), require('../../../assets/exercises/Leg_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leg_Press.webp'), require('../../../assets/exercises/Leg_Press_end.webp')];
     case "Leg_Pull-In":
-      return [require('../../../assets/exercises/Leg_Pull-In.jpg'), require('../../../assets/exercises/Leg_Pull-In_end.jpg')];
+      return [require('../../../assets/exercises/Leg_Pull-In.webp'), require('../../../assets/exercises/Leg_Pull-In_end.webp')];
     case "Leverage_Chest_Press":
-      return [require('../../../assets/exercises/Leverage_Chest_Press.jpg'), require('../../../assets/exercises/Leverage_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Chest_Press.webp'), require('../../../assets/exercises/Leverage_Chest_Press_end.webp')];
     case "Leverage_Deadlift":
-      return [require('../../../assets/exercises/Leverage_Deadlift.jpg'), require('../../../assets/exercises/Leverage_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Deadlift.webp'), require('../../../assets/exercises/Leverage_Deadlift_end.webp')];
     case "Leverage_Decline_Chest_Press":
-      return [require('../../../assets/exercises/Leverage_Decline_Chest_Press.jpg'), require('../../../assets/exercises/Leverage_Decline_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Decline_Chest_Press.webp'), require('../../../assets/exercises/Leverage_Decline_Chest_Press_end.webp')];
     case "Leverage_High_Row":
-      return [require('../../../assets/exercises/Leverage_High_Row.jpg'), require('../../../assets/exercises/Leverage_High_Row_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_High_Row.webp'), require('../../../assets/exercises/Leverage_High_Row_end.webp')];
     case "Leverage_Incline_Chest_Press":
-      return [require('../../../assets/exercises/Leverage_Incline_Chest_Press.jpg'), require('../../../assets/exercises/Leverage_Incline_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Incline_Chest_Press.webp'), require('../../../assets/exercises/Leverage_Incline_Chest_Press_end.webp')];
     case "Leverage_Iso_Row":
-      return [require('../../../assets/exercises/Leverage_Iso_Row.jpg'), require('../../../assets/exercises/Leverage_Iso_Row_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Iso_Row.webp'), require('../../../assets/exercises/Leverage_Iso_Row_end.webp')];
     case "Leverage_Shoulder_Press":
-      return [require('../../../assets/exercises/Leverage_Shoulder_Press.jpg'), require('../../../assets/exercises/Leverage_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Shoulder_Press.webp'), require('../../../assets/exercises/Leverage_Shoulder_Press_end.webp')];
     case "Leverage_Shrug":
-      return [require('../../../assets/exercises/Leverage_Shrug.jpg'), require('../../../assets/exercises/Leverage_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Leverage_Shrug.webp'), require('../../../assets/exercises/Leverage_Shrug_end.webp')];
     case "Linear_3-Part_Start_Technique":
-      return [require('../../../assets/exercises/Linear_3-Part_Start_Technique.jpg')];
+      return [require('../../../assets/exercises/Linear_3-Part_Start_Technique.webp')];
     case "Linear_Acceleration_Wall_Drill":
-      return [require('../../../assets/exercises/Linear_Acceleration_Wall_Drill.jpg')];
+      return [require('../../../assets/exercises/Linear_Acceleration_Wall_Drill.webp')];
     case "Linear_Depth_Jump":
-      return [require('../../../assets/exercises/Linear_Depth_Jump.jpg')];
+      return [require('../../../assets/exercises/Linear_Depth_Jump.webp')];
     case "Log_Lift":
-      return [require('../../../assets/exercises/Log_Lift.jpg')];
+      return [require('../../../assets/exercises/Log_Lift.webp')];
     case "London_Bridges":
-      return [require('../../../assets/exercises/London_Bridges.jpg'), require('../../../assets/exercises/London_Bridges_end.jpg')];
+      return [require('../../../assets/exercises/London_Bridges.webp'), require('../../../assets/exercises/London_Bridges_end.webp')];
     case "Looking_At_Ceiling":
-      return [require('../../../assets/exercises/Looking_At_Ceiling.jpg')];
+      return [require('../../../assets/exercises/Looking_At_Ceiling.webp')];
     case "Low_Cable_Crossover":
-      return [require('../../../assets/exercises/Low_Cable_Crossover.jpg'), require('../../../assets/exercises/Low_Cable_Crossover_end.jpg')];
+      return [require('../../../assets/exercises/Low_Cable_Crossover.webp'), require('../../../assets/exercises/Low_Cable_Crossover_end.webp')];
     case "Low_Cable_Triceps_Extension":
-      return [require('../../../assets/exercises/Low_Cable_Triceps_Extension.jpg'), require('../../../assets/exercises/Low_Cable_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Low_Cable_Triceps_Extension.webp'), require('../../../assets/exercises/Low_Cable_Triceps_Extension_end.webp')];
     case "Low_Pulley_Row_To_Neck":
-      return [require('../../../assets/exercises/Low_Pulley_Row_To_Neck.jpg'), require('../../../assets/exercises/Low_Pulley_Row_To_Neck_end.jpg')];
+      return [require('../../../assets/exercises/Low_Pulley_Row_To_Neck.webp'), require('../../../assets/exercises/Low_Pulley_Row_To_Neck_end.webp')];
     case "Lower_Back-SMR":
-      return [require('../../../assets/exercises/Lower_Back-SMR.jpg')];
+      return [require('../../../assets/exercises/Lower_Back-SMR.webp')];
     case "Lower_Back_Curl":
-      return [require('../../../assets/exercises/Lower_Back_Curl.jpg')];
+      return [require('../../../assets/exercises/Lower_Back_Curl.webp')];
     case "Lunge_Pass_Through":
-      return [require('../../../assets/exercises/Lunge_Pass_Through.jpg'), require('../../../assets/exercises/Lunge_Pass_Through_end.jpg')];
+      return [require('../../../assets/exercises/Lunge_Pass_Through.webp'), require('../../../assets/exercises/Lunge_Pass_Through_end.webp')];
     case "Lunge_Sprint":
-      return [require('../../../assets/exercises/Lunge_Sprint.jpg'), require('../../../assets/exercises/Lunge_Sprint_end.jpg')];
+      return [require('../../../assets/exercises/Lunge_Sprint.webp'), require('../../../assets/exercises/Lunge_Sprint_end.webp')];
     case "Lying_Bent_Leg_Groin":
-      return [require('../../../assets/exercises/Lying_Bent_Leg_Groin.jpg')];
+      return [require('../../../assets/exercises/Lying_Bent_Leg_Groin.webp')];
     case "Lying_Cable_Curl":
-      return [require('../../../assets/exercises/Lying_Cable_Curl.jpg'), require('../../../assets/exercises/Lying_Cable_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Cable_Curl.webp'), require('../../../assets/exercises/Lying_Cable_Curl_end.webp')];
     case "Lying_Cambered_Barbell_Row":
-      return [require('../../../assets/exercises/Lying_Cambered_Barbell_Row.jpg'), require('../../../assets/exercises/Lying_Cambered_Barbell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Cambered_Barbell_Row.webp'), require('../../../assets/exercises/Lying_Cambered_Barbell_Row_end.webp')];
     case "Lying_Close-Grip_Bar_Curl_On_High_Pulley":
-      return [require('../../../assets/exercises/Lying_Close-Grip_Bar_Curl_On_High_Pulley.jpg'), require('../../../assets/exercises/Lying_Close-Grip_Bar_Curl_On_High_Pulley_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Close-Grip_Bar_Curl_On_High_Pulley.webp'), require('../../../assets/exercises/Lying_Close-Grip_Bar_Curl_On_High_Pulley_end.webp')];
     case "Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head":
-      return [require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head.jpg'), require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head.webp'), require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Extension_Behind_The_Head_end.webp')];
     case "Lying_Close-Grip_Barbell_Triceps_Press_To_Chin":
-      return [require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Press_To_Chin.jpg'), require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Press_To_Chin_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Press_To_Chin.webp'), require('../../../assets/exercises/Lying_Close-Grip_Barbell_Triceps_Press_To_Chin_end.webp')];
     case "Lying_Crossover":
-      return [require('../../../assets/exercises/Lying_Crossover.jpg')];
+      return [require('../../../assets/exercises/Lying_Crossover.webp')];
     case "Lying_Dumbbell_Tricep_Extension":
-      return [require('../../../assets/exercises/Lying_Dumbbell_Tricep_Extension.jpg'), require('../../../assets/exercises/Lying_Dumbbell_Tricep_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Dumbbell_Tricep_Extension.webp'), require('../../../assets/exercises/Lying_Dumbbell_Tricep_Extension_end.webp')];
     case "Lying_Face_Down_Plate_Neck_Resistance":
-      return [require('../../../assets/exercises/Lying_Face_Down_Plate_Neck_Resistance.jpg'), require('../../../assets/exercises/Lying_Face_Down_Plate_Neck_Resistance_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Face_Down_Plate_Neck_Resistance.webp'), require('../../../assets/exercises/Lying_Face_Down_Plate_Neck_Resistance_end.webp')];
     case "Lying_Face_Up_Plate_Neck_Resistance":
-      return [require('../../../assets/exercises/Lying_Face_Up_Plate_Neck_Resistance.jpg'), require('../../../assets/exercises/Lying_Face_Up_Plate_Neck_Resistance_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Face_Up_Plate_Neck_Resistance.webp'), require('../../../assets/exercises/Lying_Face_Up_Plate_Neck_Resistance_end.webp')];
     case "Lying_Glute":
-      return [require('../../../assets/exercises/Lying_Glute.jpg')];
+      return [require('../../../assets/exercises/Lying_Glute.webp')];
     case "Lying_Hamstring":
-      return [require('../../../assets/exercises/Lying_Hamstring.jpg')];
+      return [require('../../../assets/exercises/Lying_Hamstring.webp')];
     case "Lying_High_Bench_Barbell_Curl":
-      return [require('../../../assets/exercises/Lying_High_Bench_Barbell_Curl.jpg'), require('../../../assets/exercises/Lying_High_Bench_Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Lying_High_Bench_Barbell_Curl.webp'), require('../../../assets/exercises/Lying_High_Bench_Barbell_Curl_end.webp')];
     case "Lying_Leg_Curls":
-      return [require('../../../assets/exercises/Lying_Leg_Curls.jpg'), require('../../../assets/exercises/Lying_Leg_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Leg_Curls.webp'), require('../../../assets/exercises/Lying_Leg_Curls_end.webp')];
     case "Lying_Machine_Squat":
-      return [require('../../../assets/exercises/Lying_Machine_Squat.jpg'), require('../../../assets/exercises/Lying_Machine_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Machine_Squat.webp'), require('../../../assets/exercises/Lying_Machine_Squat_end.webp')];
     case "Lying_One-Arm_Lateral_Raise":
-      return [require('../../../assets/exercises/Lying_One-Arm_Lateral_Raise.jpg'), require('../../../assets/exercises/Lying_One-Arm_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Lying_One-Arm_Lateral_Raise.webp'), require('../../../assets/exercises/Lying_One-Arm_Lateral_Raise_end.webp')];
     case "Lying_Prone_Quadriceps":
-      return [require('../../../assets/exercises/Lying_Prone_Quadriceps.jpg')];
+      return [require('../../../assets/exercises/Lying_Prone_Quadriceps.webp')];
     case "Lying_Rear_Delt_Raise":
-      return [require('../../../assets/exercises/Lying_Rear_Delt_Raise.jpg'), require('../../../assets/exercises/Lying_Rear_Delt_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Rear_Delt_Raise.webp'), require('../../../assets/exercises/Lying_Rear_Delt_Raise_end.webp')];
     case "Lying_Supine_Dumbbell_Curl":
-      return [require('../../../assets/exercises/Lying_Supine_Dumbbell_Curl.jpg'), require('../../../assets/exercises/Lying_Supine_Dumbbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Supine_Dumbbell_Curl.webp'), require('../../../assets/exercises/Lying_Supine_Dumbbell_Curl_end.webp')];
     case "Lying_T-Bar_Row":
-      return [require('../../../assets/exercises/Lying_T-Bar_Row.jpg'), require('../../../assets/exercises/Lying_T-Bar_Row_end.jpg')];
+      return [require('../../../assets/exercises/Lying_T-Bar_Row.webp'), require('../../../assets/exercises/Lying_T-Bar_Row_end.webp')];
     case "Lying_Triceps_Press":
-      return [require('../../../assets/exercises/Lying_Triceps_Press.jpg'), require('../../../assets/exercises/Lying_Triceps_Press_end.jpg')];
+      return [require('../../../assets/exercises/Lying_Triceps_Press.webp'), require('../../../assets/exercises/Lying_Triceps_Press_end.webp')];
     case "Machine_Bench_Press":
-      return [require('../../../assets/exercises/Machine_Bench_Press.jpg'), require('../../../assets/exercises/Machine_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Machine_Bench_Press.webp'), require('../../../assets/exercises/Machine_Bench_Press_end.webp')];
     case "Machine_Bicep_Curl":
-      return [require('../../../assets/exercises/Machine_Bicep_Curl.jpg'), require('../../../assets/exercises/Machine_Bicep_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Machine_Bicep_Curl.webp'), require('../../../assets/exercises/Machine_Bicep_Curl_end.webp')];
     case "Machine_Preacher_Curls":
-      return [require('../../../assets/exercises/Machine_Preacher_Curls.jpg'), require('../../../assets/exercises/Machine_Preacher_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Machine_Preacher_Curls.webp'), require('../../../assets/exercises/Machine_Preacher_Curls_end.webp')];
     case "Machine_Shoulder_Military_Press":
-      return [require('../../../assets/exercises/Machine_Shoulder_Military_Press.jpg'), require('../../../assets/exercises/Machine_Shoulder_Military_Press_end.jpg')];
+      return [require('../../../assets/exercises/Machine_Shoulder_Military_Press.webp'), require('../../../assets/exercises/Machine_Shoulder_Military_Press_end.webp')];
     case "Machine_Triceps_Extension":
-      return [require('../../../assets/exercises/Machine_Triceps_Extension.jpg'), require('../../../assets/exercises/Machine_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Machine_Triceps_Extension.webp'), require('../../../assets/exercises/Machine_Triceps_Extension_end.webp')];
     case "Medicine_Ball_Chest_Pass":
-      return [require('../../../assets/exercises/Medicine_Ball_Chest_Pass.jpg')];
+      return [require('../../../assets/exercises/Medicine_Ball_Chest_Pass.webp')];
     case "Medicine_Ball_Full_Twist":
-      return [require('../../../assets/exercises/Medicine_Ball_Full_Twist.jpg')];
+      return [require('../../../assets/exercises/Medicine_Ball_Full_Twist.webp')];
     case "Medicine_Ball_Scoop_Throw":
-      return [require('../../../assets/exercises/Medicine_Ball_Scoop_Throw.jpg')];
+      return [require('../../../assets/exercises/Medicine_Ball_Scoop_Throw.webp')];
     case "Middle_Back_Shrug":
-      return [require('../../../assets/exercises/Middle_Back_Shrug.jpg'), require('../../../assets/exercises/Middle_Back_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Middle_Back_Shrug.webp'), require('../../../assets/exercises/Middle_Back_Shrug_end.webp')];
     case "Middle_Back_Stretch":
-      return [require('../../../assets/exercises/Middle_Back_Stretch.jpg')];
+      return [require('../../../assets/exercises/Middle_Back_Stretch.webp')];
     case "Mixed_Grip_Chin":
-      return [require('../../../assets/exercises/Mixed_Grip_Chin.jpg'), require('../../../assets/exercises/Mixed_Grip_Chin_end.jpg')];
+      return [require('../../../assets/exercises/Mixed_Grip_Chin.webp'), require('../../../assets/exercises/Mixed_Grip_Chin_end.webp')];
     case "Monster_Walk":
-      return [require('../../../assets/exercises/Monster_Walk.jpg'), require('../../../assets/exercises/Monster_Walk_end.jpg')];
+      return [require('../../../assets/exercises/Monster_Walk.webp'), require('../../../assets/exercises/Monster_Walk_end.webp')];
     case "Mountain_Climbers":
-      return [require('../../../assets/exercises/Mountain_Climbers.jpg')];
+      return [require('../../../assets/exercises/Mountain_Climbers.webp')];
     case "Moving_Claw_Series":
-      return [require('../../../assets/exercises/Moving_Claw_Series.jpg')];
+      return [require('../../../assets/exercises/Moving_Claw_Series.webp')];
     case "Muscle_Snatch":
-      return [require('../../../assets/exercises/Muscle_Snatch.jpg')];
+      return [require('../../../assets/exercises/Muscle_Snatch.webp')];
     case "Muscle_Up":
-      return [require('../../../assets/exercises/Muscle_Up.jpg')];
+      return [require('../../../assets/exercises/Muscle_Up.webp')];
     case "Narrow_Stance_Hack_Squats":
-      return [require('../../../assets/exercises/Narrow_Stance_Hack_Squats.jpg'), require('../../../assets/exercises/Narrow_Stance_Hack_Squats_end.jpg')];
+      return [require('../../../assets/exercises/Narrow_Stance_Hack_Squats.webp'), require('../../../assets/exercises/Narrow_Stance_Hack_Squats_end.webp')];
     case "Narrow_Stance_Leg_Press":
-      return [require('../../../assets/exercises/Narrow_Stance_Leg_Press.jpg'), require('../../../assets/exercises/Narrow_Stance_Leg_Press_end.jpg')];
+      return [require('../../../assets/exercises/Narrow_Stance_Leg_Press.webp'), require('../../../assets/exercises/Narrow_Stance_Leg_Press_end.webp')];
     case "Narrow_Stance_Squats":
-      return [require('../../../assets/exercises/Narrow_Stance_Squats.jpg'), require('../../../assets/exercises/Narrow_Stance_Squats_end.jpg')];
+      return [require('../../../assets/exercises/Narrow_Stance_Squats.webp'), require('../../../assets/exercises/Narrow_Stance_Squats_end.webp')];
     case "Natural_Glute_Ham_Raise":
-      return [require('../../../assets/exercises/Natural_Glute_Ham_Raise.jpg'), require('../../../assets/exercises/Natural_Glute_Ham_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Natural_Glute_Ham_Raise.webp'), require('../../../assets/exercises/Natural_Glute_Ham_Raise_end.webp')];
     case "Neck-SMR":
-      return [require('../../../assets/exercises/Neck-SMR.jpg')];
+      return [require('../../../assets/exercises/Neck-SMR.webp')];
     case "Neck_Press":
-      return [require('../../../assets/exercises/Neck_Press.jpg'), require('../../../assets/exercises/Neck_Press_end.jpg')];
+      return [require('../../../assets/exercises/Neck_Press.webp'), require('../../../assets/exercises/Neck_Press_end.webp')];
     case "Oblique_Crunches":
-      return [require('../../../assets/exercises/Oblique_Crunches.jpg'), require('../../../assets/exercises/Oblique_Crunches_end.jpg')];
+      return [require('../../../assets/exercises/Oblique_Crunches.webp'), require('../../../assets/exercises/Oblique_Crunches_end.webp')];
     case "Oblique_Crunches_-_On_The_Floor":
-      return [require('../../../assets/exercises/Oblique_Crunches_-_On_The_Floor.jpg'), require('../../../assets/exercises/Oblique_Crunches_-_On_The_Floor_end.jpg')];
+      return [require('../../../assets/exercises/Oblique_Crunches_-_On_The_Floor.webp'), require('../../../assets/exercises/Oblique_Crunches_-_On_The_Floor_end.webp')];
     case "Olympic_Squat":
-      return [require('../../../assets/exercises/Olympic_Squat.jpg')];
+      return [require('../../../assets/exercises/Olympic_Squat.webp')];
     case "On-Your-Back_Quad_Stretch":
-      return [require('../../../assets/exercises/On-Your-Back_Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/On-Your-Back_Quad_Stretch.webp')];
     case "On_Your_Side_Quad_Stretch":
-      return [require('../../../assets/exercises/On_Your_Side_Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/On_Your_Side_Quad_Stretch.webp')];
     case "One-Arm_Dumbbell_Row":
-      return [require('../../../assets/exercises/One-Arm_Dumbbell_Row.jpg'), require('../../../assets/exercises/One-Arm_Dumbbell_Row_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Dumbbell_Row.webp'), require('../../../assets/exercises/One-Arm_Dumbbell_Row_end.webp')];
     case "One-Arm_Flat_Bench_Dumbbell_Flye":
-      return [require('../../../assets/exercises/One-Arm_Flat_Bench_Dumbbell_Flye.jpg'), require('../../../assets/exercises/One-Arm_Flat_Bench_Dumbbell_Flye_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Flat_Bench_Dumbbell_Flye.webp'), require('../../../assets/exercises/One-Arm_Flat_Bench_Dumbbell_Flye_end.webp')];
     case "One-Arm_High-Pulley_Cable_Side_Bends":
-      return [require('../../../assets/exercises/One-Arm_High-Pulley_Cable_Side_Bends.jpg'), require('../../../assets/exercises/One-Arm_High-Pulley_Cable_Side_Bends_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_High-Pulley_Cable_Side_Bends.webp'), require('../../../assets/exercises/One-Arm_High-Pulley_Cable_Side_Bends_end.webp')];
     case "One-Arm_Incline_Lateral_Raise":
-      return [require('../../../assets/exercises/One-Arm_Incline_Lateral_Raise.jpg'), require('../../../assets/exercises/One-Arm_Incline_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Incline_Lateral_Raise.webp'), require('../../../assets/exercises/One-Arm_Incline_Lateral_Raise_end.webp')];
     case "One-Arm_Kettlebell_Clean":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Clean.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Clean.webp')];
     case "One-Arm_Kettlebell_Clean_and_Jerk":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Clean_and_Jerk.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Clean_and_Jerk.webp')];
     case "One-Arm_Kettlebell_Floor_Press":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Floor_Press.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Floor_Press.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Floor_Press_end.webp')];
     case "One-Arm_Kettlebell_Jerk":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Jerk.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Jerk.webp')];
     case "One-Arm_Kettlebell_Military_Press_To_The_Side":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Military_Press_To_The_Side_end.webp')];
     case "One-Arm_Kettlebell_Para_Press":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Para_Press.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Para_Press_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Para_Press.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Para_Press_end.webp')];
     case "One-Arm_Kettlebell_Push_Press":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Push_Press.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Push_Press_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Push_Press.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Push_Press_end.webp')];
     case "One-Arm_Kettlebell_Row":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Row.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Row_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Row.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Row_end.webp')];
     case "One-Arm_Kettlebell_Snatch":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Snatch.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Snatch.webp')];
     case "One-Arm_Kettlebell_Split_Jerk":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Split_Jerk.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Split_Jerk.webp')];
     case "One-Arm_Kettlebell_Split_Snatch":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Split_Snatch.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Split_Snatch.webp')];
     case "One-Arm_Kettlebell_Swings":
-      return [require('../../../assets/exercises/One-Arm_Kettlebell_Swings.jpg'), require('../../../assets/exercises/One-Arm_Kettlebell_Swings_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Kettlebell_Swings.webp'), require('../../../assets/exercises/One-Arm_Kettlebell_Swings_end.webp')];
     case "One-Arm_Long_Bar_Row":
-      return [require('../../../assets/exercises/One-Arm_Long_Bar_Row.jpg'), require('../../../assets/exercises/One-Arm_Long_Bar_Row_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Long_Bar_Row.webp'), require('../../../assets/exercises/One-Arm_Long_Bar_Row_end.webp')];
     case "One-Arm_Medicine_Ball_Slam":
-      return [require('../../../assets/exercises/One-Arm_Medicine_Ball_Slam.jpg'), require('../../../assets/exercises/One-Arm_Medicine_Ball_Slam_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Medicine_Ball_Slam.webp'), require('../../../assets/exercises/One-Arm_Medicine_Ball_Slam_end.webp')];
     case "One-Arm_Open_Palm_Kettlebell_Clean":
-      return [require('../../../assets/exercises/One-Arm_Open_Palm_Kettlebell_Clean.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Open_Palm_Kettlebell_Clean.webp')];
     case "One-Arm_Overhead_Kettlebell_Squats":
-      return [require('../../../assets/exercises/One-Arm_Overhead_Kettlebell_Squats.jpg'), require('../../../assets/exercises/One-Arm_Overhead_Kettlebell_Squats_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Overhead_Kettlebell_Squats.webp'), require('../../../assets/exercises/One-Arm_Overhead_Kettlebell_Squats_end.webp')];
     case "One-Arm_Side_Deadlift":
-      return [require('../../../assets/exercises/One-Arm_Side_Deadlift.jpg'), require('../../../assets/exercises/One-Arm_Side_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Side_Deadlift.webp'), require('../../../assets/exercises/One-Arm_Side_Deadlift_end.webp')];
     case "One-Arm_Side_Laterals":
-      return [require('../../../assets/exercises/One-Arm_Side_Laterals.jpg'), require('../../../assets/exercises/One-Arm_Side_Laterals_end.jpg')];
+      return [require('../../../assets/exercises/One-Arm_Side_Laterals.webp'), require('../../../assets/exercises/One-Arm_Side_Laterals_end.webp')];
     case "One-Legged_Cable_Kickback":
-      return [require('../../../assets/exercises/One-Legged_Cable_Kickback.jpg'), require('../../../assets/exercises/One-Legged_Cable_Kickback_end.jpg')];
+      return [require('../../../assets/exercises/One-Legged_Cable_Kickback.webp'), require('../../../assets/exercises/One-Legged_Cable_Kickback_end.webp')];
     case "One_Arm_Against_Wall":
-      return [require('../../../assets/exercises/One_Arm_Against_Wall.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Against_Wall.webp')];
     case "One_Arm_Chin-Up":
-      return [require('../../../assets/exercises/One_Arm_Chin-Up.jpg'), require('../../../assets/exercises/One_Arm_Chin-Up_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Chin-Up.webp'), require('../../../assets/exercises/One_Arm_Chin-Up_end.webp')];
     case "One_Arm_Dumbbell_Bench_Press":
-      return [require('../../../assets/exercises/One_Arm_Dumbbell_Bench_Press.jpg'), require('../../../assets/exercises/One_Arm_Dumbbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Dumbbell_Bench_Press.webp'), require('../../../assets/exercises/One_Arm_Dumbbell_Bench_Press_end.webp')];
     case "One_Arm_Dumbbell_Preacher_Curl":
-      return [require('../../../assets/exercises/One_Arm_Dumbbell_Preacher_Curl.jpg'), require('../../../assets/exercises/One_Arm_Dumbbell_Preacher_Curl_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Dumbbell_Preacher_Curl.webp'), require('../../../assets/exercises/One_Arm_Dumbbell_Preacher_Curl_end.webp')];
     case "One_Arm_Floor_Press":
-      return [require('../../../assets/exercises/One_Arm_Floor_Press.jpg'), require('../../../assets/exercises/One_Arm_Floor_Press_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Floor_Press.webp'), require('../../../assets/exercises/One_Arm_Floor_Press_end.webp')];
     case "One_Arm_Lat_Pulldown":
-      return [require('../../../assets/exercises/One_Arm_Lat_Pulldown.jpg'), require('../../../assets/exercises/One_Arm_Lat_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Lat_Pulldown.webp'), require('../../../assets/exercises/One_Arm_Lat_Pulldown_end.webp')];
     case "One_Arm_Pronated_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/One_Arm_Pronated_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/One_Arm_Pronated_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Pronated_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/One_Arm_Pronated_Dumbbell_Triceps_Extension_end.webp')];
     case "One_Arm_Supinated_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/One_Arm_Supinated_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/One_Arm_Supinated_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/One_Arm_Supinated_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/One_Arm_Supinated_Dumbbell_Triceps_Extension_end.webp')];
     case "One_Half_Locust":
-      return [require('../../../assets/exercises/One_Half_Locust.jpg')];
+      return [require('../../../assets/exercises/One_Half_Locust.webp')];
     case "One_Handed_Hang":
-      return [require('../../../assets/exercises/One_Handed_Hang.jpg')];
+      return [require('../../../assets/exercises/One_Handed_Hang.webp')];
     case "One_Knee_To_Chest":
-      return [require('../../../assets/exercises/One_Knee_To_Chest.jpg')];
+      return [require('../../../assets/exercises/One_Knee_To_Chest.webp')];
     case "One_Leg_Barbell_Squat":
-      return [require('../../../assets/exercises/One_Leg_Barbell_Squat.jpg'), require('../../../assets/exercises/One_Leg_Barbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/One_Leg_Barbell_Squat.webp'), require('../../../assets/exercises/One_Leg_Barbell_Squat_end.webp')];
     case "Open_Palm_Kettlebell_Clean":
-      return [require('../../../assets/exercises/Open_Palm_Kettlebell_Clean.jpg')];
+      return [require('../../../assets/exercises/Open_Palm_Kettlebell_Clean.webp')];
     case "Otis-Up":
-      return [require('../../../assets/exercises/Otis-Up.jpg'), require('../../../assets/exercises/Otis-Up_end.jpg')];
+      return [require('../../../assets/exercises/Otis-Up.webp'), require('../../../assets/exercises/Otis-Up_end.webp')];
     case "Overhead_Cable_Curl":
-      return [require('../../../assets/exercises/Overhead_Cable_Curl.jpg'), require('../../../assets/exercises/Overhead_Cable_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Overhead_Cable_Curl.webp'), require('../../../assets/exercises/Overhead_Cable_Curl_end.webp')];
     case "Overhead_Lat":
-      return [require('../../../assets/exercises/Overhead_Lat.jpg')];
+      return [require('../../../assets/exercises/Overhead_Lat.webp')];
     case "Overhead_Slam":
-      return [require('../../../assets/exercises/Overhead_Slam.jpg')];
+      return [require('../../../assets/exercises/Overhead_Slam.webp')];
     case "Overhead_Squat":
-      return [require('../../../assets/exercises/Overhead_Squat.jpg')];
+      return [require('../../../assets/exercises/Overhead_Squat.webp')];
     case "Overhead_Stretch":
-      return [require('../../../assets/exercises/Overhead_Stretch.jpg')];
+      return [require('../../../assets/exercises/Overhead_Stretch.webp')];
     case "Overhead_Triceps":
-      return [require('../../../assets/exercises/Overhead_Triceps.jpg')];
+      return [require('../../../assets/exercises/Overhead_Triceps.webp')];
     case "Pallof_Press":
-      return [require('../../../assets/exercises/Pallof_Press.jpg'), require('../../../assets/exercises/Pallof_Press_end.jpg')];
+      return [require('../../../assets/exercises/Pallof_Press.webp'), require('../../../assets/exercises/Pallof_Press_end.webp')];
     case "Pallof_Press_With_Rotation":
-      return [require('../../../assets/exercises/Pallof_Press_With_Rotation.jpg'), require('../../../assets/exercises/Pallof_Press_With_Rotation_end.jpg')];
+      return [require('../../../assets/exercises/Pallof_Press_With_Rotation.webp'), require('../../../assets/exercises/Pallof_Press_With_Rotation_end.webp')];
     case "Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench":
-      return [require('../../../assets/exercises/Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench.jpg'), require('../../../assets/exercises/Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench.webp'), require('../../../assets/exercises/Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench_end.webp')];
     case "Palms-Down_Wrist_Curl_Over_A_Bench":
-      return [require('../../../assets/exercises/Palms-Down_Wrist_Curl_Over_A_Bench.jpg'), require('../../../assets/exercises/Palms-Down_Wrist_Curl_Over_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Palms-Down_Wrist_Curl_Over_A_Bench.webp'), require('../../../assets/exercises/Palms-Down_Wrist_Curl_Over_A_Bench_end.webp')];
     case "Palms-Up_Barbell_Wrist_Curl_Over_A_Bench":
-      return [require('../../../assets/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench.jpg'), require('../../../assets/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench.webp'), require('../../../assets/exercises/Palms-Up_Barbell_Wrist_Curl_Over_A_Bench_end.webp')];
     case "Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench":
-      return [require('../../../assets/exercises/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench.jpg'), require('../../../assets/exercises/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench.webp'), require('../../../assets/exercises/Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench_end.webp')];
     case "Parallel_Bar_Dip":
-      return [require('../../../assets/exercises/Parallel_Bar_Dip.jpg'), require('../../../assets/exercises/Parallel_Bar_Dip_end.jpg')];
+      return [require('../../../assets/exercises/Parallel_Bar_Dip.webp'), require('../../../assets/exercises/Parallel_Bar_Dip_end.webp')];
     case "Pelvic_Tilt_Into_Bridge":
-      return [require('../../../assets/exercises/Pelvic_Tilt_Into_Bridge.jpg')];
+      return [require('../../../assets/exercises/Pelvic_Tilt_Into_Bridge.webp')];
     case "Peroneals-SMR":
-      return [require('../../../assets/exercises/Peroneals-SMR.jpg')];
+      return [require('../../../assets/exercises/Peroneals-SMR.webp')];
     case "Peroneals_Stretch":
-      return [require('../../../assets/exercises/Peroneals_Stretch.jpg')];
+      return [require('../../../assets/exercises/Peroneals_Stretch.webp')];
     case "Physioball_Hip_Bridge":
-      return [require('../../../assets/exercises/Physioball_Hip_Bridge.jpg'), require('../../../assets/exercises/Physioball_Hip_Bridge_end.jpg')];
+      return [require('../../../assets/exercises/Physioball_Hip_Bridge.webp'), require('../../../assets/exercises/Physioball_Hip_Bridge_end.webp')];
     case "Pin_Presses":
-      return [require('../../../assets/exercises/Pin_Presses.jpg'), require('../../../assets/exercises/Pin_Presses_end.jpg')];
+      return [require('../../../assets/exercises/Pin_Presses.webp'), require('../../../assets/exercises/Pin_Presses_end.webp')];
     case "Piriformis-SMR":
-      return [require('../../../assets/exercises/Piriformis-SMR.jpg')];
+      return [require('../../../assets/exercises/Piriformis-SMR.webp')];
     case "Plank":
-      return [require('../../../assets/exercises/Plank.jpg'), require('../../../assets/exercises/Plank_end.jpg')];
+      return [require('../../../assets/exercises/Plank.webp'), require('../../../assets/exercises/Plank_end.webp')];
     case "Plate_Pinch":
-      return [require('../../../assets/exercises/Plate_Pinch.jpg'), require('../../../assets/exercises/Plate_Pinch_end.jpg')];
+      return [require('../../../assets/exercises/Plate_Pinch.webp'), require('../../../assets/exercises/Plate_Pinch_end.webp')];
     case "Plate_Twist":
-      return [require('../../../assets/exercises/Plate_Twist.jpg'), require('../../../assets/exercises/Plate_Twist_end.jpg')];
+      return [require('../../../assets/exercises/Plate_Twist.webp'), require('../../../assets/exercises/Plate_Twist_end.webp')];
     case "Platform_Hamstring_Slides":
-      return [require('../../../assets/exercises/Platform_Hamstring_Slides.jpg'), require('../../../assets/exercises/Platform_Hamstring_Slides_end.jpg')];
+      return [require('../../../assets/exercises/Platform_Hamstring_Slides.webp'), require('../../../assets/exercises/Platform_Hamstring_Slides_end.webp')];
     case "Plie_Dumbbell_Squat":
-      return [require('../../../assets/exercises/Plie_Dumbbell_Squat.jpg'), require('../../../assets/exercises/Plie_Dumbbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Plie_Dumbbell_Squat.webp'), require('../../../assets/exercises/Plie_Dumbbell_Squat_end.webp')];
     case "Plyo_Kettlebell_Pushups":
-      return [require('../../../assets/exercises/Plyo_Kettlebell_Pushups.jpg'), require('../../../assets/exercises/Plyo_Kettlebell_Pushups_end.jpg')];
+      return [require('../../../assets/exercises/Plyo_Kettlebell_Pushups.webp'), require('../../../assets/exercises/Plyo_Kettlebell_Pushups_end.webp')];
     case "Plyo_Push-up":
-      return [require('../../../assets/exercises/Plyo_Push-up.jpg')];
+      return [require('../../../assets/exercises/Plyo_Push-up.webp')];
     case "Posterior_Tibialis_Stretch":
-      return [require('../../../assets/exercises/Posterior_Tibialis_Stretch.jpg')];
+      return [require('../../../assets/exercises/Posterior_Tibialis_Stretch.webp')];
     case "Power_Clean":
-      return [require('../../../assets/exercises/Power_Clean.jpg')];
+      return [require('../../../assets/exercises/Power_Clean.webp')];
     case "Power_Clean_from_Blocks":
-      return [require('../../../assets/exercises/Power_Clean_from_Blocks.jpg')];
+      return [require('../../../assets/exercises/Power_Clean_from_Blocks.webp')];
     case "Power_Jerk":
-      return [require('../../../assets/exercises/Power_Jerk.jpg')];
+      return [require('../../../assets/exercises/Power_Jerk.webp')];
     case "Power_Partials":
-      return [require('../../../assets/exercises/Power_Partials.jpg'), require('../../../assets/exercises/Power_Partials_end.jpg')];
+      return [require('../../../assets/exercises/Power_Partials.webp'), require('../../../assets/exercises/Power_Partials_end.webp')];
     case "Power_Snatch":
-      return [require('../../../assets/exercises/Power_Snatch.jpg')];
+      return [require('../../../assets/exercises/Power_Snatch.webp')];
     case "Power_Snatch_from_Blocks":
-      return [require('../../../assets/exercises/Power_Snatch_from_Blocks.jpg')];
+      return [require('../../../assets/exercises/Power_Snatch_from_Blocks.webp')];
     case "Power_Stairs":
-      return [require('../../../assets/exercises/Power_Stairs.jpg')];
+      return [require('../../../assets/exercises/Power_Stairs.webp')];
     case "Preacher_Curl":
-      return [require('../../../assets/exercises/Preacher_Curl.jpg'), require('../../../assets/exercises/Preacher_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Preacher_Curl.webp'), require('../../../assets/exercises/Preacher_Curl_end.webp')];
     case "Preacher_Hammer_Dumbbell_Curl":
-      return [require('../../../assets/exercises/Preacher_Hammer_Dumbbell_Curl.jpg'), require('../../../assets/exercises/Preacher_Hammer_Dumbbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Preacher_Hammer_Dumbbell_Curl.webp'), require('../../../assets/exercises/Preacher_Hammer_Dumbbell_Curl_end.webp')];
     case "Press_Sit-Up":
-      return [require('../../../assets/exercises/Press_Sit-Up.jpg'), require('../../../assets/exercises/Press_Sit-Up_end.jpg')];
+      return [require('../../../assets/exercises/Press_Sit-Up.webp'), require('../../../assets/exercises/Press_Sit-Up_end.webp')];
     case "Prone_Manual_Hamstring":
-      return [require('../../../assets/exercises/Prone_Manual_Hamstring.jpg')];
+      return [require('../../../assets/exercises/Prone_Manual_Hamstring.webp')];
     case "Prowler_Sprint":
-      return [require('../../../assets/exercises/Prowler_Sprint.jpg')];
+      return [require('../../../assets/exercises/Prowler_Sprint.webp')];
     case "Pull_Through":
-      return [require('../../../assets/exercises/Pull_Through.jpg'), require('../../../assets/exercises/Pull_Through_end.jpg')];
+      return [require('../../../assets/exercises/Pull_Through.webp'), require('../../../assets/exercises/Pull_Through_end.webp')];
     case "Pullups":
-      return [require('../../../assets/exercises/Pullups.jpg'), require('../../../assets/exercises/Pullups_end.jpg')];
+      return [require('../../../assets/exercises/Pullups.webp'), require('../../../assets/exercises/Pullups_end.webp')];
     case "Push-Up_Wide":
-      return [require('../../../assets/exercises/Push-Up_Wide.jpg'), require('../../../assets/exercises/Push-Up_Wide_end.jpg')];
+      return [require('../../../assets/exercises/Push-Up_Wide.webp'), require('../../../assets/exercises/Push-Up_Wide_end.webp')];
     case "Push-Ups_-_Close_Triceps_Position":
-      return [require('../../../assets/exercises/Push-Ups_-_Close_Triceps_Position.jpg'), require('../../../assets/exercises/Push-Ups_-_Close_Triceps_Position_end.jpg')];
+      return [require('../../../assets/exercises/Push-Ups_-_Close_Triceps_Position.webp'), require('../../../assets/exercises/Push-Ups_-_Close_Triceps_Position_end.webp')];
     case "Push-Ups_With_Feet_Elevated":
-      return [require('../../../assets/exercises/Push-Ups_With_Feet_Elevated.jpg'), require('../../../assets/exercises/Push-Ups_With_Feet_Elevated_end.jpg')];
+      return [require('../../../assets/exercises/Push-Ups_With_Feet_Elevated.webp'), require('../../../assets/exercises/Push-Ups_With_Feet_Elevated_end.webp')];
     case "Push-Ups_With_Feet_On_An_Exercise_Ball":
-      return [require('../../../assets/exercises/Push-Ups_With_Feet_On_An_Exercise_Ball.jpg'), require('../../../assets/exercises/Push-Ups_With_Feet_On_An_Exercise_Ball_end.jpg')];
+      return [require('../../../assets/exercises/Push-Ups_With_Feet_On_An_Exercise_Ball.webp'), require('../../../assets/exercises/Push-Ups_With_Feet_On_An_Exercise_Ball_end.webp')];
     case "Push_Press":
-      return [require('../../../assets/exercises/Push_Press.jpg')];
+      return [require('../../../assets/exercises/Push_Press.webp')];
     case "Push_Press_-_Behind_the_Neck":
-      return [require('../../../assets/exercises/Push_Press_-_Behind_the_Neck.jpg')];
+      return [require('../../../assets/exercises/Push_Press_-_Behind_the_Neck.webp')];
     case "Push_Up_to_Side_Plank":
-      return [require('../../../assets/exercises/Push_Up_to_Side_Plank.jpg'), require('../../../assets/exercises/Push_Up_to_Side_Plank_end.jpg')];
+      return [require('../../../assets/exercises/Push_Up_to_Side_Plank.webp'), require('../../../assets/exercises/Push_Up_to_Side_Plank_end.webp')];
     case "Pushups":
-      return [require('../../../assets/exercises/Pushups.jpg'), require('../../../assets/exercises/Pushups_end.jpg')];
+      return [require('../../../assets/exercises/Pushups.webp'), require('../../../assets/exercises/Pushups_end.webp')];
     case "Pushups_Close_and_Wide_Hand_Positions":
-      return [require('../../../assets/exercises/Pushups_Close_and_Wide_Hand_Positions.jpg'), require('../../../assets/exercises/Pushups_Close_and_Wide_Hand_Positions_end.jpg')];
+      return [require('../../../assets/exercises/Pushups_Close_and_Wide_Hand_Positions.webp'), require('../../../assets/exercises/Pushups_Close_and_Wide_Hand_Positions_end.webp')];
     case "Pyramid":
-      return [require('../../../assets/exercises/Pyramid.jpg')];
+      return [require('../../../assets/exercises/Pyramid.webp')];
     case "Quad_Stretch":
-      return [require('../../../assets/exercises/Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/Quad_Stretch.webp')];
     case "Quadriceps-SMR":
-      return [require('../../../assets/exercises/Quadriceps-SMR.jpg')];
+      return [require('../../../assets/exercises/Quadriceps-SMR.webp')];
     case "Quick_Leap":
-      return [require('../../../assets/exercises/Quick_Leap.jpg')];
+      return [require('../../../assets/exercises/Quick_Leap.webp')];
     case "Rack_Delivery":
-      return [require('../../../assets/exercises/Rack_Delivery.jpg')];
+      return [require('../../../assets/exercises/Rack_Delivery.webp')];
     case "Rack_Pull_with_Bands":
-      return [require('../../../assets/exercises/Rack_Pull_with_Bands.jpg'), require('../../../assets/exercises/Rack_Pull_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Rack_Pull_with_Bands.webp'), require('../../../assets/exercises/Rack_Pull_with_Bands_end.webp')];
     case "Rack_Pulls":
-      return [require('../../../assets/exercises/Rack_Pulls.jpg'), require('../../../assets/exercises/Rack_Pulls_end.jpg')];
+      return [require('../../../assets/exercises/Rack_Pulls.webp'), require('../../../assets/exercises/Rack_Pulls_end.webp')];
     case "Rear_Leg_Raises":
-      return [require('../../../assets/exercises/Rear_Leg_Raises.jpg')];
+      return [require('../../../assets/exercises/Rear_Leg_Raises.webp')];
     case "Recumbent_Bike":
-      return [require('../../../assets/exercises/Recumbent_Bike.jpg')];
+      return [require('../../../assets/exercises/Recumbent_Bike.webp')];
     case "Return_Push_from_Stance":
-      return [require('../../../assets/exercises/Return_Push_from_Stance.jpg')];
+      return [require('../../../assets/exercises/Return_Push_from_Stance.webp')];
     case "Reverse_Band_Bench_Press":
-      return [require('../../../assets/exercises/Reverse_Band_Bench_Press.jpg'), require('../../../assets/exercises/Reverse_Band_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Band_Bench_Press.webp'), require('../../../assets/exercises/Reverse_Band_Bench_Press_end.webp')];
     case "Reverse_Band_Box_Squat":
-      return [require('../../../assets/exercises/Reverse_Band_Box_Squat.jpg'), require('../../../assets/exercises/Reverse_Band_Box_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Band_Box_Squat.webp'), require('../../../assets/exercises/Reverse_Band_Box_Squat_end.webp')];
     case "Reverse_Band_Deadlift":
-      return [require('../../../assets/exercises/Reverse_Band_Deadlift.jpg'), require('../../../assets/exercises/Reverse_Band_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Band_Deadlift.webp'), require('../../../assets/exercises/Reverse_Band_Deadlift_end.webp')];
     case "Reverse_Band_Power_Squat":
-      return [require('../../../assets/exercises/Reverse_Band_Power_Squat.jpg'), require('../../../assets/exercises/Reverse_Band_Power_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Band_Power_Squat.webp'), require('../../../assets/exercises/Reverse_Band_Power_Squat_end.webp')];
     case "Reverse_Band_Sumo_Deadlift":
-      return [require('../../../assets/exercises/Reverse_Band_Sumo_Deadlift.jpg'), require('../../../assets/exercises/Reverse_Band_Sumo_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Band_Sumo_Deadlift.webp'), require('../../../assets/exercises/Reverse_Band_Sumo_Deadlift_end.webp')];
     case "Reverse_Barbell_Curl":
-      return [require('../../../assets/exercises/Reverse_Barbell_Curl.jpg'), require('../../../assets/exercises/Reverse_Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Barbell_Curl.webp'), require('../../../assets/exercises/Reverse_Barbell_Curl_end.webp')];
     case "Reverse_Barbell_Preacher_Curls":
-      return [require('../../../assets/exercises/Reverse_Barbell_Preacher_Curls.jpg'), require('../../../assets/exercises/Reverse_Barbell_Preacher_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Barbell_Preacher_Curls.webp'), require('../../../assets/exercises/Reverse_Barbell_Preacher_Curls_end.webp')];
     case "Reverse_Cable_Curl":
-      return [require('../../../assets/exercises/Reverse_Cable_Curl.jpg'), require('../../../assets/exercises/Reverse_Cable_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Cable_Curl.webp'), require('../../../assets/exercises/Reverse_Cable_Curl_end.webp')];
     case "Reverse_Crunch":
-      return [require('../../../assets/exercises/Reverse_Crunch.jpg'), require('../../../assets/exercises/Reverse_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Crunch.webp'), require('../../../assets/exercises/Reverse_Crunch_end.webp')];
     case "Reverse_Flyes":
-      return [require('../../../assets/exercises/Reverse_Flyes.jpg'), require('../../../assets/exercises/Reverse_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Flyes.webp'), require('../../../assets/exercises/Reverse_Flyes_end.webp')];
     case "Reverse_Flyes_With_External_Rotation":
-      return [require('../../../assets/exercises/Reverse_Flyes_With_External_Rotation.jpg'), require('../../../assets/exercises/Reverse_Flyes_With_External_Rotation_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Flyes_With_External_Rotation.webp'), require('../../../assets/exercises/Reverse_Flyes_With_External_Rotation_end.webp')];
     case "Reverse_Grip_Bent-Over_Rows":
-      return [require('../../../assets/exercises/Reverse_Grip_Bent-Over_Rows.jpg'), require('../../../assets/exercises/Reverse_Grip_Bent-Over_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Grip_Bent-Over_Rows.webp'), require('../../../assets/exercises/Reverse_Grip_Bent-Over_Rows_end.webp')];
     case "Reverse_Grip_Triceps_Pushdown":
-      return [require('../../../assets/exercises/Reverse_Grip_Triceps_Pushdown.jpg'), require('../../../assets/exercises/Reverse_Grip_Triceps_Pushdown_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Grip_Triceps_Pushdown.webp'), require('../../../assets/exercises/Reverse_Grip_Triceps_Pushdown_end.webp')];
     case "Reverse_Hyperextension":
-      return [require('../../../assets/exercises/Reverse_Hyperextension.jpg'), require('../../../assets/exercises/Reverse_Hyperextension_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Hyperextension.webp'), require('../../../assets/exercises/Reverse_Hyperextension_end.webp')];
     case "Reverse_Machine_Flyes":
-      return [require('../../../assets/exercises/Reverse_Machine_Flyes.jpg'), require('../../../assets/exercises/Reverse_Machine_Flyes_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Machine_Flyes.webp'), require('../../../assets/exercises/Reverse_Machine_Flyes_end.webp')];
     case "Reverse_Plate_Curls":
-      return [require('../../../assets/exercises/Reverse_Plate_Curls.jpg'), require('../../../assets/exercises/Reverse_Plate_Curls_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Plate_Curls.webp'), require('../../../assets/exercises/Reverse_Plate_Curls_end.webp')];
     case "Reverse_Triceps_Bench_Press":
-      return [require('../../../assets/exercises/Reverse_Triceps_Bench_Press.jpg'), require('../../../assets/exercises/Reverse_Triceps_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Reverse_Triceps_Bench_Press.webp'), require('../../../assets/exercises/Reverse_Triceps_Bench_Press_end.webp')];
     case "Rhomboids-SMR":
-      return [require('../../../assets/exercises/Rhomboids-SMR.jpg')];
+      return [require('../../../assets/exercises/Rhomboids-SMR.webp')];
     case "Rickshaw_Carry":
-      return [require('../../../assets/exercises/Rickshaw_Carry.jpg')];
+      return [require('../../../assets/exercises/Rickshaw_Carry.webp')];
     case "Rickshaw_Deadlift":
-      return [require('../../../assets/exercises/Rickshaw_Deadlift.jpg')];
+      return [require('../../../assets/exercises/Rickshaw_Deadlift.webp')];
     case "Ring_Dips":
-      return [require('../../../assets/exercises/Ring_Dips.jpg'), require('../../../assets/exercises/Ring_Dips_end.jpg')];
+      return [require('../../../assets/exercises/Ring_Dips.webp'), require('../../../assets/exercises/Ring_Dips_end.webp')];
     case "Rocket_Jump":
-      return [require('../../../assets/exercises/Rocket_Jump.jpg')];
+      return [require('../../../assets/exercises/Rocket_Jump.webp')];
     case "Rocking_Standing_Calf_Raise":
-      return [require('../../../assets/exercises/Rocking_Standing_Calf_Raise.jpg'), require('../../../assets/exercises/Rocking_Standing_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Rocking_Standing_Calf_Raise.webp'), require('../../../assets/exercises/Rocking_Standing_Calf_Raise_end.webp')];
     case "Rocky_Pull-Ups_Pulldowns":
-      return [require('../../../assets/exercises/Rocky_Pull-Ups_Pulldowns.jpg'), require('../../../assets/exercises/Rocky_Pull-Ups_Pulldowns_end.jpg')];
+      return [require('../../../assets/exercises/Rocky_Pull-Ups_Pulldowns.webp'), require('../../../assets/exercises/Rocky_Pull-Ups_Pulldowns_end.webp')];
     case "Romanian_Deadlift":
-      return [require('../../../assets/exercises/Romanian_Deadlift.jpg'), require('../../../assets/exercises/Romanian_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Romanian_Deadlift.webp'), require('../../../assets/exercises/Romanian_Deadlift_end.webp')];
     case "Romanian_Deadlift_from_Deficit":
-      return [require('../../../assets/exercises/Romanian_Deadlift_from_Deficit.jpg')];
+      return [require('../../../assets/exercises/Romanian_Deadlift_from_Deficit.webp')];
     case "Rope_Climb":
-      return [require('../../../assets/exercises/Rope_Climb.jpg')];
+      return [require('../../../assets/exercises/Rope_Climb.webp')];
     case "Rope_Crunch":
-      return [require('../../../assets/exercises/Rope_Crunch.jpg'), require('../../../assets/exercises/Rope_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Rope_Crunch.webp'), require('../../../assets/exercises/Rope_Crunch_end.webp')];
     case "Rope_Jumping":
-      return [require('../../../assets/exercises/Rope_Jumping.jpg')];
+      return [require('../../../assets/exercises/Rope_Jumping.webp')];
     case "Rope_Straight-Arm_Pulldown":
-      return [require('../../../assets/exercises/Rope_Straight-Arm_Pulldown.jpg'), require('../../../assets/exercises/Rope_Straight-Arm_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/Rope_Straight-Arm_Pulldown.webp'), require('../../../assets/exercises/Rope_Straight-Arm_Pulldown_end.webp')];
     case "Round_The_World_Shoulder_Stretch":
-      return [require('../../../assets/exercises/Round_The_World_Shoulder_Stretch.jpg')];
+      return [require('../../../assets/exercises/Round_The_World_Shoulder_Stretch.webp')];
     case "Rowing_Stationary":
-      return [require('../../../assets/exercises/Rowing_Stationary.jpg')];
+      return [require('../../../assets/exercises/Rowing_Stationary.webp')];
     case "Runners_Stretch":
-      return [require('../../../assets/exercises/Runners_Stretch.jpg')];
+      return [require('../../../assets/exercises/Runners_Stretch.webp')];
     case "Running_Treadmill":
-      return [require('../../../assets/exercises/Running_Treadmill.jpg')];
+      return [require('../../../assets/exercises/Running_Treadmill.webp')];
     case "Russian_Twist":
-      return [require('../../../assets/exercises/Russian_Twist.jpg'), require('../../../assets/exercises/Russian_Twist_end.jpg')];
+      return [require('../../../assets/exercises/Russian_Twist.webp'), require('../../../assets/exercises/Russian_Twist_end.webp')];
     case "Sandbag_Load":
-      return [require('../../../assets/exercises/Sandbag_Load.jpg')];
+      return [require('../../../assets/exercises/Sandbag_Load.webp')];
     case "Scapular_Pull-Up":
-      return [require('../../../assets/exercises/Scapular_Pull-Up.jpg'), require('../../../assets/exercises/Scapular_Pull-Up_end.jpg')];
+      return [require('../../../assets/exercises/Scapular_Pull-Up.webp'), require('../../../assets/exercises/Scapular_Pull-Up_end.webp')];
     case "Scissor_Kick":
-      return [require('../../../assets/exercises/Scissor_Kick.jpg')];
+      return [require('../../../assets/exercises/Scissor_Kick.webp')];
     case "Scissors_Jump":
-      return [require('../../../assets/exercises/Scissors_Jump.jpg')];
+      return [require('../../../assets/exercises/Scissors_Jump.webp')];
     case "Seated_Band_Hamstring_Curl":
-      return [require('../../../assets/exercises/Seated_Band_Hamstring_Curl.jpg'), require('../../../assets/exercises/Seated_Band_Hamstring_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Band_Hamstring_Curl.webp'), require('../../../assets/exercises/Seated_Band_Hamstring_Curl_end.webp')];
     case "Seated_Barbell_Military_Press":
-      return [require('../../../assets/exercises/Seated_Barbell_Military_Press.jpg'), require('../../../assets/exercises/Seated_Barbell_Military_Press_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Barbell_Military_Press.webp'), require('../../../assets/exercises/Seated_Barbell_Military_Press_end.webp')];
     case "Seated_Barbell_Twist":
-      return [require('../../../assets/exercises/Seated_Barbell_Twist.jpg'), require('../../../assets/exercises/Seated_Barbell_Twist_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Barbell_Twist.webp'), require('../../../assets/exercises/Seated_Barbell_Twist_end.webp')];
     case "Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension_end.webp')];
     case "Seated_Bent-Over_Rear_Delt_Raise":
-      return [require('../../../assets/exercises/Seated_Bent-Over_Rear_Delt_Raise.jpg'), require('../../../assets/exercises/Seated_Bent-Over_Rear_Delt_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Bent-Over_Rear_Delt_Raise.webp'), require('../../../assets/exercises/Seated_Bent-Over_Rear_Delt_Raise_end.webp')];
     case "Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension_end.webp')];
     case "Seated_Biceps":
-      return [require('../../../assets/exercises/Seated_Biceps.jpg')];
+      return [require('../../../assets/exercises/Seated_Biceps.webp')];
     case "Seated_Cable_Rows":
-      return [require('../../../assets/exercises/Seated_Cable_Rows.jpg'), require('../../../assets/exercises/Seated_Cable_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Cable_Rows.webp'), require('../../../assets/exercises/Seated_Cable_Rows_end.webp')];
     case "Seated_Cable_Shoulder_Press":
-      return [require('../../../assets/exercises/Seated_Cable_Shoulder_Press.jpg'), require('../../../assets/exercises/Seated_Cable_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Cable_Shoulder_Press.webp'), require('../../../assets/exercises/Seated_Cable_Shoulder_Press_end.webp')];
     case "Seated_Calf_Raise":
-      return [require('../../../assets/exercises/Seated_Calf_Raise.jpg'), require('../../../assets/exercises/Seated_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Calf_Raise.webp'), require('../../../assets/exercises/Seated_Calf_Raise_end.webp')];
     case "Seated_Calf_Stretch":
-      return [require('../../../assets/exercises/Seated_Calf_Stretch.jpg')];
+      return [require('../../../assets/exercises/Seated_Calf_Stretch.webp')];
     case "Seated_Close-Grip_Concentration_Barbell_Curl":
-      return [require('../../../assets/exercises/Seated_Close-Grip_Concentration_Barbell_Curl.jpg'), require('../../../assets/exercises/Seated_Close-Grip_Concentration_Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Close-Grip_Concentration_Barbell_Curl.webp'), require('../../../assets/exercises/Seated_Close-Grip_Concentration_Barbell_Curl_end.webp')];
     case "Seated_Dumbbell_Curl":
-      return [require('../../../assets/exercises/Seated_Dumbbell_Curl.jpg'), require('../../../assets/exercises/Seated_Dumbbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Dumbbell_Curl.webp'), require('../../../assets/exercises/Seated_Dumbbell_Curl_end.webp')];
     case "Seated_Dumbbell_Inner_Biceps_Curl":
-      return [require('../../../assets/exercises/Seated_Dumbbell_Inner_Biceps_Curl.jpg'), require('../../../assets/exercises/Seated_Dumbbell_Inner_Biceps_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Dumbbell_Inner_Biceps_Curl.webp'), require('../../../assets/exercises/Seated_Dumbbell_Inner_Biceps_Curl_end.webp')];
     case "Seated_Dumbbell_Palms-Down_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_Dumbbell_Palms-Down_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_Dumbbell_Palms-Down_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Dumbbell_Palms-Down_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_Dumbbell_Palms-Down_Wrist_Curl_end.webp')];
     case "Seated_Dumbbell_Palms-Up_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_Dumbbell_Palms-Up_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_Dumbbell_Palms-Up_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Dumbbell_Palms-Up_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_Dumbbell_Palms-Up_Wrist_Curl_end.webp')];
     case "Seated_Dumbbell_Press":
-      return [require('../../../assets/exercises/Seated_Dumbbell_Press.jpg'), require('../../../assets/exercises/Seated_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Dumbbell_Press.webp'), require('../../../assets/exercises/Seated_Dumbbell_Press_end.webp')];
     case "Seated_Flat_Bench_Leg_Pull-In":
-      return [require('../../../assets/exercises/Seated_Flat_Bench_Leg_Pull-In.jpg'), require('../../../assets/exercises/Seated_Flat_Bench_Leg_Pull-In_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Flat_Bench_Leg_Pull-In.webp'), require('../../../assets/exercises/Seated_Flat_Bench_Leg_Pull-In_end.webp')];
     case "Seated_Floor_Hamstring_Stretch":
-      return [require('../../../assets/exercises/Seated_Floor_Hamstring_Stretch.jpg')];
+      return [require('../../../assets/exercises/Seated_Floor_Hamstring_Stretch.webp')];
     case "Seated_Front_Deltoid":
-      return [require('../../../assets/exercises/Seated_Front_Deltoid.jpg')];
+      return [require('../../../assets/exercises/Seated_Front_Deltoid.webp')];
     case "Seated_Glute":
-      return [require('../../../assets/exercises/Seated_Glute.jpg')];
+      return [require('../../../assets/exercises/Seated_Glute.webp')];
     case "Seated_Good_Mornings":
-      return [require('../../../assets/exercises/Seated_Good_Mornings.jpg'), require('../../../assets/exercises/Seated_Good_Mornings_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Good_Mornings.webp'), require('../../../assets/exercises/Seated_Good_Mornings_end.webp')];
     case "Seated_Hamstring":
-      return [require('../../../assets/exercises/Seated_Hamstring.jpg')];
+      return [require('../../../assets/exercises/Seated_Hamstring.webp')];
     case "Seated_Hamstring_and_Calf_Stretch":
-      return [require('../../../assets/exercises/Seated_Hamstring_and_Calf_Stretch.jpg')];
+      return [require('../../../assets/exercises/Seated_Hamstring_and_Calf_Stretch.webp')];
     case "Seated_Head_Harness_Neck_Resistance":
-      return [require('../../../assets/exercises/Seated_Head_Harness_Neck_Resistance.jpg'), require('../../../assets/exercises/Seated_Head_Harness_Neck_Resistance_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Head_Harness_Neck_Resistance.webp'), require('../../../assets/exercises/Seated_Head_Harness_Neck_Resistance_end.webp')];
     case "Seated_Leg_Curl":
-      return [require('../../../assets/exercises/Seated_Leg_Curl.jpg'), require('../../../assets/exercises/Seated_Leg_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Leg_Curl.webp'), require('../../../assets/exercises/Seated_Leg_Curl_end.webp')];
     case "Seated_Leg_Tucks":
-      return [require('../../../assets/exercises/Seated_Leg_Tucks.jpg'), require('../../../assets/exercises/Seated_Leg_Tucks_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Leg_Tucks.webp'), require('../../../assets/exercises/Seated_Leg_Tucks_end.webp')];
     case "Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Down_Wrist_Curl_end.webp')];
     case "Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_One-Arm_Dumbbell_Palms-Up_Wrist_Curl_end.webp')];
     case "Seated_One-arm_Cable_Pulley_Rows":
-      return [require('../../../assets/exercises/Seated_One-arm_Cable_Pulley_Rows.jpg'), require('../../../assets/exercises/Seated_One-arm_Cable_Pulley_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Seated_One-arm_Cable_Pulley_Rows.webp'), require('../../../assets/exercises/Seated_One-arm_Cable_Pulley_Rows_end.webp')];
     case "Seated_Overhead_Stretch":
-      return [require('../../../assets/exercises/Seated_Overhead_Stretch.jpg')];
+      return [require('../../../assets/exercises/Seated_Overhead_Stretch.webp')];
     case "Seated_Palm-Up_Barbell_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_Palm-Up_Barbell_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_Palm-Up_Barbell_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Palm-Up_Barbell_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_Palm-Up_Barbell_Wrist_Curl_end.webp')];
     case "Seated_Palms-Down_Barbell_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_Palms-Down_Barbell_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_Palms-Down_Barbell_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Palms-Down_Barbell_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_Palms-Down_Barbell_Wrist_Curl_end.webp')];
     case "Seated_Side_Lateral_Raise":
-      return [require('../../../assets/exercises/Seated_Side_Lateral_Raise.jpg'), require('../../../assets/exercises/Seated_Side_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Side_Lateral_Raise.webp'), require('../../../assets/exercises/Seated_Side_Lateral_Raise_end.webp')];
     case "Seated_Triceps_Press":
-      return [require('../../../assets/exercises/Seated_Triceps_Press.jpg'), require('../../../assets/exercises/Seated_Triceps_Press_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Triceps_Press.webp'), require('../../../assets/exercises/Seated_Triceps_Press_end.webp')];
     case "Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl":
-      return [require('../../../assets/exercises/Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl.jpg'), require('../../../assets/exercises/Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl.webp'), require('../../../assets/exercises/Seated_Two-Arm_Palms-Up_Low-Pulley_Wrist_Curl_end.webp')];
     case "See-Saw_Press_Alternating_Side_Press":
-      return [require('../../../assets/exercises/See-Saw_Press_Alternating_Side_Press.jpg'), require('../../../assets/exercises/See-Saw_Press_Alternating_Side_Press_end.jpg')];
+      return [require('../../../assets/exercises/See-Saw_Press_Alternating_Side_Press.webp'), require('../../../assets/exercises/See-Saw_Press_Alternating_Side_Press_end.webp')];
     case "Shotgun_Row":
-      return [require('../../../assets/exercises/Shotgun_Row.jpg'), require('../../../assets/exercises/Shotgun_Row_end.jpg')];
+      return [require('../../../assets/exercises/Shotgun_Row.webp'), require('../../../assets/exercises/Shotgun_Row_end.webp')];
     case "Shoulder_Circles":
-      return [require('../../../assets/exercises/Shoulder_Circles.jpg')];
+      return [require('../../../assets/exercises/Shoulder_Circles.webp')];
     case "Shoulder_Press_-_With_Bands":
-      return [require('../../../assets/exercises/Shoulder_Press_-_With_Bands.jpg'), require('../../../assets/exercises/Shoulder_Press_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Shoulder_Press_-_With_Bands.webp'), require('../../../assets/exercises/Shoulder_Press_-_With_Bands_end.webp')];
     case "Shoulder_Raise":
-      return [require('../../../assets/exercises/Shoulder_Raise.jpg')];
+      return [require('../../../assets/exercises/Shoulder_Raise.webp')];
     case "Shoulder_Stretch":
-      return [require('../../../assets/exercises/Shoulder_Stretch.jpg')];
+      return [require('../../../assets/exercises/Shoulder_Stretch.webp')];
     case "Side-Lying_Floor_Stretch":
-      return [require('../../../assets/exercises/Side-Lying_Floor_Stretch.jpg')];
+      return [require('../../../assets/exercises/Side-Lying_Floor_Stretch.webp')];
     case "Side_Bridge":
-      return [require('../../../assets/exercises/Side_Bridge.jpg'), require('../../../assets/exercises/Side_Bridge_end.jpg')];
+      return [require('../../../assets/exercises/Side_Bridge.webp'), require('../../../assets/exercises/Side_Bridge_end.webp')];
     case "Side_Hop-Sprint":
-      return [require('../../../assets/exercises/Side_Hop-Sprint.jpg')];
+      return [require('../../../assets/exercises/Side_Hop-Sprint.webp')];
     case "Side_Jackknife":
-      return [require('../../../assets/exercises/Side_Jackknife.jpg'), require('../../../assets/exercises/Side_Jackknife_end.jpg')];
+      return [require('../../../assets/exercises/Side_Jackknife.webp'), require('../../../assets/exercises/Side_Jackknife_end.webp')];
     case "Side_Lateral_Raise":
-      return [require('../../../assets/exercises/Side_Lateral_Raise.jpg'), require('../../../assets/exercises/Side_Lateral_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Side_Lateral_Raise.webp'), require('../../../assets/exercises/Side_Lateral_Raise_end.webp')];
     case "Side_Laterals_to_Front_Raise":
-      return [require('../../../assets/exercises/Side_Laterals_to_Front_Raise.jpg'), require('../../../assets/exercises/Side_Laterals_to_Front_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Side_Laterals_to_Front_Raise.webp'), require('../../../assets/exercises/Side_Laterals_to_Front_Raise_end.webp')];
     case "Side_Leg_Raises":
-      return [require('../../../assets/exercises/Side_Leg_Raises.jpg')];
+      return [require('../../../assets/exercises/Side_Leg_Raises.webp')];
     case "Side_Lying_Groin_Stretch":
-      return [require('../../../assets/exercises/Side_Lying_Groin_Stretch.jpg')];
+      return [require('../../../assets/exercises/Side_Lying_Groin_Stretch.webp')];
     case "Side_Neck_Stretch":
-      return [require('../../../assets/exercises/Side_Neck_Stretch.jpg')];
+      return [require('../../../assets/exercises/Side_Neck_Stretch.webp')];
     case "Side_Standing_Long_Jump":
-      return [require('../../../assets/exercises/Side_Standing_Long_Jump.jpg')];
+      return [require('../../../assets/exercises/Side_Standing_Long_Jump.webp')];
     case "Side_To_Side_Chins":
-      return [require('../../../assets/exercises/Side_To_Side_Chins.jpg'), require('../../../assets/exercises/Side_To_Side_Chins_end.jpg')];
+      return [require('../../../assets/exercises/Side_To_Side_Chins.webp'), require('../../../assets/exercises/Side_To_Side_Chins_end.webp')];
     case "Side_Wrist_Pull":
-      return [require('../../../assets/exercises/Side_Wrist_Pull.jpg')];
+      return [require('../../../assets/exercises/Side_Wrist_Pull.webp')];
     case "Side_to_Side_Box_Shuffle":
-      return [require('../../../assets/exercises/Side_to_Side_Box_Shuffle.jpg')];
+      return [require('../../../assets/exercises/Side_to_Side_Box_Shuffle.webp')];
     case "Single-Arm_Cable_Crossover":
-      return [require('../../../assets/exercises/Single-Arm_Cable_Crossover.jpg'), require('../../../assets/exercises/Single-Arm_Cable_Crossover_end.jpg')];
+      return [require('../../../assets/exercises/Single-Arm_Cable_Crossover.webp'), require('../../../assets/exercises/Single-Arm_Cable_Crossover_end.webp')];
     case "Single-Arm_Linear_Jammer":
-      return [require('../../../assets/exercises/Single-Arm_Linear_Jammer.jpg'), require('../../../assets/exercises/Single-Arm_Linear_Jammer_end.jpg')];
+      return [require('../../../assets/exercises/Single-Arm_Linear_Jammer.webp'), require('../../../assets/exercises/Single-Arm_Linear_Jammer_end.webp')];
     case "Single-Arm_Push-Up":
-      return [require('../../../assets/exercises/Single-Arm_Push-Up.jpg'), require('../../../assets/exercises/Single-Arm_Push-Up_end.jpg')];
+      return [require('../../../assets/exercises/Single-Arm_Push-Up.webp'), require('../../../assets/exercises/Single-Arm_Push-Up_end.webp')];
     case "Single-Cone_Sprint_Drill":
-      return [require('../../../assets/exercises/Single-Cone_Sprint_Drill.jpg')];
+      return [require('../../../assets/exercises/Single-Cone_Sprint_Drill.webp')];
     case "Single-Leg_High_Box_Squat":
-      return [require('../../../assets/exercises/Single-Leg_High_Box_Squat.jpg'), require('../../../assets/exercises/Single-Leg_High_Box_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Single-Leg_High_Box_Squat.webp'), require('../../../assets/exercises/Single-Leg_High_Box_Squat_end.webp')];
     case "Single-Leg_Hop_Progression":
-      return [require('../../../assets/exercises/Single-Leg_Hop_Progression.jpg')];
+      return [require('../../../assets/exercises/Single-Leg_Hop_Progression.webp')];
     case "Single-Leg_Lateral_Hop":
-      return [require('../../../assets/exercises/Single-Leg_Lateral_Hop.jpg')];
+      return [require('../../../assets/exercises/Single-Leg_Lateral_Hop.webp')];
     case "Single-Leg_Leg_Extension":
-      return [require('../../../assets/exercises/Single-Leg_Leg_Extension.jpg'), require('../../../assets/exercises/Single-Leg_Leg_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Single-Leg_Leg_Extension.webp'), require('../../../assets/exercises/Single-Leg_Leg_Extension_end.webp')];
     case "Single-Leg_Stride_Jump":
-      return [require('../../../assets/exercises/Single-Leg_Stride_Jump.jpg')];
+      return [require('../../../assets/exercises/Single-Leg_Stride_Jump.webp')];
     case "Single_Dumbbell_Raise":
-      return [require('../../../assets/exercises/Single_Dumbbell_Raise.jpg'), require('../../../assets/exercises/Single_Dumbbell_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Single_Dumbbell_Raise.webp'), require('../../../assets/exercises/Single_Dumbbell_Raise_end.webp')];
     case "Single_Leg_Butt_Kick":
-      return [require('../../../assets/exercises/Single_Leg_Butt_Kick.jpg')];
+      return [require('../../../assets/exercises/Single_Leg_Butt_Kick.webp')];
     case "Single_Leg_Glute_Bridge":
-      return [require('../../../assets/exercises/Single_Leg_Glute_Bridge.jpg'), require('../../../assets/exercises/Single_Leg_Glute_Bridge_end.jpg')];
+      return [require('../../../assets/exercises/Single_Leg_Glute_Bridge.webp'), require('../../../assets/exercises/Single_Leg_Glute_Bridge_end.webp')];
     case "Single_Leg_Push-off":
-      return [require('../../../assets/exercises/Single_Leg_Push-off.jpg')];
+      return [require('../../../assets/exercises/Single_Leg_Push-off.webp')];
     case "Sit-Up":
-      return [require('../../../assets/exercises/Sit-Up.jpg'), require('../../../assets/exercises/Sit-Up_end.jpg')];
+      return [require('../../../assets/exercises/Sit-Up.webp'), require('../../../assets/exercises/Sit-Up_end.webp')];
     case "Sit_Squats":
-      return [require('../../../assets/exercises/Sit_Squats.jpg')];
+      return [require('../../../assets/exercises/Sit_Squats.webp')];
     case "Skating":
-      return [require('../../../assets/exercises/Skating.jpg')];
+      return [require('../../../assets/exercises/Skating.webp')];
     case "Sled_Drag_-_Harness":
-      return [require('../../../assets/exercises/Sled_Drag_-_Harness.jpg')];
+      return [require('../../../assets/exercises/Sled_Drag_-_Harness.webp')];
     case "Sled_Overhead_Backward_Walk":
-      return [require('../../../assets/exercises/Sled_Overhead_Backward_Walk.jpg')];
+      return [require('../../../assets/exercises/Sled_Overhead_Backward_Walk.webp')];
     case "Sled_Overhead_Triceps_Extension":
-      return [require('../../../assets/exercises/Sled_Overhead_Triceps_Extension.jpg')];
+      return [require('../../../assets/exercises/Sled_Overhead_Triceps_Extension.webp')];
     case "Sled_Push":
-      return [require('../../../assets/exercises/Sled_Push.jpg')];
+      return [require('../../../assets/exercises/Sled_Push.webp')];
     case "Sled_Reverse_Flye":
-      return [require('../../../assets/exercises/Sled_Reverse_Flye.jpg')];
+      return [require('../../../assets/exercises/Sled_Reverse_Flye.webp')];
     case "Sled_Row":
-      return [require('../../../assets/exercises/Sled_Row.jpg')];
+      return [require('../../../assets/exercises/Sled_Row.webp')];
     case "Sledgehammer_Swings":
-      return [require('../../../assets/exercises/Sledgehammer_Swings.jpg')];
+      return [require('../../../assets/exercises/Sledgehammer_Swings.webp')];
     case "Smith_Incline_Shoulder_Raise":
-      return [require('../../../assets/exercises/Smith_Incline_Shoulder_Raise.jpg'), require('../../../assets/exercises/Smith_Incline_Shoulder_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Incline_Shoulder_Raise.webp'), require('../../../assets/exercises/Smith_Incline_Shoulder_Raise_end.webp')];
     case "Smith_Machine_Behind_the_Back_Shrug":
-      return [require('../../../assets/exercises/Smith_Machine_Behind_the_Back_Shrug.jpg'), require('../../../assets/exercises/Smith_Machine_Behind_the_Back_Shrug_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Behind_the_Back_Shrug.webp'), require('../../../assets/exercises/Smith_Machine_Behind_the_Back_Shrug_end.webp')];
     case "Smith_Machine_Bench_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Bench_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Bench_Press.webp'), require('../../../assets/exercises/Smith_Machine_Bench_Press_end.webp')];
     case "Smith_Machine_Bent_Over_Row":
-      return [require('../../../assets/exercises/Smith_Machine_Bent_Over_Row.jpg'), require('../../../assets/exercises/Smith_Machine_Bent_Over_Row_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Bent_Over_Row.webp'), require('../../../assets/exercises/Smith_Machine_Bent_Over_Row_end.webp')];
     case "Smith_Machine_Calf_Raise":
-      return [require('../../../assets/exercises/Smith_Machine_Calf_Raise.jpg'), require('../../../assets/exercises/Smith_Machine_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Calf_Raise.webp'), require('../../../assets/exercises/Smith_Machine_Calf_Raise_end.webp')];
     case "Smith_Machine_Close-Grip_Bench_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Close-Grip_Bench_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Close-Grip_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Close-Grip_Bench_Press.webp'), require('../../../assets/exercises/Smith_Machine_Close-Grip_Bench_Press_end.webp')];
     case "Smith_Machine_Decline_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Decline_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Decline_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Decline_Press.webp'), require('../../../assets/exercises/Smith_Machine_Decline_Press_end.webp')];
     case "Smith_Machine_Hang_Power_Clean":
-      return [require('../../../assets/exercises/Smith_Machine_Hang_Power_Clean.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Hang_Power_Clean.webp')];
     case "Smith_Machine_Hip_Raise":
-      return [require('../../../assets/exercises/Smith_Machine_Hip_Raise.jpg'), require('../../../assets/exercises/Smith_Machine_Hip_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Hip_Raise.webp'), require('../../../assets/exercises/Smith_Machine_Hip_Raise_end.webp')];
     case "Smith_Machine_Incline_Bench_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Incline_Bench_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Incline_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Incline_Bench_Press.webp'), require('../../../assets/exercises/Smith_Machine_Incline_Bench_Press_end.webp')];
     case "Smith_Machine_Leg_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Leg_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Leg_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Leg_Press.webp'), require('../../../assets/exercises/Smith_Machine_Leg_Press_end.webp')];
     case "Smith_Machine_One-Arm_Upright_Row":
-      return [require('../../../assets/exercises/Smith_Machine_One-Arm_Upright_Row.jpg'), require('../../../assets/exercises/Smith_Machine_One-Arm_Upright_Row_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_One-Arm_Upright_Row.webp'), require('../../../assets/exercises/Smith_Machine_One-Arm_Upright_Row_end.webp')];
     case "Smith_Machine_Overhead_Shoulder_Press":
-      return [require('../../../assets/exercises/Smith_Machine_Overhead_Shoulder_Press.jpg'), require('../../../assets/exercises/Smith_Machine_Overhead_Shoulder_Press_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Overhead_Shoulder_Press.webp'), require('../../../assets/exercises/Smith_Machine_Overhead_Shoulder_Press_end.webp')];
     case "Smith_Machine_Pistol_Squat":
-      return [require('../../../assets/exercises/Smith_Machine_Pistol_Squat.jpg'), require('../../../assets/exercises/Smith_Machine_Pistol_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Pistol_Squat.webp'), require('../../../assets/exercises/Smith_Machine_Pistol_Squat_end.webp')];
     case "Smith_Machine_Reverse_Calf_Raises":
-      return [require('../../../assets/exercises/Smith_Machine_Reverse_Calf_Raises.jpg'), require('../../../assets/exercises/Smith_Machine_Reverse_Calf_Raises_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Reverse_Calf_Raises.webp'), require('../../../assets/exercises/Smith_Machine_Reverse_Calf_Raises_end.webp')];
     case "Smith_Machine_Squat":
-      return [require('../../../assets/exercises/Smith_Machine_Squat.jpg'), require('../../../assets/exercises/Smith_Machine_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Squat.webp'), require('../../../assets/exercises/Smith_Machine_Squat_end.webp')];
     case "Smith_Machine_Stiff-Legged_Deadlift":
-      return [require('../../../assets/exercises/Smith_Machine_Stiff-Legged_Deadlift.jpg'), require('../../../assets/exercises/Smith_Machine_Stiff-Legged_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Stiff-Legged_Deadlift.webp'), require('../../../assets/exercises/Smith_Machine_Stiff-Legged_Deadlift_end.webp')];
     case "Smith_Machine_Upright_Row":
-      return [require('../../../assets/exercises/Smith_Machine_Upright_Row.jpg'), require('../../../assets/exercises/Smith_Machine_Upright_Row_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Machine_Upright_Row.webp'), require('../../../assets/exercises/Smith_Machine_Upright_Row_end.webp')];
     case "Smith_Single-Leg_Split_Squat":
-      return [require('../../../assets/exercises/Smith_Single-Leg_Split_Squat.jpg'), require('../../../assets/exercises/Smith_Single-Leg_Split_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Smith_Single-Leg_Split_Squat.webp'), require('../../../assets/exercises/Smith_Single-Leg_Split_Squat_end.webp')];
     case "Snatch":
-      return [require('../../../assets/exercises/Snatch.jpg')];
+      return [require('../../../assets/exercises/Snatch.webp')];
     case "Snatch_Balance":
-      return [require('../../../assets/exercises/Snatch_Balance.jpg')];
+      return [require('../../../assets/exercises/Snatch_Balance.webp')];
     case "Snatch_Deadlift":
-      return [require('../../../assets/exercises/Snatch_Deadlift.jpg')];
+      return [require('../../../assets/exercises/Snatch_Deadlift.webp')];
     case "Snatch_Pull":
-      return [require('../../../assets/exercises/Snatch_Pull.jpg')];
+      return [require('../../../assets/exercises/Snatch_Pull.webp')];
     case "Snatch_Shrug":
-      return [require('../../../assets/exercises/Snatch_Shrug.jpg')];
+      return [require('../../../assets/exercises/Snatch_Shrug.webp')];
     case "Snatch_from_Blocks":
-      return [require('../../../assets/exercises/Snatch_from_Blocks.jpg')];
+      return [require('../../../assets/exercises/Snatch_from_Blocks.webp')];
     case "Speed_Band_Overhead_Triceps":
-      return [require('../../../assets/exercises/Speed_Band_Overhead_Triceps.jpg'), require('../../../assets/exercises/Speed_Band_Overhead_Triceps_end.jpg')];
+      return [require('../../../assets/exercises/Speed_Band_Overhead_Triceps.webp'), require('../../../assets/exercises/Speed_Band_Overhead_Triceps_end.webp')];
     case "Speed_Box_Squat":
-      return [require('../../../assets/exercises/Speed_Box_Squat.jpg'), require('../../../assets/exercises/Speed_Box_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Speed_Box_Squat.webp'), require('../../../assets/exercises/Speed_Box_Squat_end.webp')];
     case "Speed_Squats":
-      return [require('../../../assets/exercises/Speed_Squats.jpg'), require('../../../assets/exercises/Speed_Squats_end.jpg')];
+      return [require('../../../assets/exercises/Speed_Squats.webp'), require('../../../assets/exercises/Speed_Squats_end.webp')];
     case "Spell_Caster":
-      return [require('../../../assets/exercises/Spell_Caster.jpg'), require('../../../assets/exercises/Spell_Caster_end.jpg')];
+      return [require('../../../assets/exercises/Spell_Caster.webp'), require('../../../assets/exercises/Spell_Caster_end.webp')];
     case "Spider_Crawl":
-      return [require('../../../assets/exercises/Spider_Crawl.jpg'), require('../../../assets/exercises/Spider_Crawl_end.jpg')];
+      return [require('../../../assets/exercises/Spider_Crawl.webp'), require('../../../assets/exercises/Spider_Crawl_end.webp')];
     case "Spider_Curl":
-      return [require('../../../assets/exercises/Spider_Curl.jpg'), require('../../../assets/exercises/Spider_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Spider_Curl.webp'), require('../../../assets/exercises/Spider_Curl_end.webp')];
     case "Spinal_Stretch":
-      return [require('../../../assets/exercises/Spinal_Stretch.jpg')];
+      return [require('../../../assets/exercises/Spinal_Stretch.webp')];
     case "Split_Clean":
-      return [require('../../../assets/exercises/Split_Clean.jpg')];
+      return [require('../../../assets/exercises/Split_Clean.webp')];
     case "Split_Jerk":
-      return [require('../../../assets/exercises/Split_Jerk.jpg')];
+      return [require('../../../assets/exercises/Split_Jerk.webp')];
     case "Split_Jump":
-      return [require('../../../assets/exercises/Split_Jump.jpg')];
+      return [require('../../../assets/exercises/Split_Jump.webp')];
     case "Split_Snatch":
-      return [require('../../../assets/exercises/Split_Snatch.jpg')];
+      return [require('../../../assets/exercises/Split_Snatch.webp')];
     case "Split_Squat_with_Dumbbells":
-      return [require('../../../assets/exercises/Split_Squat_with_Dumbbells.jpg'), require('../../../assets/exercises/Split_Squat_with_Dumbbells_end.jpg')];
+      return [require('../../../assets/exercises/Split_Squat_with_Dumbbells.webp'), require('../../../assets/exercises/Split_Squat_with_Dumbbells_end.webp')];
     case "Split_Squats":
-      return [require('../../../assets/exercises/Split_Squats.jpg')];
+      return [require('../../../assets/exercises/Split_Squats.webp')];
     case "Squat_Jerk":
-      return [require('../../../assets/exercises/Squat_Jerk.jpg')];
+      return [require('../../../assets/exercises/Squat_Jerk.webp')];
     case "Squat_with_Bands":
-      return [require('../../../assets/exercises/Squat_with_Bands.jpg'), require('../../../assets/exercises/Squat_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Squat_with_Bands.webp'), require('../../../assets/exercises/Squat_with_Bands_end.webp')];
     case "Squat_with_Chains":
-      return [require('../../../assets/exercises/Squat_with_Chains.jpg'), require('../../../assets/exercises/Squat_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Squat_with_Chains.webp'), require('../../../assets/exercises/Squat_with_Chains_end.webp')];
     case "Squat_with_Plate_Movers":
-      return [require('../../../assets/exercises/Squat_with_Plate_Movers.jpg'), require('../../../assets/exercises/Squat_with_Plate_Movers_end.jpg')];
+      return [require('../../../assets/exercises/Squat_with_Plate_Movers.webp'), require('../../../assets/exercises/Squat_with_Plate_Movers_end.webp')];
     case "Squats_-_With_Bands":
-      return [require('../../../assets/exercises/Squats_-_With_Bands.jpg'), require('../../../assets/exercises/Squats_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Squats_-_With_Bands.webp'), require('../../../assets/exercises/Squats_-_With_Bands_end.webp')];
     case "Stairmaster":
-      return [require('../../../assets/exercises/Stairmaster.jpg')];
+      return [require('../../../assets/exercises/Stairmaster.webp')];
     case "Standing_Alternating_Dumbbell_Press":
-      return [require('../../../assets/exercises/Standing_Alternating_Dumbbell_Press.jpg'), require('../../../assets/exercises/Standing_Alternating_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Alternating_Dumbbell_Press.webp'), require('../../../assets/exercises/Standing_Alternating_Dumbbell_Press_end.webp')];
     case "Standing_Barbell_Calf_Raise":
-      return [require('../../../assets/exercises/Standing_Barbell_Calf_Raise.jpg'), require('../../../assets/exercises/Standing_Barbell_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Barbell_Calf_Raise.webp'), require('../../../assets/exercises/Standing_Barbell_Calf_Raise_end.webp')];
     case "Standing_Barbell_Press_Behind_Neck":
-      return [require('../../../assets/exercises/Standing_Barbell_Press_Behind_Neck.jpg'), require('../../../assets/exercises/Standing_Barbell_Press_Behind_Neck_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Barbell_Press_Behind_Neck.webp'), require('../../../assets/exercises/Standing_Barbell_Press_Behind_Neck_end.webp')];
     case "Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension_end.webp')];
     case "Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension_end.webp')];
     case "Standing_Biceps_Cable_Curl":
-      return [require('../../../assets/exercises/Standing_Biceps_Cable_Curl.jpg'), require('../../../assets/exercises/Standing_Biceps_Cable_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Biceps_Cable_Curl.webp'), require('../../../assets/exercises/Standing_Biceps_Cable_Curl_end.webp')];
     case "Standing_Biceps_Stretch":
-      return [require('../../../assets/exercises/Standing_Biceps_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Biceps_Stretch.webp')];
     case "Standing_Bradford_Press":
-      return [require('../../../assets/exercises/Standing_Bradford_Press.jpg'), require('../../../assets/exercises/Standing_Bradford_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Bradford_Press.webp'), require('../../../assets/exercises/Standing_Bradford_Press_end.webp')];
     case "Standing_Cable_Chest_Press":
-      return [require('../../../assets/exercises/Standing_Cable_Chest_Press.jpg'), require('../../../assets/exercises/Standing_Cable_Chest_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Cable_Chest_Press.webp'), require('../../../assets/exercises/Standing_Cable_Chest_Press_end.webp')];
     case "Standing_Cable_Lift":
-      return [require('../../../assets/exercises/Standing_Cable_Lift.jpg'), require('../../../assets/exercises/Standing_Cable_Lift_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Cable_Lift.webp'), require('../../../assets/exercises/Standing_Cable_Lift_end.webp')];
     case "Standing_Cable_Wood_Chop":
-      return [require('../../../assets/exercises/Standing_Cable_Wood_Chop.jpg'), require('../../../assets/exercises/Standing_Cable_Wood_Chop_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Cable_Wood_Chop.webp'), require('../../../assets/exercises/Standing_Cable_Wood_Chop_end.webp')];
     case "Standing_Calf_Raises":
-      return [require('../../../assets/exercises/Standing_Calf_Raises.jpg'), require('../../../assets/exercises/Standing_Calf_Raises_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Calf_Raises.webp'), require('../../../assets/exercises/Standing_Calf_Raises_end.webp')];
     case "Standing_Concentration_Curl":
-      return [require('../../../assets/exercises/Standing_Concentration_Curl.jpg'), require('../../../assets/exercises/Standing_Concentration_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Concentration_Curl.webp'), require('../../../assets/exercises/Standing_Concentration_Curl_end.webp')];
     case "Standing_Dumbbell_Calf_Raise":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Calf_Raise.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Calf_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Calf_Raise.webp'), require('../../../assets/exercises/Standing_Dumbbell_Calf_Raise_end.webp')];
     case "Standing_Dumbbell_Press":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Press.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Press.webp'), require('../../../assets/exercises/Standing_Dumbbell_Press_end.webp')];
     case "Standing_Dumbbell_Reverse_Curl":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Reverse_Curl.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Reverse_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Reverse_Curl.webp'), require('../../../assets/exercises/Standing_Dumbbell_Reverse_Curl_end.webp')];
     case "Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head.webp'), require('../../../assets/exercises/Standing_Dumbbell_Straight-Arm_Front_Delt_Raise_Above_Head_end.webp')];
     case "Standing_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_Dumbbell_Triceps_Extension_end.webp')];
     case "Standing_Dumbbell_Upright_Row":
-      return [require('../../../assets/exercises/Standing_Dumbbell_Upright_Row.jpg'), require('../../../assets/exercises/Standing_Dumbbell_Upright_Row_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Dumbbell_Upright_Row.webp'), require('../../../assets/exercises/Standing_Dumbbell_Upright_Row_end.webp')];
     case "Standing_Elevated_Quad_Stretch":
-      return [require('../../../assets/exercises/Standing_Elevated_Quad_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Elevated_Quad_Stretch.webp')];
     case "Standing_Front_Barbell_Raise_Over_Head":
-      return [require('../../../assets/exercises/Standing_Front_Barbell_Raise_Over_Head.jpg'), require('../../../assets/exercises/Standing_Front_Barbell_Raise_Over_Head_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Front_Barbell_Raise_Over_Head.webp'), require('../../../assets/exercises/Standing_Front_Barbell_Raise_Over_Head_end.webp')];
     case "Standing_Gastrocnemius_Calf_Stretch":
-      return [require('../../../assets/exercises/Standing_Gastrocnemius_Calf_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Gastrocnemius_Calf_Stretch.webp')];
     case "Standing_Hamstring_and_Calf_Stretch":
-      return [require('../../../assets/exercises/Standing_Hamstring_and_Calf_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Hamstring_and_Calf_Stretch.webp')];
     case "Standing_Hip_Circles":
-      return [require('../../../assets/exercises/Standing_Hip_Circles.jpg')];
+      return [require('../../../assets/exercises/Standing_Hip_Circles.webp')];
     case "Standing_Hip_Flexors":
-      return [require('../../../assets/exercises/Standing_Hip_Flexors.jpg')];
+      return [require('../../../assets/exercises/Standing_Hip_Flexors.webp')];
     case "Standing_Inner-Biceps_Curl":
-      return [require('../../../assets/exercises/Standing_Inner-Biceps_Curl.jpg'), require('../../../assets/exercises/Standing_Inner-Biceps_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Inner-Biceps_Curl.webp'), require('../../../assets/exercises/Standing_Inner-Biceps_Curl_end.webp')];
     case "Standing_Lateral_Stretch":
-      return [require('../../../assets/exercises/Standing_Lateral_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Lateral_Stretch.webp')];
     case "Standing_Leg_Curl":
-      return [require('../../../assets/exercises/Standing_Leg_Curl.jpg'), require('../../../assets/exercises/Standing_Leg_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Leg_Curl.webp'), require('../../../assets/exercises/Standing_Leg_Curl_end.webp')];
     case "Standing_Long_Jump":
-      return [require('../../../assets/exercises/Standing_Long_Jump.jpg')];
+      return [require('../../../assets/exercises/Standing_Long_Jump.webp')];
     case "Standing_Low-Pulley_Deltoid_Raise":
-      return [require('../../../assets/exercises/Standing_Low-Pulley_Deltoid_Raise.jpg'), require('../../../assets/exercises/Standing_Low-Pulley_Deltoid_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Low-Pulley_Deltoid_Raise.webp'), require('../../../assets/exercises/Standing_Low-Pulley_Deltoid_Raise_end.webp')];
     case "Standing_Low-Pulley_One-Arm_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Low-Pulley_One-Arm_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_Low-Pulley_One-Arm_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Low-Pulley_One-Arm_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_Low-Pulley_One-Arm_Triceps_Extension_end.webp')];
     case "Standing_Military_Press":
-      return [require('../../../assets/exercises/Standing_Military_Press.jpg'), require('../../../assets/exercises/Standing_Military_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Military_Press.webp'), require('../../../assets/exercises/Standing_Military_Press_end.webp')];
     case "Standing_Olympic_Plate_Hand_Squeeze":
-      return [require('../../../assets/exercises/Standing_Olympic_Plate_Hand_Squeeze.jpg'), require('../../../assets/exercises/Standing_Olympic_Plate_Hand_Squeeze_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Olympic_Plate_Hand_Squeeze.webp'), require('../../../assets/exercises/Standing_Olympic_Plate_Hand_Squeeze_end.webp')];
     case "Standing_One-Arm_Cable_Curl":
-      return [require('../../../assets/exercises/Standing_One-Arm_Cable_Curl.jpg'), require('../../../assets/exercises/Standing_One-Arm_Cable_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_One-Arm_Cable_Curl.webp'), require('../../../assets/exercises/Standing_One-Arm_Cable_Curl_end.webp')];
     case "Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench":
-      return [require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench.jpg'), require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench.webp'), require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench_end.webp')];
     case "Standing_One-Arm_Dumbbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_One-Arm_Dumbbell_Triceps_Extension_end.webp')];
     case "Standing_Overhead_Barbell_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Overhead_Barbell_Triceps_Extension.jpg'), require('../../../assets/exercises/Standing_Overhead_Barbell_Triceps_Extension_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Overhead_Barbell_Triceps_Extension.webp'), require('../../../assets/exercises/Standing_Overhead_Barbell_Triceps_Extension_end.webp')];
     case "Standing_Palm-In_One-Arm_Dumbbell_Press":
-      return [require('../../../assets/exercises/Standing_Palm-In_One-Arm_Dumbbell_Press.jpg'), require('../../../assets/exercises/Standing_Palm-In_One-Arm_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Palm-In_One-Arm_Dumbbell_Press.webp'), require('../../../assets/exercises/Standing_Palm-In_One-Arm_Dumbbell_Press_end.webp')];
     case "Standing_Palms-In_Dumbbell_Press":
-      return [require('../../../assets/exercises/Standing_Palms-In_Dumbbell_Press.jpg'), require('../../../assets/exercises/Standing_Palms-In_Dumbbell_Press_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Palms-In_Dumbbell_Press.webp'), require('../../../assets/exercises/Standing_Palms-In_Dumbbell_Press_end.webp')];
     case "Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl":
-      return [require('../../../assets/exercises/Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl.jpg'), require('../../../assets/exercises/Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl.webp'), require('../../../assets/exercises/Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl_end.webp')];
     case "Standing_Pelvic_Tilt":
-      return [require('../../../assets/exercises/Standing_Pelvic_Tilt.jpg')];
+      return [require('../../../assets/exercises/Standing_Pelvic_Tilt.webp')];
     case "Standing_Rope_Crunch":
-      return [require('../../../assets/exercises/Standing_Rope_Crunch.jpg'), require('../../../assets/exercises/Standing_Rope_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Standing_Rope_Crunch.webp'), require('../../../assets/exercises/Standing_Rope_Crunch_end.webp')];
     case "Standing_Soleus_And_Achilles_Stretch":
-      return [require('../../../assets/exercises/Standing_Soleus_And_Achilles_Stretch.jpg')];
+      return [require('../../../assets/exercises/Standing_Soleus_And_Achilles_Stretch.webp')];
     case "Standing_Toe_Touches":
-      return [require('../../../assets/exercises/Standing_Toe_Touches.jpg')];
+      return [require('../../../assets/exercises/Standing_Toe_Touches.webp')];
     case "Standing_Towel_Triceps_Extension":
-      return [require('../../../assets/exercises/Standing_Towel_Triceps_Extension.jpg')];
+      return [require('../../../assets/exercises/Standing_Towel_Triceps_Extension.webp')];
     case "Standing_Two-Arm_Overhead_Throw":
-      return [require('../../../assets/exercises/Standing_Two-Arm_Overhead_Throw.jpg')];
+      return [require('../../../assets/exercises/Standing_Two-Arm_Overhead_Throw.webp')];
     case "Star_Jump":
-      return [require('../../../assets/exercises/Star_Jump.jpg')];
+      return [require('../../../assets/exercises/Star_Jump.webp')];
     case "Step-up_with_Knee_Raise":
-      return [require('../../../assets/exercises/Step-up_with_Knee_Raise.jpg'), require('../../../assets/exercises/Step-up_with_Knee_Raise_end.jpg')];
+      return [require('../../../assets/exercises/Step-up_with_Knee_Raise.webp'), require('../../../assets/exercises/Step-up_with_Knee_Raise_end.webp')];
     case "Step_Mill":
-      return [require('../../../assets/exercises/Step_Mill.jpg')];
+      return [require('../../../assets/exercises/Step_Mill.webp')];
     case "Stiff-Legged_Barbell_Deadlift":
-      return [require('../../../assets/exercises/Stiff-Legged_Barbell_Deadlift.jpg'), require('../../../assets/exercises/Stiff-Legged_Barbell_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Stiff-Legged_Barbell_Deadlift.webp'), require('../../../assets/exercises/Stiff-Legged_Barbell_Deadlift_end.webp')];
     case "Stiff-Legged_Dumbbell_Deadlift":
-      return [require('../../../assets/exercises/Stiff-Legged_Dumbbell_Deadlift.jpg'), require('../../../assets/exercises/Stiff-Legged_Dumbbell_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Stiff-Legged_Dumbbell_Deadlift.webp'), require('../../../assets/exercises/Stiff-Legged_Dumbbell_Deadlift_end.webp')];
     case "Stiff_Leg_Barbell_Good_Morning":
-      return [require('../../../assets/exercises/Stiff_Leg_Barbell_Good_Morning.jpg'), require('../../../assets/exercises/Stiff_Leg_Barbell_Good_Morning_end.jpg')];
+      return [require('../../../assets/exercises/Stiff_Leg_Barbell_Good_Morning.webp'), require('../../../assets/exercises/Stiff_Leg_Barbell_Good_Morning_end.webp')];
     case "Stomach_Vacuum":
-      return [require('../../../assets/exercises/Stomach_Vacuum.jpg')];
+      return [require('../../../assets/exercises/Stomach_Vacuum.webp')];
     case "Straight-Arm_Dumbbell_Pullover":
-      return [require('../../../assets/exercises/Straight-Arm_Dumbbell_Pullover.jpg'), require('../../../assets/exercises/Straight-Arm_Dumbbell_Pullover_end.jpg')];
+      return [require('../../../assets/exercises/Straight-Arm_Dumbbell_Pullover.webp'), require('../../../assets/exercises/Straight-Arm_Dumbbell_Pullover_end.webp')];
     case "Straight-Arm_Pulldown":
-      return [require('../../../assets/exercises/Straight-Arm_Pulldown.jpg'), require('../../../assets/exercises/Straight-Arm_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/Straight-Arm_Pulldown.webp'), require('../../../assets/exercises/Straight-Arm_Pulldown_end.webp')];
     case "Straight_Bar_Bench_Mid_Rows":
-      return [require('../../../assets/exercises/Straight_Bar_Bench_Mid_Rows.jpg'), require('../../../assets/exercises/Straight_Bar_Bench_Mid_Rows_end.jpg')];
+      return [require('../../../assets/exercises/Straight_Bar_Bench_Mid_Rows.webp'), require('../../../assets/exercises/Straight_Bar_Bench_Mid_Rows_end.webp')];
     case "Straight_Raises_on_Incline_Bench":
-      return [require('../../../assets/exercises/Straight_Raises_on_Incline_Bench.jpg'), require('../../../assets/exercises/Straight_Raises_on_Incline_Bench_end.jpg')];
+      return [require('../../../assets/exercises/Straight_Raises_on_Incline_Bench.webp'), require('../../../assets/exercises/Straight_Raises_on_Incline_Bench_end.webp')];
     case "Stride_Jump_Crossover":
-      return [require('../../../assets/exercises/Stride_Jump_Crossover.jpg')];
+      return [require('../../../assets/exercises/Stride_Jump_Crossover.webp')];
     case "Sumo_Deadlift":
-      return [require('../../../assets/exercises/Sumo_Deadlift.jpg'), require('../../../assets/exercises/Sumo_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Sumo_Deadlift.webp'), require('../../../assets/exercises/Sumo_Deadlift_end.webp')];
     case "Sumo_Deadlift_with_Bands":
-      return [require('../../../assets/exercises/Sumo_Deadlift_with_Bands.jpg'), require('../../../assets/exercises/Sumo_Deadlift_with_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Sumo_Deadlift_with_Bands.webp'), require('../../../assets/exercises/Sumo_Deadlift_with_Bands_end.webp')];
     case "Sumo_Deadlift_with_Chains":
-      return [require('../../../assets/exercises/Sumo_Deadlift_with_Chains.jpg'), require('../../../assets/exercises/Sumo_Deadlift_with_Chains_end.jpg')];
+      return [require('../../../assets/exercises/Sumo_Deadlift_with_Chains.webp'), require('../../../assets/exercises/Sumo_Deadlift_with_Chains_end.webp')];
     case "Superman":
-      return [require('../../../assets/exercises/Superman.jpg')];
+      return [require('../../../assets/exercises/Superman.webp')];
     case "Supine_Chest_Throw":
-      return [require('../../../assets/exercises/Supine_Chest_Throw.jpg')];
+      return [require('../../../assets/exercises/Supine_Chest_Throw.webp')];
     case "Supine_One-Arm_Overhead_Throw":
-      return [require('../../../assets/exercises/Supine_One-Arm_Overhead_Throw.jpg')];
+      return [require('../../../assets/exercises/Supine_One-Arm_Overhead_Throw.webp')];
     case "Supine_Two-Arm_Overhead_Throw":
-      return [require('../../../assets/exercises/Supine_Two-Arm_Overhead_Throw.jpg')];
+      return [require('../../../assets/exercises/Supine_Two-Arm_Overhead_Throw.webp')];
     case "Suspended_Fallout":
-      return [require('../../../assets/exercises/Suspended_Fallout.jpg'), require('../../../assets/exercises/Suspended_Fallout_end.jpg')];
+      return [require('../../../assets/exercises/Suspended_Fallout.webp'), require('../../../assets/exercises/Suspended_Fallout_end.webp')];
     case "Suspended_Push-Up":
-      return [require('../../../assets/exercises/Suspended_Push-Up.jpg'), require('../../../assets/exercises/Suspended_Push-Up_end.jpg')];
+      return [require('../../../assets/exercises/Suspended_Push-Up.webp'), require('../../../assets/exercises/Suspended_Push-Up_end.webp')];
     case "Suspended_Reverse_Crunch":
-      return [require('../../../assets/exercises/Suspended_Reverse_Crunch.jpg'), require('../../../assets/exercises/Suspended_Reverse_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Suspended_Reverse_Crunch.webp'), require('../../../assets/exercises/Suspended_Reverse_Crunch_end.webp')];
     case "Suspended_Row":
-      return [require('../../../assets/exercises/Suspended_Row.jpg'), require('../../../assets/exercises/Suspended_Row_end.jpg')];
+      return [require('../../../assets/exercises/Suspended_Row.webp'), require('../../../assets/exercises/Suspended_Row_end.webp')];
     case "Suspended_Split_Squat":
-      return [require('../../../assets/exercises/Suspended_Split_Squat.jpg'), require('../../../assets/exercises/Suspended_Split_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Suspended_Split_Squat.webp'), require('../../../assets/exercises/Suspended_Split_Squat_end.webp')];
     case "Svend_Press":
-      return [require('../../../assets/exercises/Svend_Press.jpg'), require('../../../assets/exercises/Svend_Press_end.jpg')];
+      return [require('../../../assets/exercises/Svend_Press.webp'), require('../../../assets/exercises/Svend_Press_end.webp')];
     case "T-Bar_Row_with_Handle":
-      return [require('../../../assets/exercises/T-Bar_Row_with_Handle.jpg'), require('../../../assets/exercises/T-Bar_Row_with_Handle_end.jpg')];
+      return [require('../../../assets/exercises/T-Bar_Row_with_Handle.webp'), require('../../../assets/exercises/T-Bar_Row_with_Handle_end.webp')];
     case "Tate_Press":
-      return [require('../../../assets/exercises/Tate_Press.jpg'), require('../../../assets/exercises/Tate_Press_end.jpg')];
+      return [require('../../../assets/exercises/Tate_Press.webp'), require('../../../assets/exercises/Tate_Press_end.webp')];
     case "The_Straddle":
-      return [require('../../../assets/exercises/The_Straddle.jpg')];
+      return [require('../../../assets/exercises/The_Straddle.webp')];
     case "Thigh_Abductor":
-      return [require('../../../assets/exercises/Thigh_Abductor.jpg'), require('../../../assets/exercises/Thigh_Abductor_end.jpg')];
+      return [require('../../../assets/exercises/Thigh_Abductor.webp'), require('../../../assets/exercises/Thigh_Abductor_end.webp')];
     case "Thigh_Adductor":
-      return [require('../../../assets/exercises/Thigh_Adductor.jpg'), require('../../../assets/exercises/Thigh_Adductor_end.jpg')];
+      return [require('../../../assets/exercises/Thigh_Adductor.webp'), require('../../../assets/exercises/Thigh_Adductor_end.webp')];
     case "Tire_Flip":
-      return [require('../../../assets/exercises/Tire_Flip.jpg')];
+      return [require('../../../assets/exercises/Tire_Flip.webp')];
     case "Toe_Touchers":
-      return [require('../../../assets/exercises/Toe_Touchers.jpg')];
+      return [require('../../../assets/exercises/Toe_Touchers.webp')];
     case "Torso_Rotation":
-      return [require('../../../assets/exercises/Torso_Rotation.jpg')];
+      return [require('../../../assets/exercises/Torso_Rotation.webp')];
     case "Trail_Running_Walking":
-      return [require('../../../assets/exercises/Trail_Running_Walking.jpg')];
+      return [require('../../../assets/exercises/Trail_Running_Walking.webp')];
     case "Trap_Bar_Deadlift":
-      return [require('../../../assets/exercises/Trap_Bar_Deadlift.jpg'), require('../../../assets/exercises/Trap_Bar_Deadlift_end.jpg')];
+      return [require('../../../assets/exercises/Trap_Bar_Deadlift.webp'), require('../../../assets/exercises/Trap_Bar_Deadlift_end.webp')];
     case "Tricep_Dumbbell_Kickback":
-      return [require('../../../assets/exercises/Tricep_Dumbbell_Kickback.jpg'), require('../../../assets/exercises/Tricep_Dumbbell_Kickback_end.jpg')];
+      return [require('../../../assets/exercises/Tricep_Dumbbell_Kickback.webp'), require('../../../assets/exercises/Tricep_Dumbbell_Kickback_end.webp')];
     case "Tricep_Side_Stretch":
-      return [require('../../../assets/exercises/Tricep_Side_Stretch.jpg')];
+      return [require('../../../assets/exercises/Tricep_Side_Stretch.webp')];
     case "Triceps_Overhead_Extension_with_Rope":
-      return [require('../../../assets/exercises/Triceps_Overhead_Extension_with_Rope.jpg'), require('../../../assets/exercises/Triceps_Overhead_Extension_with_Rope_end.jpg')];
+      return [require('../../../assets/exercises/Triceps_Overhead_Extension_with_Rope.webp'), require('../../../assets/exercises/Triceps_Overhead_Extension_with_Rope_end.webp')];
     case "Triceps_Pushdown":
-      return [require('../../../assets/exercises/Triceps_Pushdown.jpg'), require('../../../assets/exercises/Triceps_Pushdown_end.jpg')];
+      return [require('../../../assets/exercises/Triceps_Pushdown.webp'), require('../../../assets/exercises/Triceps_Pushdown_end.webp')];
     case "Triceps_Pushdown_-_Rope_Attachment":
-      return [require('../../../assets/exercises/Triceps_Pushdown_-_Rope_Attachment.jpg'), require('../../../assets/exercises/Triceps_Pushdown_-_Rope_Attachment_end.jpg')];
+      return [require('../../../assets/exercises/Triceps_Pushdown_-_Rope_Attachment.webp'), require('../../../assets/exercises/Triceps_Pushdown_-_Rope_Attachment_end.webp')];
     case "Triceps_Pushdown_-_V-Bar_Attachment":
-      return [require('../../../assets/exercises/Triceps_Pushdown_-_V-Bar_Attachment.jpg'), require('../../../assets/exercises/Triceps_Pushdown_-_V-Bar_Attachment_end.jpg')];
+      return [require('../../../assets/exercises/Triceps_Pushdown_-_V-Bar_Attachment.webp'), require('../../../assets/exercises/Triceps_Pushdown_-_V-Bar_Attachment_end.webp')];
     case "Triceps_Stretch":
-      return [require('../../../assets/exercises/Triceps_Stretch.jpg')];
+      return [require('../../../assets/exercises/Triceps_Stretch.webp')];
     case "Tuck_Crunch":
-      return [require('../../../assets/exercises/Tuck_Crunch.jpg'), require('../../../assets/exercises/Tuck_Crunch_end.jpg')];
+      return [require('../../../assets/exercises/Tuck_Crunch.webp'), require('../../../assets/exercises/Tuck_Crunch_end.webp')];
     case "Two-Arm_Dumbbell_Preacher_Curl":
-      return [require('../../../assets/exercises/Two-Arm_Dumbbell_Preacher_Curl.jpg'), require('../../../assets/exercises/Two-Arm_Dumbbell_Preacher_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Two-Arm_Dumbbell_Preacher_Curl.webp'), require('../../../assets/exercises/Two-Arm_Dumbbell_Preacher_Curl_end.webp')];
     case "Two-Arm_Kettlebell_Clean":
-      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Clean.jpg')];
+      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Clean.webp')];
     case "Two-Arm_Kettlebell_Jerk":
-      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Jerk.jpg')];
+      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Jerk.webp')];
     case "Two-Arm_Kettlebell_Military_Press":
-      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Military_Press.jpg'), require('../../../assets/exercises/Two-Arm_Kettlebell_Military_Press_end.jpg')];
+      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Military_Press.webp'), require('../../../assets/exercises/Two-Arm_Kettlebell_Military_Press_end.webp')];
     case "Two-Arm_Kettlebell_Row":
-      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Row.jpg'), require('../../../assets/exercises/Two-Arm_Kettlebell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Two-Arm_Kettlebell_Row.webp'), require('../../../assets/exercises/Two-Arm_Kettlebell_Row_end.webp')];
     case "Underhand_Cable_Pulldowns":
-      return [require('../../../assets/exercises/Underhand_Cable_Pulldowns.jpg'), require('../../../assets/exercises/Underhand_Cable_Pulldowns_end.jpg')];
+      return [require('../../../assets/exercises/Underhand_Cable_Pulldowns.webp'), require('../../../assets/exercises/Underhand_Cable_Pulldowns_end.webp')];
     case "Upper_Back-Leg_Grab":
-      return [require('../../../assets/exercises/Upper_Back-Leg_Grab.jpg')];
+      return [require('../../../assets/exercises/Upper_Back-Leg_Grab.webp')];
     case "Upper_Back_Stretch":
-      return [require('../../../assets/exercises/Upper_Back_Stretch.jpg')];
+      return [require('../../../assets/exercises/Upper_Back_Stretch.webp')];
     case "Upright_Barbell_Row":
-      return [require('../../../assets/exercises/Upright_Barbell_Row.jpg'), require('../../../assets/exercises/Upright_Barbell_Row_end.jpg')];
+      return [require('../../../assets/exercises/Upright_Barbell_Row.webp'), require('../../../assets/exercises/Upright_Barbell_Row_end.webp')];
     case "Upright_Cable_Row":
-      return [require('../../../assets/exercises/Upright_Cable_Row.jpg'), require('../../../assets/exercises/Upright_Cable_Row_end.jpg')];
+      return [require('../../../assets/exercises/Upright_Cable_Row.webp'), require('../../../assets/exercises/Upright_Cable_Row_end.webp')];
     case "Upright_Row_-_With_Bands":
-      return [require('../../../assets/exercises/Upright_Row_-_With_Bands.jpg'), require('../../../assets/exercises/Upright_Row_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Upright_Row_-_With_Bands.webp'), require('../../../assets/exercises/Upright_Row_-_With_Bands_end.webp')];
     case "Upward_Stretch":
-      return [require('../../../assets/exercises/Upward_Stretch.jpg')];
+      return [require('../../../assets/exercises/Upward_Stretch.webp')];
     case "V-Bar_Pulldown":
-      return [require('../../../assets/exercises/V-Bar_Pulldown.jpg'), require('../../../assets/exercises/V-Bar_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/V-Bar_Pulldown.webp'), require('../../../assets/exercises/V-Bar_Pulldown_end.webp')];
     case "V-Bar_Pullup":
-      return [require('../../../assets/exercises/V-Bar_Pullup.jpg'), require('../../../assets/exercises/V-Bar_Pullup_end.jpg')];
+      return [require('../../../assets/exercises/V-Bar_Pullup.webp'), require('../../../assets/exercises/V-Bar_Pullup_end.webp')];
     case "Vertical_Swing":
-      return [require('../../../assets/exercises/Vertical_Swing.jpg')];
+      return [require('../../../assets/exercises/Vertical_Swing.webp')];
     case "Walking_Treadmill":
-      return [require('../../../assets/exercises/Walking_Treadmill.jpg')];
+      return [require('../../../assets/exercises/Walking_Treadmill.webp')];
     case "Weighted_Ball_Hyperextension":
-      return [require('../../../assets/exercises/Weighted_Ball_Hyperextension.jpg'), require('../../../assets/exercises/Weighted_Ball_Hyperextension_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Ball_Hyperextension.webp'), require('../../../assets/exercises/Weighted_Ball_Hyperextension_end.webp')];
     case "Weighted_Ball_Side_Bend":
-      return [require('../../../assets/exercises/Weighted_Ball_Side_Bend.jpg'), require('../../../assets/exercises/Weighted_Ball_Side_Bend_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Ball_Side_Bend.webp'), require('../../../assets/exercises/Weighted_Ball_Side_Bend_end.webp')];
     case "Weighted_Bench_Dip":
-      return [require('../../../assets/exercises/Weighted_Bench_Dip.jpg'), require('../../../assets/exercises/Weighted_Bench_Dip_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Bench_Dip.webp'), require('../../../assets/exercises/Weighted_Bench_Dip_end.webp')];
     case "Weighted_Crunches":
-      return [require('../../../assets/exercises/Weighted_Crunches.jpg'), require('../../../assets/exercises/Weighted_Crunches_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Crunches.webp'), require('../../../assets/exercises/Weighted_Crunches_end.webp')];
     case "Weighted_Jump_Squat":
-      return [require('../../../assets/exercises/Weighted_Jump_Squat.jpg'), require('../../../assets/exercises/Weighted_Jump_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Jump_Squat.webp'), require('../../../assets/exercises/Weighted_Jump_Squat_end.webp')];
     case "Weighted_Pull_Ups":
-      return [require('../../../assets/exercises/Weighted_Pull_Ups.jpg'), require('../../../assets/exercises/Weighted_Pull_Ups_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Pull_Ups.webp'), require('../../../assets/exercises/Weighted_Pull_Ups_end.webp')];
     case "Weighted_Sissy_Squat":
-      return [require('../../../assets/exercises/Weighted_Sissy_Squat.jpg'), require('../../../assets/exercises/Weighted_Sissy_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Sissy_Squat.webp'), require('../../../assets/exercises/Weighted_Sissy_Squat_end.webp')];
     case "Weighted_Sit-Ups_-_With_Bands":
-      return [require('../../../assets/exercises/Weighted_Sit-Ups_-_With_Bands.jpg'), require('../../../assets/exercises/Weighted_Sit-Ups_-_With_Bands_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Sit-Ups_-_With_Bands.webp'), require('../../../assets/exercises/Weighted_Sit-Ups_-_With_Bands_end.webp')];
     case "Weighted_Squat":
-      return [require('../../../assets/exercises/Weighted_Squat.jpg'), require('../../../assets/exercises/Weighted_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Weighted_Squat.webp'), require('../../../assets/exercises/Weighted_Squat_end.webp')];
     case "Wide-Grip_Barbell_Bench_Press":
-      return [require('../../../assets/exercises/Wide-Grip_Barbell_Bench_Press.jpg'), require('../../../assets/exercises/Wide-Grip_Barbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Barbell_Bench_Press.webp'), require('../../../assets/exercises/Wide-Grip_Barbell_Bench_Press_end.webp')];
     case "Wide-Grip_Decline_Barbell_Bench_Press":
-      return [require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Bench_Press.jpg'), require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Bench_Press_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Bench_Press.webp'), require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Bench_Press_end.webp')];
     case "Wide-Grip_Decline_Barbell_Pullover":
-      return [require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Pullover.jpg'), require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Pullover_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Pullover.webp'), require('../../../assets/exercises/Wide-Grip_Decline_Barbell_Pullover_end.webp')];
     case "Wide-Grip_Lat_Pulldown":
-      return [require('../../../assets/exercises/Wide-Grip_Lat_Pulldown.jpg'), require('../../../assets/exercises/Wide-Grip_Lat_Pulldown_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Lat_Pulldown.webp'), require('../../../assets/exercises/Wide-Grip_Lat_Pulldown_end.webp')];
     case "Wide-Grip_Pulldown_Behind_The_Neck":
-      return [require('../../../assets/exercises/Wide-Grip_Pulldown_Behind_The_Neck.jpg'), require('../../../assets/exercises/Wide-Grip_Pulldown_Behind_The_Neck_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Pulldown_Behind_The_Neck.webp'), require('../../../assets/exercises/Wide-Grip_Pulldown_Behind_The_Neck_end.webp')];
     case "Wide-Grip_Rear_Pull-Up":
-      return [require('../../../assets/exercises/Wide-Grip_Rear_Pull-Up.jpg'), require('../../../assets/exercises/Wide-Grip_Rear_Pull-Up_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Rear_Pull-Up.webp'), require('../../../assets/exercises/Wide-Grip_Rear_Pull-Up_end.webp')];
     case "Wide-Grip_Standing_Barbell_Curl":
-      return [require('../../../assets/exercises/Wide-Grip_Standing_Barbell_Curl.jpg'), require('../../../assets/exercises/Wide-Grip_Standing_Barbell_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Wide-Grip_Standing_Barbell_Curl.webp'), require('../../../assets/exercises/Wide-Grip_Standing_Barbell_Curl_end.webp')];
     case "Wide_Stance_Barbell_Squat":
-      return [require('../../../assets/exercises/Wide_Stance_Barbell_Squat.jpg'), require('../../../assets/exercises/Wide_Stance_Barbell_Squat_end.jpg')];
+      return [require('../../../assets/exercises/Wide_Stance_Barbell_Squat.webp'), require('../../../assets/exercises/Wide_Stance_Barbell_Squat_end.webp')];
     case "Wide_Stance_Stiff_Legs":
-      return [require('../../../assets/exercises/Wide_Stance_Stiff_Legs.jpg')];
+      return [require('../../../assets/exercises/Wide_Stance_Stiff_Legs.webp')];
     case "Wind_Sprints":
-      return [require('../../../assets/exercises/Wind_Sprints.jpg'), require('../../../assets/exercises/Wind_Sprints_end.jpg')];
+      return [require('../../../assets/exercises/Wind_Sprints.webp'), require('../../../assets/exercises/Wind_Sprints_end.webp')];
     case "Windmills":
-      return [require('../../../assets/exercises/Windmills.jpg')];
+      return [require('../../../assets/exercises/Windmills.webp')];
     case "Worlds_Greatest_Stretch":
-      return [require('../../../assets/exercises/Worlds_Greatest_Stretch.jpg')];
+      return [require('../../../assets/exercises/Worlds_Greatest_Stretch.webp')];
     case "Wrist_Circles":
-      return [require('../../../assets/exercises/Wrist_Circles.jpg')];
+      return [require('../../../assets/exercises/Wrist_Circles.webp')];
     case "Wrist_Roller":
-      return [require('../../../assets/exercises/Wrist_Roller.jpg'), require('../../../assets/exercises/Wrist_Roller_end.jpg')];
+      return [require('../../../assets/exercises/Wrist_Roller.webp'), require('../../../assets/exercises/Wrist_Roller_end.webp')];
     case "Wrist_Rotations_with_Straight_Bar":
-      return [require('../../../assets/exercises/Wrist_Rotations_with_Straight_Bar.jpg'), require('../../../assets/exercises/Wrist_Rotations_with_Straight_Bar_end.jpg')];
+      return [require('../../../assets/exercises/Wrist_Rotations_with_Straight_Bar.webp'), require('../../../assets/exercises/Wrist_Rotations_with_Straight_Bar_end.webp')];
     case "Yoke_Walk":
-      return [require('../../../assets/exercises/Yoke_Walk.jpg')];
+      return [require('../../../assets/exercises/Yoke_Walk.webp')];
     case "Zercher_Squats":
-      return [require('../../../assets/exercises/Zercher_Squats.jpg'), require('../../../assets/exercises/Zercher_Squats_end.jpg')];
+      return [require('../../../assets/exercises/Zercher_Squats.webp'), require('../../../assets/exercises/Zercher_Squats_end.webp')];
     case "Zottman_Curl":
-      return [require('../../../assets/exercises/Zottman_Curl.jpg'), require('../../../assets/exercises/Zottman_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Zottman_Curl.webp'), require('../../../assets/exercises/Zottman_Curl_end.webp')];
     case "Zottman_Preacher_Curl":
-      return [require('../../../assets/exercises/Zottman_Preacher_Curl.jpg'), require('../../../assets/exercises/Zottman_Preacher_Curl_end.jpg')];
+      return [require('../../../assets/exercises/Zottman_Preacher_Curl.webp'), require('../../../assets/exercises/Zottman_Preacher_Curl_end.webp')];
     default:
       return undefined;
   }

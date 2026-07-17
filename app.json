@@ -32,6 +32,11 @@
     "plugins": [
       "expo-localization",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f138e98f-effd-4694-a7a1-5623a95d008b"
+      }
+    }
   }
 }

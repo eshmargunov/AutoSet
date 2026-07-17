@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -21,6 +22,11 @@ const IMAGE_MAP_OUT = path.join(ROOT, 'src', 'db', 'seed', 'imageMap.generated.t
 const TARGET_SETS_DEFAULT = 3;
 const TARGET_REPS_DEFAULT = 10;
 const CONCURRENCY = 20;
+// Detail screen renders frames at `w-full h-56` — 720px covers ~2x pixel
+// density on a typical ~360dp-wide phone without shipping full-res source
+// frames the UI never displays at that size.
+const IMAGE_WIDTH = 720;
+const IMAGE_QUALITY = 75;
 
 // Mirrors classifyExclusion() in src/db/seed/enrichment.ts (the auto-selection
 // pool gate). Duplicated here — rather than imported — because this script
@@ -61,7 +67,11 @@ async function downloadImage(url, dest) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
   const buffer = Buffer.from(await res.arrayBuffer());
-  await writeFile(dest, buffer);
+  const webp = await sharp(buffer)
+    .resize({ width: IMAGE_WIDTH, withoutEnlargement: true })
+    .webp({ quality: IMAGE_QUALITY })
+    .toBuffer();
+  await writeFile(dest, webp);
 }
 
 async function runWithConcurrency(items, limit, worker) {
@@ -134,11 +144,11 @@ async function main() {
   );
   await mkdir(IMAGES_DIR, { recursive: true });
   const downloadJobs = exercises.flatMap((e) => {
-    const jobs = [{ url: `${IMAGE_BASE_URL}/${e.images[0]}`, dest: path.join(IMAGES_DIR, `${e.id}.jpg`) }];
+    const jobs = [{ url: `${IMAGE_BASE_URL}/${e.images[0]}`, dest: path.join(IMAGES_DIR, `${e.id}.webp`) }];
     if (isPooled(e) && e.images[1]) {
       jobs.push({
         url: `${IMAGE_BASE_URL}/${e.images[1]}`,
-        dest: path.join(IMAGES_DIR, `${e.id}_end.jpg`),
+        dest: path.join(IMAGES_DIR, `${e.id}_end.webp`),
       });
     }
     return jobs;
@@ -172,9 +182,9 @@ export const exerciseMusclesSeed: ExerciseMuscleSeed[] = ${JSON.stringify(exerci
   // detail screen.
   const imageMapCases = exercises
     .map((e) => {
-      const frames = [`require('../../../assets/exercises/${e.id}.jpg')`];
+      const frames = [`require('../../../assets/exercises/${e.id}.webp')`];
       if (isPooled(e) && e.images[1]) {
-        frames.push(`require('../../../assets/exercises/${e.id}_end.jpg')`);
+        frames.push(`require('../../../assets/exercises/${e.id}_end.webp')`);
       }
       return `    case ${JSON.stringify(e.id)}:\n      return [${frames.join(', ')}];`;
     })
