@@ -58,6 +58,7 @@ gym-app/
 │   ├── i18n/                 # i18next setup + locales/en, locales/ru translation JSON
 │   └── utils/                 # General-purpose utilities
 ├── drizzle/                    # Generated SQL migrations + snapshots (drizzle-kit)
+├── scripts/                     # One-off/build-time scripts (e.g. generate-exercise-seed.mjs)
 ├── assets/                    # Icons, images, fonts
 ├── __tests__/                  # Tests
 ├── app.json                    # Expo config

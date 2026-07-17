@@ -479,11 +479,11 @@ with full context, not repeated here). Ordered roughly by product impact.
    — so `scoreExercise`'s `-Infinity` equipment exclusion never fires for any
    real user today. The scoring logic supports per-user equipment
    constraints; nothing calls it with real constraints. See PRODUCT.md.
-4. **Two independently-maintained constants must be kept in sync by hand:**
-   `RECENT_SESSIONS_TO_EXCLUDE` (`workout/api.ts`, `= 3`) and the length of
-   `RECENCY_PENALTY` (`scoring.ts`, 3 entries). Nothing enforces they match —
-   drift either one and the DB fetches more or less history than the penalty
-   curve actually consumes (silent, not a crash).
+4. ~~Two independently-maintained constants must be kept in sync by hand~~ —
+   **resolved.** `RECENT_SESSIONS_TO_EXCLUDE` in `workout/api.ts` is now
+   `= RECENCY_HISTORY_LENGTH`, imported directly from `scoring.ts` rather than
+   a separately hardcoded `3`, so the two can no longer drift apart. Kept as
+   item 4 (not renumbered) so cross-references from ROADMAP.md stay valid.
 5. **Zero automated test coverage for `workout/api.ts`.** Rotation-entry
    selection (`determineNextRotationEntry`), session/position creation, and
    preference persistence are only verified by hand (emulator + one-off

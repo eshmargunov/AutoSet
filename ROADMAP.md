@@ -77,9 +77,101 @@ backlog" entry for what's still deferred beyond this.
 - [ ] No CI workflow yet (`.github/workflows/` doesn't exist) — tests/lint/
       typecheck are only run locally, see Stage 2.
 
+## Backlog (from the 2026-07-17 competitor-analysis planning session)
+
+> Source: a separate planning conversation (competitor analysis + backlog
+> revision + Google Play timeline), handed off via `HANDOFF.md` in the repo
+> root. That handoff describes changes made to a *different* copy of this
+> file that wasn't actually pasted back into this conversation — the items
+> below are reconstructed from its summary and **cross-checked against the
+> current code**, not copied blind. A few of the handoff's P0/P1 items turned
+> out to already be done (or already partly scaffolded) by the time this
+> reconciliation happened; that's noted inline. If the original session's
+> full ROADMAP.md (in particular any P2 items beyond what's listed here) is
+> still available, paste it in and this section can be replaced with the
+> real diff.
+
+**Competitor analysis** — three Google Play apps: Leap Fitness "Gym Workout
+Tracker" (10M+ installs), Fitness Online (5M+), GymKeeper (500K+). Positioning
+that came out of it: **feel like GymKeeper (fast, honest, offline), think
+like Fitbod (generation with progression memory), avoid Leap's monetization
+traps.**
+
+**Anti-backlog (guardrails, not features)** — never paywall individual
+exercises or basic logging; paywall generation/analytics instead. Also
+reaffirmed: weight/target suggestions are presented as suggestions, not hard
+targets (competitor lesson — hard targets demotivate users when missed).
+
+### P0 — blocks a personal/internal APK
+
+- [ ] Rest timer + local notifications (foreground/background-safe — timer
+      notification bugs are a known rating-killer in this app category).
+      Confirmed not started: no rest-timer or `expo-notifications` code
+      exists yet anywhere in `src/`.
+- [x] ~~Drawer menu: workout history, profile~~ — **already done, differently.**
+      This item in the handoff was carried over from an older draft of this
+      ROADMAP (see Stage 4 item 6 above): history and profile shipped as two
+      bottom tabs instead of a drawer, with history inline on the Home tab.
+      Nothing further needed here.
+- [ ] **History-first weight prefill** — if an exercise has logged sets, last
+      actual performance should override `estimateStartingWeightKg`;
+      estimation becomes cold-start fallback only. Data already exists in
+      `sets` and is already queried via `getLastPerformance` /
+      `useLastPerformance` — but as of now that hook is only used to show a
+      +/- delta next to the weight input on the active workout screen
+      (`ActiveExerciseCard` in `app/workout/[id]/index.tsx`), it does **not**
+      feed `initialWeight`'s prefill yet. Confirmed still open.
+- [ ] Undo for a completed set on the active workout screen — confirmed not
+      built (no delete/undo affordance on logged sets in
+      `app/workout/[id]/index.tsx`).
+- [ ] EAS Build `preview` profile producing an installable APK — **partially
+      done**: `eas.json` already has a `preview` profile
+      (`distribution: internal`), but it doesn't set `android.buildType`, so
+      it likely still emits an AAB rather than a directly-installable APK by
+      EAS's default. Needs `"android": { "buildType": "apk" }` added to that
+      profile (or confirmation it already resolves to APK) before treating
+      this as done.
+
+### P1 — cheap hardening / near-term
+
+- [x] ~~Derive `RECENT_SESSIONS_TO_EXCLUDE` from `RECENCY_PENALTY.length`~~ —
+      **already done in code.** `workout/api.ts` already has
+      `RECENT_SESSIONS_TO_EXCLUDE = RECENCY_HISTORY_LENGTH`, imported from
+      `scoring.ts` — see ALGORITHM.md §6 item 4 (updated to reflect this).
+- [ ] Jest fix enabling `workout/api.ts` tests (ALGORITHM.md §6 item 5) —
+      `moduleNameMapper` for `@/` + an `expo-sqlite` mock, or drizzle over
+      in-memory `better-sqlite3` in tests. Confirmed still open — there is
+      currently no `jest.config.js`/`.ts`/`.mjs` at the repo root and no
+      `"jest"` key in `package.json` at all; existing tests only pass because
+      the pure-TS files under test (`scoring.ts`, `enrichment.ts`, etc.) need
+      nothing beyond the default babel-jest transform from `babel.config.js`.
+      Unblocks safely touching `api.ts` for the P0 items above.
+- [ ] Equipment-availability filtering — promoted from "Open decisions
+      carried forward" above; wire a real per-user equipment list into
+      `buildWorkoutContext` instead of "every equipment type in the DB".
+
+### P2
+
+Not detailed in the handoff summary available to this conversation — no
+items reconstructed here. Revisit once the source session's full backlog is
+available.
+
 ## Stage 6 — Publishing prep — not started
 
 Note: paid version is planned — revisit Google Play monetization setup (in-app purchases / paid app listing) and make sure only free-exercise-db-derived content ships, per the licensing decision above.
+
+Concrete publishing sequence (from the 2026-07-17 planning session):
+
+1. Google Play closed testing has a hard external constraint for new personal
+   developer accounts: **≥12 opted-in testers for 14 consecutive days**
+   before production access is granted. Start closed testing **in parallel
+   with the P1 backlog work above, not after** — the 14-day clock doesn't
+   need P1 finished first.
+2. Ship the P0 backlog items above (rest timer/notifications, weight
+   prefill, undo, EAS preview APK) before opening closed testing, since
+   those are the items most likely to generate bad early tester feedback if
+   missing.
+3. Target: production release **late September – October 2026**.
 
 ## Stage 7 — Post-launch — not started
 
@@ -89,6 +181,7 @@ Note: paid version is planned — revisit Google Play monetization setup (in-app
   `scoring.ts` but currently a no-op in production, since `buildWorkoutContext`
   treats *every* equipment type in the DB as available to every user rather
   than reading a real per-user equipment list — see ALGORITHM.md §6 item 3.
+  **Promoted to P1** (2026-07-17 planning session) — see the "Backlog" section above.
 - Exercise substitution on the workout screen — **partially resolved**:
   disliking an exercise now triggers an automatic same-tier swap within the
   active session (ALGORITHM.md §1c, Stage 4 item 7 above). A dedicated
@@ -100,6 +193,14 @@ Note: paid version is planned — revisit Google Play monetization setup (in-app
   built. The weighting itself is still an uncalibrated first guess, see
   ALGORITHM.md §6 item 2.
 - Russian localization of exercise instructions — deferred; if pursued, translate free-exercise-db's own instructions rather than reusing any other dataset's translated text
+- Styling: NativeWind vs. `src/theme/tokens.ts` + inline styles — **resolved**
+  (2026-07-17): theme tokens are declared canonical in CLAUDE.md, matching
+  what every screen actually does today; NativeWind stays installed but
+  isn't the pattern to write new screens against. Still genuinely open from
+  that same planning session and **not resolved here** (product/design
+  calls, not something to infer from existing code): dark-only vs. dual
+  (light/dark) theme for MVP — recommendation on the table was dark-only —
+  and the accent color choice.
 - Workout selection algorithm — **resolved, was stale**: the Stage 0 bullet
   above (fixed 3-way rotation Back+Biceps / Chest+Triceps / Legs+Shoulders,
   2-random-exercises-per-group selection) describes the *original* MVP
