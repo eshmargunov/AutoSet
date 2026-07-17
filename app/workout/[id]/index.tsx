@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { CloseIcon } from '@/components/ui/CloseIcon';
 import { NumericStepper } from '@/components/ui/NumericStepper';
 import { Pill } from '@/components/ui/Pill';
 import { RestTimerBar } from '@/components/ui/RestTimerBar';
@@ -36,7 +37,7 @@ export default function WorkoutScreen() {
   const sessionId = Number(id);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { session, isLoading, logSet, toggleCompleted, finish, swapExercise } = useWorkoutSession(
+  const { session, isLoading, logSet, undoLastSet, toggleCompleted, finish, swapExercise } = useWorkoutSession(
     sessionId,
     user?.id,
   );
@@ -145,6 +146,7 @@ export default function WorkoutScreen() {
                   await logSet(workoutExercise.id, weight, reps);
                   restTimer.start();
                 }}
+                onUndoLastSet={() => undoLastSet(workoutExercise.id)}
                 onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
                 onSwap={() => handleSwap(workoutExercise.id)}
               />
@@ -217,6 +219,7 @@ type ActiveExerciseCardProps = {
   wasSwapped: boolean;
   onOpenDetail: () => void;
   onLogSet: (weight: number, reps: number) => Promise<void>;
+  onUndoLastSet: () => Promise<void>;
   onToggleCompleted: (completed: boolean) => Promise<void>;
   onSwap: () => Promise<void>;
 };
@@ -251,6 +254,7 @@ function ActiveExerciseCard({
   wasSwapped,
   onOpenDetail,
   onLogSet,
+  onUndoLastSet,
   onToggleCompleted,
   onSwap,
 }: ActiveExerciseCardProps) {
@@ -259,6 +263,7 @@ function ActiveExerciseCard({
   const [reps, setReps] = useState(workoutExercise.targetReps);
   const [isSwapping, setIsSwapping] = useState(false);
   const [isLogging, setIsLogging] = useState(false);
+  const [isUndoing, setIsUndoing] = useState(false);
   const lastPerformance = useLastPerformance(user?.id, workoutExercise.exerciseId);
   const [hasEditedWeight, setHasEditedWeight] = useState(false);
 
@@ -306,6 +311,17 @@ function ActiveExerciseCard({
       await onSwap();
     } finally {
       setIsSwapping(false);
+    }
+  }
+
+  async function handleUndoLastSet() {
+    if (isUndoing) return;
+    setIsUndoing(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      await onUndoLastSet();
+    } finally {
+      setIsUndoing(false);
     }
   }
 
@@ -367,17 +383,60 @@ function ActiveExerciseCard({
         </Pressable>
       </View>
 
-      <SetHistoryRow sets={workoutExercise.sets} targetSets={workoutExercise.targetSets} />
+      <SetHistoryRow
+        sets={workoutExercise.sets}
+        targetSets={workoutExercise.targetSets}
+        isUndoing={isUndoing}
+        onUndoLastSet={handleUndoLastSet}
+      />
     </Card>
   );
 }
 
-function SetHistoryRow({ sets, targetSets }: { sets: ExerciseSet[]; targetSets: number }) {
+type SetHistoryRowProps = {
+  sets: ExerciseSet[];
+  targetSets: number;
+  isUndoing: boolean;
+  onUndoLastSet: () => void;
+};
+
+// Only the most recent set gets an undo affordance — see undoLastSet in
+// workout/api.ts for why arbitrary mid-list deletion isn't offered.
+function SetHistoryRow({ sets, targetSets, isUndoing, onUndoLastSet }: SetHistoryRowProps) {
+  const { t } = useTranslation('workout');
+
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md }}>
-      {sets.map((set) => (
-        <Pill key={set.id} tone="success" label={`${set.weight} × ${set.reps}`} />
-      ))}
+      {sets.map((set, index) => {
+        const isLast = index === sets.length - 1;
+        if (!isLast) {
+          return <Pill key={set.id} tone="success" label={`${set.weight} × ${set.reps}`} />;
+        }
+        return (
+          <Pressable
+            key={set.id}
+            onPress={onUndoLastSet}
+            disabled={isUndoing}
+            accessibilityLabel={t('undoSetAccessibility')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.xs,
+              alignSelf: 'flex-start',
+              backgroundColor: colors.successMuted,
+              borderRadius: radii.pill,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.xs,
+              opacity: isUndoing ? 0.5 : 1,
+            }}
+          >
+            <Text variant="caption" style={{ color: colors.success, fontWeight: '600' }}>
+              {`${set.weight} × ${set.reps}`}
+            </Text>
+            <CloseIcon size={12} color={colors.success} />
+          </Pressable>
+        );
+      })}
       {sets.length < targetSets && <PendingSetPip number={sets.length + 1} />}
     </View>
   );

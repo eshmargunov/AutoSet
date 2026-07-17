@@ -9,6 +9,7 @@ import {
   setExerciseCompleted,
   setWorkoutSessionFeedback,
   swapWorkoutExercise,
+  undoLastSet,
 } from '../api';
 import type { WorkoutFeedback } from '../api';
 import type { WorkoutSessionDetail } from '../types';
@@ -17,6 +18,7 @@ export type UseWorkoutSession = {
   session: WorkoutSessionDetail | null;
   isLoading: boolean;
   logSet: (workoutExerciseId: number, weight: number, reps: number) => Promise<void>;
+  undoLastSet: (workoutExerciseId: number) => Promise<void>;
   toggleCompleted: (workoutExerciseId: number, completed: boolean) => Promise<void>;
   finish: () => Promise<void>;
   swapExercise: (workoutExerciseId: number) => Promise<{ ok: true } | { ok: false; reason: string }>;
@@ -52,6 +54,11 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     await reload();
   }
 
+  async function handleUndoLastSet(workoutExerciseId: number) {
+    await undoLastSet(workoutExerciseId);
+    await reload();
+  }
+
   async function toggleCompleted(workoutExerciseId: number, completed: boolean) {
     await setExerciseCompleted(workoutExerciseId, completed);
     await reload();
@@ -83,5 +90,14 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     await reload();
   }
 
-  return { session, isLoading, logSet: handleLogSet, toggleCompleted, finish, swapExercise, setFeedback };
+  return {
+    session,
+    isLoading,
+    logSet: handleLogSet,
+    undoLastSet: handleUndoLastSet,
+    toggleCompleted,
+    finish,
+    swapExercise,
+    setFeedback,
+  };
 }

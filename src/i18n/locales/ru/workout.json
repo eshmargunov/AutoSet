@@ -20,6 +20,7 @@
   "swappedBadge": "Ротация",
   "cannotSwapTitle": "Не удалось заменить упражнение",
   "setLinePrefix": "Подход {{number}}:",
+  "undoSetAccessibility": "Отменить последний подход",
   "noReplacementMessage": "Нет равноценной замены для этой группы мышц.",
   "lastTime": "Прошлый раз",
   "weightLabel": "Вес",

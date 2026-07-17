@@ -141,9 +141,18 @@ targets (competitor lesson — hard targets demotivate users when missed).
       (`react-hooks/set-state-in-effect`, `react-hooks/refs`) rejects both
       the effect-based version and a ref-based "has the user edited" guard,
       so that guard is plain `useState` instead.
-- [ ] Undo for a completed set on the active workout screen — confirmed not
-      built (no delete/undo affordance on logged sets in
-      `app/workout/[id]/index.tsx`).
+- [x] **Undo for a logged set** (2026-07-18) — `undoLastSet` (`workout/api.ts`)
+      removes only the *most recently* logged set for an exercise, not an
+      arbitrary one, so `setNumber` stays contiguous for whatever gets
+      logged next (a mid-list delete would risk a future insert colliding
+      with a surviving `setNumber`, since `logSet` always assigns
+      `existing.length + 1`). If the removed set had pushed the exercise
+      over its target set count, its `completed` flag is cleared so it
+      re-enters the active rotation instead of silently staying "done" with
+      fewer sets than intended. UI: the last logged-set pill on the active
+      workout screen becomes a tap target with a close glyph
+      (`CloseIcon`) — earlier pills for the same exercise stay
+      non-interactive.
 - [x] EAS Build `preview` profile producing an installable APK — `eas.json`'s
       `preview` profile now has `"android": { "buildType": "apk" }` set
       (2026-07-17), so `eas build --profile preview --platform android`
@@ -188,9 +197,13 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
    need P1 finished first.
 2. Ship the P0 backlog items above before opening closed testing, since
    those are the items most likely to generate bad early tester feedback if
-   missing. Rest timer/notifications, the EAS preview APK profile, and
-   history-first weight prefill are done as of 2026-07-17/18 (rest timer
-   still needs on-device verification, see above); set-undo remains.
+   missing. **All P0 items are now done** (2026-07-17/18) — rest
+   timer/notifications, the EAS preview APK profile, history-first weight
+   prefill, and set-undo. The one open caveat: rest timer/notifications
+   still needs on-device verification (permission prompt, Android
+   notification channel, actual background delivery), not just
+   typecheck/lint/test/bundle — see the Backlog entry above. Closed testing
+   can start as soon as that's confirmed.
 3. Target: production release **late September – October 2026**.
 
 ## Stage 7 — Post-launch — not started

@@ -386,6 +386,42 @@ export async function logSet(workoutExerciseId: number, weight: number, reps: nu
   });
 }
 
+// Removes the most recently logged set for this exercise — a quick fix for
+// a mis-tap (wrong weight/reps, or "Finish set" pressed twice), not a
+// general set editor: only the last set is eligible, so setNumber stays
+// contiguous for whatever gets logged next (logSet always assigns
+// existing.length + 1 — deleting a set from the middle would let a future
+// insert collide with a surviving setNumber). If removing it drops the
+// exercise below its target set count, un-marks it as completed so it
+// re-enters the active rotation instead of silently staying "done" with
+// fewer sets than intended.
+export async function undoLastSet(workoutExerciseId: number): Promise<void> {
+  const existing = await db
+    .select({ id: sets.id, setNumber: sets.setNumber })
+    .from(sets)
+    .where(eq(sets.workoutExerciseId, workoutExerciseId));
+  if (existing.length === 0) return;
+  const lastSet = existing.reduce((latest, set) => (set.setNumber > latest.setNumber ? set : latest));
+
+  const [workoutExercise] = await db
+    .select({ targetSets: workoutExercises.targetSets })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.id, workoutExerciseId));
+
+  // Synchronous callback: the expo-sqlite driver runs transactions
+  // synchronously (see startWorkoutSession above for the same constraint).
+  await db.transaction((tx) => {
+    tx.delete(sets).where(eq(sets.id, lastSet.id)).run();
+    const remainingCount = existing.length - 1;
+    if (workoutExercise && remainingCount < workoutExercise.targetSets) {
+      tx.update(workoutExercises)
+        .set({ completed: false })
+        .where(eq(workoutExercises.id, workoutExerciseId))
+        .run();
+    }
+  });
+}
+
 export async function setExerciseCompleted(workoutExerciseId: number, completed: boolean): Promise<void> {
   await db.update(workoutExercises).set({ completed }).where(eq(workoutExercises.id, workoutExerciseId));
 }

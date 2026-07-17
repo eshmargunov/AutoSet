@@ -16,6 +16,7 @@
   "swappedBadge": "Rotated",
   "cannotSwapTitle": "Cannot swap exercise",
   "setLinePrefix": "Set {{number}}:",
+  "undoSetAccessibility": "Undo last set",
   "noReplacementMessage": "No equal-cost replacement exercise is available for this muscle group.",
   "lastTime": "Last time",
   "weightLabel": "Weight",
