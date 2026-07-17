@@ -124,13 +124,12 @@ targets (competitor lesson — hard targets demotivate users when missed).
 - [ ] Undo for a completed set on the active workout screen — confirmed not
       built (no delete/undo affordance on logged sets in
       `app/workout/[id]/index.tsx`).
-- [ ] EAS Build `preview` profile producing an installable APK — **partially
-      done**: `eas.json` already has a `preview` profile
-      (`distribution: internal`), but it doesn't set `android.buildType`, so
-      it likely still emits an AAB rather than a directly-installable APK by
-      EAS's default. Needs `"android": { "buildType": "apk" }` added to that
-      profile (or confirmation it already resolves to APK) before treating
-      this as done.
+- [x] EAS Build `preview` profile producing an installable APK — `eas.json`'s
+      `preview` profile now has `"android": { "buildType": "apk" }` set
+      (2026-07-17), so `eas build --profile preview --platform android`
+      produces an installable `.apk` rather than the default `.aab`. Not yet
+      run end-to-end against a real EAS account — verify the actual build
+      succeeds before relying on it for tester distribution.
 
 ### P1 — cheap hardening / near-term
 
