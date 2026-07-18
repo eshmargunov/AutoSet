@@ -556,7 +556,7 @@ function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps)
           {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
         </Text>
         <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
-          {tCount(t, i18n.language, 'workout:setsCount', workoutExercise.targetSets)} ·{' '}
+          {tCount(t, i18n.language, 'workout:setsCount', workoutExercise.sets.length)} ·{' '}
           {t('workout:targetPrefix')} {workoutExercise.targetSets}×{workoutExercise.targetReps}
         </Text>
       </View>
