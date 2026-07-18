@@ -222,7 +222,7 @@ export default function WorkoutScreen() {
 
       <Sheet
         ref={finishSheetRef}
-        snapPoints={[isIncomplete ? '38%' : '32%']}
+        snapPoints={[isIncomplete ? '30%' : '26%']}
         onClose={() => setIsFinishSheetOpen(false)}
       >
         {isIncomplete ? (
