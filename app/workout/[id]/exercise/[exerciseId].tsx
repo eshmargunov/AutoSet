@@ -65,6 +65,10 @@ export default function ExerciseDetailScreen() {
 
   const exerciseImageFrames = getExerciseImages(exercise.id);
 
+  // Priority split per ALGORITHM.md: 3 = curated staple, 2 = standard
+  // equipped strength work, 1 = everything else in-pool.
+  const priorityTier = exercise.priority === 3 ? 'staple' : exercise.priority === 2 ? 'standard' : 'optional';
+
   async function handleDislike() {
     const wasDisliked = preference.preference === 'disliked';
     await preference.dislike();
@@ -110,9 +114,14 @@ export default function ExerciseDetailScreen() {
           ))}
         </View>
 
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xs }}>
           {t('workout:targetPrefix')} {t('workout:setsCount', { count: targetSets })} ×{' '}
           {t('workout:repsCount', { count: targetReps })}
+        </Text>
+
+        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+          {t('workout:detail.priorityLabel', { value: exercise.priority })} (
+          {t(`workout:detail.priorityTier.${priorityTier}`)})
         </Text>
 
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg }}>

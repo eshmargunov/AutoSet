@@ -65,6 +65,12 @@
     "findingReplacement": "Ищем замену...",
     "backToWorkout": "Назад к тренировке",
     "noReplacementTitle": "Нет доступной замены",
+    "priorityLabel": "Приоритет: {{value}}/3",
+    "priorityTier": {
+      "staple": "базовое",
+      "standard": "стандартное",
+      "optional": "опциональное"
+    },
     "history": {
       "tab": "История",
       "emptyState": "Выполните это упражнение в тренировке, чтобы увидеть историю",

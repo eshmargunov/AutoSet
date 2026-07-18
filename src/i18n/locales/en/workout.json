@@ -61,6 +61,12 @@
     "findingReplacement": "Finding replacement...",
     "backToWorkout": "Back to workout",
     "noReplacementTitle": "No replacement available",
+    "priorityLabel": "Priority: {{value}}/3",
+    "priorityTier": {
+      "staple": "staple",
+      "standard": "standard",
+      "optional": "optional"
+    },
     "history": {
       "tab": "History",
       "emptyState": "Log this exercise in a workout to see its history",
