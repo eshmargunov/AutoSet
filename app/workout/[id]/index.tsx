@@ -33,6 +33,11 @@ import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features
 import { tCount, translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 
+// Mirrors the emoji set on the post-workout summary screen's feedback picker
+// (app/workout/[id]/summary.tsx) — shown read-only here once a completed
+// session already has a rating.
+const FEEDBACK_EMOJI: Record<WorkoutFeedback, string> = { poor: '🙁', average: '😐', excellent: '🙂' };
+
 export default function WorkoutScreen() {
   const { t } = useTranslation(['workout', 'common', 'muscleGroups']);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -160,9 +165,17 @@ export default function WorkoutScreen() {
             <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
           ))}
         </View>
-        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.sm }}>
-          {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm }}>
+          <Text variant="caption" color="textSecondary">
+            {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
+          </Text>
+          {isReadOnly && session.feedback && (
+            <Pill
+              tone="neutral"
+              label={`${FEEDBACK_EMOJI[session.feedback]} ${t(`workout:summary.feedback.${session.feedback}`)}`}
+            />
+          )}
+        </View>
 
         <SessionProgressBar
           total={session.exercises.length}
