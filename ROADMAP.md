@@ -50,8 +50,9 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 6. [x] Workout history & profile — built as two bottom tabs (Home, Profile) instead of the originally planned drawer menu: workout history turned out to fit naturally as an inline list on the Home tab, so no drawer or separate history screen was built. Profile screen also grew beyond the original PRODUCT.md field list — now collects gender and birth date (age is derived, not stored) alongside height/weight/fitness level/goal, with form validation. See PRODUCT.md "Navigation" (updated) for the current shape.
 7. [x] Exercise substitution (partial) — disliking an exercise that's part of the *active* session now triggers `swapWorkoutExercise`, swapping it for a same-priority-tier replacement (see ALGORITHM.md §1c). A dedicated swap control independent of disliking is still not built.
 8. [x] Exercise detail screen consolidation — merged the standalone Progress tab into the exercise detail screen as a second "History" tab (PR weight, latest weight, session count, line chart via react-native-gifted-charts), alongside the existing "Instructions" tab. There is no separate Progress screen anymore.
-9. [x] Rest timer + local notifications (2026-07-17) — auto-starts a 90s
-       countdown after each logged set, floating bar on the workout screen
+9. [x] Rest timer + local notifications (2026-07-17, default changed to 60s
+       on 2026-07-18) — auto-starts a countdown after each logged set,
+       floating bar on the workout screen
        with +15s/skip (`RestTimerBar`, `useRestTimer`, `restTimerStore` — the
        first real use of the Zustand dependency, since the timer needs to
        survive navigating to the exercise detail screen and back). A local

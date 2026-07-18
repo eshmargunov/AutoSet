@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useRestTimerStore } from '@/store/restTimerStore';
 
-const DEFAULT_REST_SECONDS = 90;
+const DEFAULT_REST_SECONDS = 60;
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 

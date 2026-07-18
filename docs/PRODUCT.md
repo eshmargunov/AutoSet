@@ -176,7 +176,7 @@ duplicated here).
 
 ## Rest timer
 
-A 90-second countdown starts automatically after every logged set, shown as
+A 60-second countdown starts automatically after every logged set, shown as
 a floating bar at the bottom of the workout screen (not a blocking modal —
 the exercise list stays scrollable and usable while resting). The user can
 add 15 seconds or skip it entirely; there's no per-exercise or per-user
