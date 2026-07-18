@@ -10,7 +10,8 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "seed:fetch": "node scripts/generate-exercise-seed.mjs"
+    "seed:fetch": "node scripts/generate-exercise-seed.mjs",
+    "eas-build-post-install": "node scripts/generate-exercise-seed.mjs"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
