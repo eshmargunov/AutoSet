@@ -41,11 +41,13 @@
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.0.1",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.0.0",
     "@types/react": "~19.2.0",
     "babel-plugin-inline-import": "^3.0.0",
     "babel-preset-expo": "~57.0.0",
+    "better-sqlite3": "^12.11.1",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.18.0",
     "eslint-config-expo": "^57.0.0",

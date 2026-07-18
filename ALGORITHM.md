@@ -642,13 +642,20 @@ with full context, not repeated here). Ordered roughly by product impact.
    `= RECENCY_HISTORY_LENGTH`, imported directly from `scoring.ts` rather than
    a separately hardcoded `3`, so the two can no longer drift apart. Kept as
    item 4 (not renumbered) so cross-references from ROADMAP.md stay valid.
-5. **Zero automated test coverage for `workout/api.ts`.** Rotation-entry
-   selection (`determineNextRotationEntry`), session/position creation, and
-   preference persistence are only verified by hand (emulator + one-off
-   simulation scripts in chat history) — confirmed structurally impossible
-   under the current Jest setup as-is (`require('../src/features/workout/api')`
-   fails immediately: no `@/` path-alias mapping and no `expo-sqlite` mock).
-   Only the pure, DB-free `scoring.ts` / `enrichment.ts` layer is unit tested.
+5. ~~Zero automated test coverage for `workout/api.ts`~~ — **resolved.**
+   `jest.config.js` now maps `@/` path aliases and redirects `@/db/client` to
+   an in-memory `better-sqlite3` instance (`__tests__/testUtils/dbClient.ts`,
+   migrated via the real `drizzle/` SQL files), so `api.ts` runs against real
+   SQL instead of the native `expo-sqlite` client. `__tests__/workoutApi.test.ts`
+   covers session creation, muscle-group rotation across sessions,
+   `swapWorkoutExercise` (including the exhausted-pool error case), and
+   `logSet`/`undoLastSet`. Writing this surfaced a real tie-break bug —
+   `determineNextRotationEntry` and every other `orderBy(desc(startedAt))` /
+   `orderBy(desc(completedAt))` query in `api.ts` had no secondary sort key,
+   so two sessions/sets created within the same millisecond could be ordered
+   ambiguously by SQLite; fixed by adding `desc(id)` as a tiebreaker
+   everywhere "most recent" matters. Kept as item 5 (not renumbered) so
+   cross-references from ROADMAP.md stay valid.
 6. **~14–17 pooled exercises have `pattern: null`** (exotic movements like
    `Neck_Press`, `Isometric_Wipers`). MMR diversity for those falls back to
    `force` + muscle overlap only — weaker than pattern-based diversity for

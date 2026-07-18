@@ -84,10 +84,10 @@ backlog" entry for what's still deferred beyond this.
       `scoring.ts` + `weightEstimation.ts` + `enrichment.ts` (+
       `seed-enrichment.integration.test.ts` against the real generated
       dataset), `rotation.ts`, i18n setup (`i18n.test.ts`), and profile form
-      validation (`profileValidation.test.ts`). Still open: any automated
-      coverage for `workout/api.ts` itself (session creation, rotation,
-      swap) — see ALGORITHM.md §6 item 5 for why that's currently
-      structurally hard under the Jest setup.
+      validation (`profileValidation.test.ts`).
+- [x] `workout/api.ts` coverage (session creation, rotation, swap) against a
+      real in-memory DB (2026-07-18) — see the Backlog/P1 entry below and
+      ALGORITHM.md §6 item 5.
 - [ ] No CI workflow yet (`.github/workflows/` doesn't exist) — tests/lint/
       typecheck are only run locally, see Stage 2.
 
@@ -167,14 +167,21 @@ targets (competitor lesson — hard targets demotivate users when missed).
       **already done in code.** `workout/api.ts` already has
       `RECENT_SESSIONS_TO_EXCLUDE = RECENCY_HISTORY_LENGTH`, imported from
       `scoring.ts` — see ALGORITHM.md §6 item 4 (updated to reflect this).
-- [ ] Jest fix enabling `workout/api.ts` tests (ALGORITHM.md §6 item 5) —
-      `moduleNameMapper` for `@/` + an `expo-sqlite` mock, or drizzle over
-      in-memory `better-sqlite3` in tests. Confirmed still open — there is
-      currently no `jest.config.js`/`.ts`/`.mjs` at the repo root and no
-      `"jest"` key in `package.json` at all; existing tests only pass because
-      the pure-TS files under test (`scoring.ts`, `enrichment.ts`, etc.) need
-      nothing beyond the default babel-jest transform from `babel.config.js`.
-      Unblocks safely touching `api.ts` for the P0 items above.
+- [x] **Jest fix enabling `workout/api.ts` tests** (2026-07-18, ALGORITHM.md
+      §6 item 5) — new root `jest.config.js` maps `@/` path aliases and
+      redirects `@/db/client` to an in-memory `better-sqlite3` instance
+      (`__tests__/testUtils/dbClient.ts`, schema applied via the real
+      `drizzle/` migrations — the `drizzle-orm/sqlite-core` query builder is
+      driver-agnostic, so `schema.ts`/`api.ts` needed no test-specific
+      changes). `__tests__/workoutApi.test.ts` covers session creation,
+      rotation across sessions, `swapWorkoutExercise` (incl. the
+      exhausted-pool error), and `logSet`/`undoLastSet`. Found and fixed a
+      real bug along the way: several `orderBy(desc(startedAt))`/
+      `orderBy(desc(completedAt))` queries in `api.ts` had no secondary sort
+      key, so sessions/sets created within the same millisecond (as happens
+      when tests run back-to-back) could be ordered ambiguously — added
+      `desc(id)` as a tiebreaker everywhere "most recent" drives rotation or
+      history logic.
 - [ ] Equipment-availability filtering — promoted from "Open decisions
       carried forward" above; wire a real per-user equipment list into
       `buildWorkoutContext` instead of "every equipment type in the DB".

@@ -52,7 +52,10 @@ async function determineNextRotationEntry(userId: number) {
     .select({ id: workoutSessions.id })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
-    .orderBy(desc(workoutSessions.startedAt))
+    // id as a tiebreaker: startedAt alone can collide (e.g. two sessions
+    // created within the same millisecond), and an ambiguous "most recent"
+    // pick here would desync the rotation.
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
     .limit(1);
 
   if (!lastCompleted) return MUSCLE_GROUP_ROTATION[0];
@@ -123,7 +126,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .select({ id: workoutSessions.id, feedback: workoutSessions.feedback })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
-    .orderBy(desc(workoutSessions.startedAt))
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
   // recentSessions is ordered newest-first and already limited to the same
   // window smoothFeedback weights over, so this reuses the query rather
@@ -253,7 +256,7 @@ export async function getInProgressSession(userId: number): Promise<{ id: number
     .select({ id: workoutSessions.id })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'in_progress')))
-    .orderBy(desc(workoutSessions.startedAt))
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
     .limit(1);
   return row ?? null;
 }
@@ -263,7 +266,7 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
     .select()
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
-    .orderBy(desc(workoutSessions.startedAt));
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id));
 
   if (sessions.length === 0) return [];
 
@@ -455,7 +458,7 @@ export async function getLastPerformance(userId: number, exerciseId: string): Pr
         eq(workoutExercises.exerciseId, exerciseId),
       ),
     )
-    .orderBy(desc(sets.completedAt))
+    .orderBy(desc(sets.completedAt), desc(sets.id))
     .limit(1);
   return row ?? null;
 }
@@ -486,7 +489,7 @@ export async function getLastSessionSets(userId: number, exerciseId: string): Pr
         eq(workoutExercises.exerciseId, exerciseId),
       ),
     )
-    .orderBy(desc(workoutSessions.startedAt));
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id));
 
   return latestSessionSets(rows);
 }
@@ -626,7 +629,7 @@ export async function getLastWorkoutFeedback(userId: number): Promise<WorkoutFee
     .select({ feedback: workoutSessions.feedback })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
-    .orderBy(desc(workoutSessions.startedAt))
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
   return smoothFeedback(recentSessions.map((s) => s.feedback));
 }
