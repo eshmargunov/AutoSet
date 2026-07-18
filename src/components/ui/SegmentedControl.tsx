@@ -36,6 +36,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               flex: 1,
               alignItems: 'center',
               paddingVertical: 10,
+              paddingHorizontal: 4,
               backgroundColor: selected ? colors.primary : 'transparent',
               borderLeftWidth: index > 0 ? 1 : 0,
               borderLeftColor: colors.border,
@@ -44,7 +45,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             <Text
               variant="body"
               color={selected ? 'onPrimary' : 'textSecondary'}
-              style={{ fontWeight: selected ? '600' : '400' }}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ fontWeight: selected ? '600' : '400', textAlign: 'center' }}
             >
               {option.label}
             </Text>

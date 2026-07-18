@@ -97,7 +97,13 @@ export default function ExerciseDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <Text variant="display" style={{ marginBottom: spacing.lg }}>
+        <Text
+          variant="display"
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={{ marginBottom: spacing.lg }}
+        >
           {t(`exercises:${exercise.id}`, { defaultValue: exercise.name })}
         </Text>
 

@@ -31,7 +31,14 @@ export function Tile({ label, tone = 'neutral', children }: Props) {
         paddingHorizontal: spacing.xs,
       }}
     >
-      <Text variant="caption" color="textSecondary">
+      <Text
+        variant="caption"
+        color="textSecondary"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={{ textAlign: 'center' }}
+      >
         {label}
       </Text>
       <View style={{ marginTop: spacing.xs }}>{children}</View>
