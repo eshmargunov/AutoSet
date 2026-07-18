@@ -21,10 +21,11 @@ import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
+import { tCount } from '@/i18n';
 import { colors, spacing } from '@/theme/tokens';
 
 export default function ExerciseDetailScreen() {
-  const { t } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
+  const { t, i18n } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
   const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
     id: string;
     exerciseId: string;
@@ -121,8 +122,8 @@ export default function ExerciseDetailScreen() {
         </View>
 
         <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xs }}>
-          {t('workout:targetPrefix')} {t('workout:setsCount', { count: targetSets })} ×{' '}
-          {t('workout:repsCount', { count: targetReps })}
+          {t('workout:targetPrefix')} {tCount(t, i18n.language, 'workout:setsCount', targetSets)} ×{' '}
+          {tCount(t, i18n.language, 'workout:repsCount', targetReps)}
         </Text>
 
         <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>

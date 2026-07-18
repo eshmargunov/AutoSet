@@ -30,7 +30,7 @@ import { matchRotationKey } from '@/features/workout/rotation';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features/workout/weightEstimation';
-import { translateMuscleGroupNames } from '@/i18n';
+import { tCount, translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export default function WorkoutScreen() {
@@ -546,7 +546,7 @@ type ExerciseRowProps = {
 };
 
 function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps) {
-  const { t } = useTranslation(['workout', 'exercises']);
+  const { t, i18n } = useTranslation(['workout', 'exercises']);
   const [pressed, setPressed] = useState(false);
 
   const row = (
@@ -556,8 +556,8 @@ function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps)
           {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
         </Text>
         <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
-          {t('workout:setsCount', { count: workoutExercise.targetSets })} · {t('workout:targetPrefix')}{' '}
-          {workoutExercise.targetSets}×{workoutExercise.targetReps}
+          {tCount(t, i18n.language, 'workout:setsCount', workoutExercise.targetSets)} ·{' '}
+          {t('workout:targetPrefix')} {workoutExercise.targetSets}×{workoutExercise.targetReps}
         </Text>
       </View>
       <View

@@ -7,6 +7,7 @@ import ruExerciseInstructions from '../src/i18n/locales/ru/exerciseInstructions.
 import ruExercises from '../src/i18n/locales/ru/exercises.json';
 import ruMuscleGroups from '../src/i18n/locales/ru/muscleGroups.json';
 import ruWorkout from '../src/i18n/locales/ru/workout.json';
+import { tCount } from '../src/i18n/plural';
 
 // Exercises the bundled translation resources directly through i18next,
 // without going through src/i18n/index.ts's initI18n() — that module reads
@@ -73,16 +74,25 @@ describe('i18n resources', () => {
     expect(i18n.t(`muscleGroups:${name}`, { defaultValue: name })).toBe(expected);
   });
 
+  // Uses tCount (src/i18n/plural.ts), not i18next's own count-based key
+  // suffixing — on-device this Hermes build has no Intl.PluralRules, which
+  // i18next's PluralResolver requires, so it silently degrades to an
+  // English one/other rule and every Russian count above 1 resolves to the
+  // same "_other" key. Node's Intl works fine, so exercising i18next's
+  // built-in resolver here would pass without ever catching that. tCount
+  // resolves the CLDR category itself instead, so this test exercises the
+  // exact function the app calls at runtime.
   it.each([
     [1, '1 подход'],
     [2, '2 подхода'],
     [4, '4 подхода'],
     [5, '5 подходов'],
+    [11, '11 подходов'],
     [21, '21 подход'],
   ])('resolves the correct Russian plural form for setsCount(%i)', async (count, expected) => {
     const i18n = await createTestI18n();
     await i18n.changeLanguage('ru');
-    expect(i18n.t('workout:setsCount', { count })).toBe(expected);
+    expect(tCount(i18n.t.bind(i18n), 'ru', 'workout:setsCount', count)).toBe(expected);
   });
 
   it.each([
@@ -92,7 +102,16 @@ describe('i18n resources', () => {
   ])('resolves the correct Russian plural form for repsCount(%i)', async (count, expected) => {
     const i18n = await createTestI18n();
     await i18n.changeLanguage('ru');
-    expect(i18n.t('workout:repsCount', { count })).toBe(expected);
+    expect(tCount(i18n.t.bind(i18n), 'ru', 'workout:repsCount', count)).toBe(expected);
+  });
+
+  it.each([
+    [1, '1 set'],
+    [2, '2 sets'],
+    [5, '5 sets'],
+  ])('resolves the correct English plural form for setsCount(%i)', async (count, expected) => {
+    const i18n = await createTestI18n();
+    expect(tCount(i18n.t.bind(i18n), 'en', 'workout:setsCount', count)).toBe(expected);
   });
 
   it('interpolates values into a templated key', async () => {

@@ -88,6 +88,12 @@ export function translateMuscleGroupNames(t: TFunction<any>, names: string[]): s
     .join(' + ');
 }
 
+// Re-exported so call sites can `import { tCount } from '@/i18n'` alongside
+// translateMuscleGroupNames above, instead of reaching into './plural'
+// directly. See that module for why this bypasses i18next's own
+// pluralization rather than using its automatic count-based key suffixing.
+export { tCount } from './plural';
+
 // Resources are bundled JSON and the language lookup above is synchronous, so
 // there's no real async work here — init at module load (rather than in a
 // useEffect) so i18next is already registered with react-i18next before the
