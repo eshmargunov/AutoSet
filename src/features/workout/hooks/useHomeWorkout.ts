@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { getCompletedSessions, getInProgressSession, startWorkoutSession } from '../api';
 import type { CompletedSessionSummary } from '../types';
@@ -16,25 +17,31 @@ export function useHomeWorkout(userId: number | undefined): UseHomeWorkout {
   const [history, setHistory] = useState<CompletedSessionSummary[]>([]);
   // Loading is derived by comparing the userId a fetch resolved for against
   // the current one, rather than toggled imperatively — avoids an extra
-  // synchronous render whenever userId changes (see useEffect below).
+  // synchronous render whenever userId changes (see the focus effect below).
   const [loadedUserId, setLoadedUserId] = useState<number | undefined>(undefined);
   const [isStarting, setIsStarting] = useState(false);
 
-  useEffect(() => {
-    if (!userId) return;
-    let cancelled = false;
-    Promise.all([getInProgressSession(userId), getCompletedSessions(userId)]).then(
-      ([inProgress, completed]) => {
-        if (cancelled) return;
-        setInProgressSessionId(inProgress?.id ?? null);
-        setHistory(completed);
-        setLoadedUserId(userId);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
+  // Refetches on every focus (not just mount) — e.g. pausing an in-progress
+  // workout navigates back here, and the "Start"/"Resume" button needs to
+  // reflect that a session now exists instead of the stale pre-workout
+  // state. Mirrors useWorkoutSession's own useFocusEffect for the same reason.
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      let cancelled = false;
+      Promise.all([getInProgressSession(userId), getCompletedSessions(userId)]).then(
+        ([inProgress, completed]) => {
+          if (cancelled) return;
+          setInProgressSessionId(inProgress?.id ?? null);
+          setHistory(completed);
+          setLoadedUserId(userId);
+        },
+      );
+      return () => {
+        cancelled = true;
+      };
+    }, [userId]),
+  );
 
   async function start(): Promise<number> {
     if (!userId) throw new Error('No current user');
