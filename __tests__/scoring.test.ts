@@ -12,6 +12,7 @@ import {
   orderSession,
   pickForGroup,
   scoreExercise,
+  smoothFeedback,
   softmaxSample,
   splitPreferences,
   type Exercise,
@@ -186,6 +187,28 @@ describe('scoreExercise', () => {
     const youngAge = scoreExercise(expertExercise, makeContext({ age: 30 }));
     expect(noAge).toBe(youngAge);
     expect(nullAge).toBe(youngAge);
+  });
+
+  test('ageFit is a flat threshold penalty, not a continuous per-year scale', () => {
+    // Age 0 (falsy, treated as "no age") isn't representative here — compare
+    // two ages both past the threshold instead: the penalty must be
+    // identical, not grow further with age.
+    const expertExercise = makeExercise({ id: 'a', level: 'expert' });
+    const justOverThreshold = scoreExercise(expertExercise, makeContext({ age: 55 }));
+    const wellOverThreshold = scoreExercise(expertExercise, makeContext({ age: 90 }));
+    expect(justOverThreshold).toBe(wellOverThreshold);
+  });
+
+  test('ageFit stacks additively with levelFit rather than replacing it', () => {
+    // An expert exercise for an over-threshold beginner user should carry
+    // both the existing levelFit gap penalty (-1.5, two levels above
+    // beginner) and the extra ageFit penalty (-0.4) — not just one or the
+    // other.
+    const expertExercise = makeExercise({ id: 'a', level: 'expert' });
+    const beginnerCtx = makeContext({ level: 'beginner' });
+    const withoutAge = scoreExercise(expertExercise, beginnerCtx);
+    const withAge = scoreExercise(expertExercise, { ...beginnerCtx, age: 60 });
+    expect(withoutAge - withAge).toBeCloseTo(0.4, 5);
   });
 });
 
@@ -440,6 +463,58 @@ describe('splitPreferences', () => {
       { exerciseId: 'b', preference: 'disliked' },
     ]);
     for (const id of likes) expect(dislikes.has(id)).toBe(false);
+  });
+});
+
+describe('smoothFeedback', () => {
+  test('no rated sessions in the window yields null', () => {
+    expect(smoothFeedback([])).toBeNull();
+    expect(smoothFeedback([null, null, undefined])).toBeNull();
+  });
+
+  test('a single rating reproduces the pre-smoothing behavior exactly (full weight, renormalized to 1)', () => {
+    expect(smoothFeedback(['excellent'])).toBe('excellent');
+    expect(smoothFeedback(['poor'])).toBe('poor');
+    expect(smoothFeedback(['average'])).toBe('average');
+  });
+
+  test('null/undefined entries (unrated sessions) are dropped, not treated as a neutral data point', () => {
+    // If the null counted as 'average', the trend would soften toward
+    // average instead of matching the single real rating exactly.
+    expect(smoothFeedback([null, 'excellent', undefined])).toBe('excellent');
+  });
+
+  test('a recent poor rating can outweigh two older excellents, unlike "just the most recent"', () => {
+    // Newest-first: poor, excellent, excellent. Weighted score = 0.5*(-1) +
+    // 0.3*1 + 0.2*1 = 0, which lands on 'average' — the streak of good
+    // sessions tempers the one recent bad one, rather than flipping the
+    // whole next session to 'poor' the way reading only ratings[0] would.
+    expect(smoothFeedback(['poor', 'excellent', 'excellent'])).toBe('average');
+  });
+
+  test('a consistent streak (not just the latest) still resolves to that rating', () => {
+    expect(smoothFeedback(['excellent', 'excellent', 'excellent'])).toBe('excellent');
+    expect(smoothFeedback(['poor', 'poor', 'poor'])).toBe('poor');
+  });
+
+  test('two excellents outweigh one poor, and vice versa', () => {
+    expect(smoothFeedback(['excellent', 'excellent', 'poor'])).toBe('excellent');
+    expect(smoothFeedback(['poor', 'poor', 'excellent'])).toBe('poor');
+  });
+
+  test('fewer than the full window renormalizes weights rather than diluting toward average', () => {
+    // Newest-first, only 2 ratings: weighted score = (0.5*1 + 0.3*(-1)) /
+    // (0.5 + 0.3) = 0.25, inside the +-1/3 'average' band — distinct from
+    // what a 3-slot dilution (treating the missing 3rd as 'average') would
+    // give (0.2), which is also 'average' here, but the renormalized score
+    // is what a longer streak of just these two ratings should converge to.
+    expect(smoothFeedback(['excellent', 'poor'])).toBe('average');
+  });
+
+  test('only the most recent entries within the window are considered', () => {
+    // A 4th (oldest) entry beyond the 3-session window must not affect the
+    // result — three 'excellent's dominate regardless of what's further back.
+    expect(smoothFeedback(['excellent', 'excellent', 'excellent', 'poor'])).toBe('excellent');
   });
 });
 

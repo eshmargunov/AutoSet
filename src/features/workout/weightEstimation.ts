@@ -88,6 +88,12 @@ const FEEDBACK_WEIGHT_MULTIPLIER: Record<WorkoutFeedback, number> = {
   excellent: 1.05,
 };
 
+// Cold-start-only estimate: a demographic/equipment heuristic for an
+// exercise the user has never logged a single set of. The moment real
+// history exists for this exact exercise, estimateProgressedWeightKg below
+// (real logged performance, projected via Epley) takes over entirely — see
+// its doc comment. This function stays as the fallback for that first-ever
+// set, since there's nothing real to project from yet.
 export function estimateStartingWeightKg(
   exercise: EstimationInput,
   user: UserBody,
@@ -123,6 +129,78 @@ export function estimateStartingWeightKg(
     feedbackAdjustment *
     genderAdjustment *
     ageAdjustment;
+  return roundToIncrement(raw, PLATE_INCREMENT_KG);
+}
+
+// ---------- Per-exercise progression from real logged history ----------
+//
+// Epley formula: 1RM ≈ weight × (1 + reps/30). Chosen over Brzycki
+// (weight × 36 / (37 − reps)) because Brzycki's denominator approaches
+// zero/negative as reps -> 37 — this app's rep ranges never get that high
+// (max 12, see BASE_SETS_REPS below), but Epley is the more common default
+// in training apps (Strong, Hevy, etc.) and, being a straight linear
+// formula, its inverse (weightForTargetReps) gives one self-consistent
+// round-trip instead of needing a separate %1RM-by-reps lookup table.
+function estimateOneRepMax(weight: number, reps: number): number {
+  return weight * (1 + reps / 30);
+}
+
+// Inverse of estimateOneRepMax: the weight that should let the user hit
+// exactly `targetReps` at the given estimated one-rep max.
+function weightForTargetReps(oneRepMax: number, targetReps: number): number {
+  return oneRepMax / (1 + targetReps / 30);
+}
+
+export type LoggedSet = { weight: number; reps: number };
+
+/**
+ * Narrows every completed-session set for an exercise (as api.ts's
+ * getLastSessionSets queries them — every historical set, ordered
+ * newest-session-first) down to just the sets from the single most recent
+ * session, discarding older sessions entirely. Pulled out of api.ts as a
+ * pure function (same reasoning as splitPreferences in scoring.ts) so this
+ * "which session's history counts" rule is unit-testable without a real
+ * database — api.ts can't be exercised in Jest as-is.
+ */
+export function latestSessionSets(
+  rows: { sessionId: number; weight: number; reps: number }[],
+): LoggedSet[] {
+  if (rows.length === 0) return [];
+  const latestSessionId = rows[0].sessionId;
+  return rows.filter((r) => r.sessionId === latestSessionId).map((r) => ({ weight: r.weight, reps: r.reps }));
+}
+
+/**
+ * Real per-exercise progression from logged history — takes over from the
+ * demographic estimateStartingWeightKg above the moment any history exists
+ * for this exact exercise (see that function's doc comment). Projects the
+ * best (highest estimated 1RM) set from the user's most recently completed
+ * session that included this exercise up to an estimated one-rep max via
+ * Epley, then back down to a suggested weight for `targetReps` via the same
+ * formula's inverse — "best of that session" rather than a single set, so
+ * one fatigued last set doesn't undercut the whole estimate.
+ *
+ * This is also what replaces a naive hit/miss check ("did they get all the
+ * prescribed reps last time"): reps actually performed vs. reps prescribed
+ * is exactly what the Epley formula is built from, so hitting (or
+ * exceeding) the old target naturally raises the projected 1RM and
+ * therefore the new suggested weight, and missing it lowers both —
+ * continuously, proportional to how far off it was, rather than a flat
+ * "+1 plate / repeat / -1 plate" branch.
+ *
+ * Returns null when there's no logged history yet (nothing to project
+ * from) — the caller should fall back to estimateStartingWeightKg.
+ */
+export function estimateProgressedWeightKg(
+  lastSessionSets: LoggedSet[],
+  targetReps: number,
+  lastFeedback: WorkoutFeedback | null = null,
+): number | null {
+  if (lastSessionSets.length === 0) return null;
+
+  const bestOneRepMax = Math.max(...lastSessionSets.map((s) => estimateOneRepMax(s.weight, s.reps)));
+  const feedbackAdjustment = FEEDBACK_WEIGHT_MULTIPLIER[lastFeedback ?? 'average'];
+  const raw = weightForTargetReps(bestOneRepMax, targetReps) * feedbackAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
 }
 

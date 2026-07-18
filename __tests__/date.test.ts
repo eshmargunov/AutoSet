@@ -1,0 +1,46 @@
+// Unit tests for src/utils/date.ts's calculateAge — previously just a
+// display-only helper for the profile screen, now also load-bearing for
+// three separate algorithm behaviors that all key off exact age thresholds
+// (scoring.ts's ageFit, weightEstimation.ts's ageMultiplier and
+// ageSetAdjustment — see ALGORITHM.md §1d/§1e). A birthday-boundary bug here
+// would silently shift every one of those thresholds by up to a year.
+
+import { calculateAge } from '../src/utils/date';
+
+describe('calculateAge', () => {
+  test('a birthday that already happened this year counts the current year', () => {
+    const birthDate = new Date(1990, 0, 1); // Jan 1
+    const today = new Date(2024, 5, 15); // Jun 15 — birthday already passed
+    expect(calculateAge(birthDate, today)).toBe(34);
+  });
+
+  test("a birthday that hasn't happened yet this year doesn't count the current year", () => {
+    const birthDate = new Date(1990, 11, 31); // Dec 31
+    const today = new Date(2024, 0, 1); // Jan 1 — birthday hasn't happened yet
+    expect(calculateAge(birthDate, today)).toBe(33);
+  });
+
+  test('the birthday itself already counts as the new age (>=, not >)', () => {
+    const birthDate = new Date(1990, 5, 15);
+    const today = new Date(2024, 5, 15); // exactly on the birthday
+    expect(calculateAge(birthDate, today)).toBe(34);
+  });
+
+  test('the day before the birthday is still the old age', () => {
+    const birthDate = new Date(1990, 5, 15);
+    const today = new Date(2024, 5, 14); // one day short
+    expect(calculateAge(birthDate, today)).toBe(33);
+  });
+
+  test('a leap-day (Feb 29) birth date is handled without throwing, on both sides of the boundary', () => {
+    const birthDate = new Date(2000, 1, 29); // Feb 29, 2000 (leap year)
+    expect(calculateAge(birthDate, new Date(2024, 1, 28))).toBe(23); // day before
+    expect(calculateAge(birthDate, new Date(2024, 2, 1))).toBe(24); // day after, non-leap year
+  });
+
+  test('defaults to the real current date when no reference date is passed', () => {
+    const today = new Date();
+    const twentyYearsAgo = new Date(today.getFullYear() - 20, today.getMonth(), today.getDate());
+    expect(calculateAge(twentyYearsAgo)).toBe(20);
+  });
+});

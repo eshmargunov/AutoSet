@@ -323,3 +323,54 @@ export function splitPreferences(
   }
   return { likes, dislikes };
 }
+
+// ---------- Feedback trend smoothing ----------
+//
+// Resolves ALGORITHM.md §6 item 8: previously only the single most-recent
+// completed session's feedback drove FEEDBACK_COMPOUND_BIAS /
+// FEEDBACK_SET_ADJUSTMENT / FEEDBACK_WEIGHT_MULTIPLIER, so one noisy rating
+// (a bad night's sleep, one off lift) could swing the next session on its
+// own. This instead recency-weights a short streak of ratings — same
+// window length as RECENCY_HISTORY_LENGTH (the two aren't the same array
+// since they weight different things, but keep them the same length so
+// api.ts's single `.limit(RECENT_SESSIONS_TO_EXCLUDE)` query for recent
+// sessions has enough rows to feed both).
+
+const FEEDBACK_SCORE: Record<WorkoutFeedback, number> = { poor: -1, average: 0, excellent: 1 };
+
+// Most-recent-first. Length must match RECENCY_HISTORY_LENGTH.
+const FEEDBACK_TREND_WEIGHTS = [0.5, 0.3, 0.2];
+
+// Bucket the weighted-average score (range [-1, 1]) back into a tri-state
+// rating so every existing consumer (the three FEEDBACK_* tables above and
+// in weightEstimation.ts) stays unchanged.
+const FEEDBACK_TREND_THRESHOLD = 1 / 3;
+
+/**
+ * Recency-weighted trend across the last few completed sessions' ratings,
+ * NEWEST FIRST (same order as WorkoutContext.history). Sessions with no
+ * rating yet (`feedback === null`, e.g. the user skipped the summary
+ * screen's prompt) are dropped before weighting, not counted as a neutral
+ * 'average' data point — they're missing data, not a rating. A single
+ * available rating reproduces the pre-smoothing behavior exactly (it gets
+ * the full weight, renormalized to 1). Returns null when there's no rated
+ * session in the window at all (brand-new user, or every recent session
+ * unrated).
+ */
+export function smoothFeedback(ratings: (WorkoutFeedback | null | undefined)[]): WorkoutFeedback | null {
+  const rated = ratings.filter((r): r is WorkoutFeedback => r != null).slice(0, FEEDBACK_TREND_WEIGHTS.length);
+  if (rated.length === 0) return null;
+
+  let weightedSum = 0;
+  let weightTotal = 0;
+  rated.forEach((rating, i) => {
+    const weight = FEEDBACK_TREND_WEIGHTS[i];
+    weightedSum += weight * FEEDBACK_SCORE[rating];
+    weightTotal += weight;
+  });
+  const score = weightedSum / weightTotal;
+
+  if (score > FEEDBACK_TREND_THRESHOLD) return 'excellent';
+  if (score < -FEEDBACK_TREND_THRESHOLD) return 'poor';
+  return 'average';
+}

@@ -22,12 +22,13 @@ import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
 import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
+import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
 import { matchRotationKey } from '@/features/workout/rotation';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
-import { estimateStartingWeightKg } from '@/features/workout/weightEstimation';
+import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features/workout/weightEstimation';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -265,6 +266,7 @@ function ActiveExerciseCard({
   const [isLogging, setIsLogging] = useState(false);
   const [isUndoing, setIsUndoing] = useState(false);
   const lastPerformance = useLastPerformance(user?.id, workoutExercise.exerciseId);
+  const lastSessionSets = useLastSessionSets(user?.id, workoutExercise.exerciseId);
   const [hasEditedWeight, setHasEditedWeight] = useState(false);
 
   // History-first prefill, applied via React's "adjust state during
@@ -276,16 +278,23 @@ function ActiveExerciseCard({
   // only has this session's own sets to go on for its synchronous first
   // guess, so it falls straight through to the rough estimateStartingWeightKg
   // estimate on this exercise's first set — even when real logged history
-  // exists, it just hasn't loaded yet (useLastPerformance is async). The
+  // exists, it just hasn't loaded yet (useLastSessionSets is async). The
   // moment it resolves (detected by comparing against the previous render's
-  // value), upgrade the prefill to that real number — but only if the user
-  // hasn't already adjusted the stepper and no set has been logged yet this
-  // session (both of which mean a better signal already applies).
-  const [prevLastPerformance, setPrevLastPerformance] = useState(lastPerformance);
-  if (lastPerformance !== prevLastPerformance) {
-    setPrevLastPerformance(lastPerformance);
-    if (!hasEditedWeight && workoutExercise.sets.length === 0 && lastPerformance) {
-      setWeight(lastPerformance.weight);
+  // value), upgrade the prefill to estimateProgressedWeightKg's real,
+  // logged-history projection — but only if the user hasn't already
+  // adjusted the stepper and no set has been logged yet this session (both
+  // of which mean a better signal already applies). lastSessionSets === []
+  // (loaded, no history) intentionally leaves the cold-start guess in place
+  // — estimateProgressedWeightKg returns null in that case, so there's
+  // nothing to upgrade to.
+  const [prevLastSessionSets, setPrevLastSessionSets] = useState(lastSessionSets);
+  if (lastSessionSets !== prevLastSessionSets) {
+    setPrevLastSessionSets(lastSessionSets);
+    const progressed = lastSessionSets
+      ? estimateProgressedWeightKg(lastSessionSets, workoutExercise.targetReps, lastFeedback)
+      : null;
+    if (!hasEditedWeight && workoutExercise.sets.length === 0 && progressed !== null) {
+      setWeight(progressed);
     }
   }
 

@@ -20,6 +20,7 @@ import {
   orderSession,
   pickForGroup,
   RECENCY_HISTORY_LENGTH,
+  smoothFeedback,
   splitPreferences,
 } from './scoring';
 import type {
@@ -31,8 +32,8 @@ import type {
 } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
-import { estimateTargetSetsReps } from './weightEstimation';
-import type { UserBody } from './weightEstimation';
+import { estimateTargetSetsReps, latestSessionSets } from './weightEstimation';
+import type { LoggedSet, UserBody } from './weightEstimation';
 
 // Derived from scoring.ts's RECENCY_PENALTY table so the two can't drift out
 // of sync (soft recency penalty over the last few sessions).
@@ -124,10 +125,11 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
     .orderBy(desc(workoutSessions.startedAt))
     .limit(RECENT_SESSIONS_TO_EXCLUDE);
-  // recentSessions is ordered newest-first, so [0] is the most recently
-  // completed session — the one whose feedback should autoregulate the
-  // session/targets/weight being generated right now.
-  const recentFeedback: WorkoutFeedback | null = recentSessions[0]?.feedback ?? null;
+  // recentSessions is ordered newest-first and already limited to the same
+  // window smoothFeedback weights over, so this reuses the query rather
+  // than fetching feedback separately — see scoring.ts's smoothFeedback for
+  // why a recency-weighted trend replaces "just the most recent rating."
+  const recentFeedback: WorkoutFeedback | null = smoothFeedback(recentSessions.map((s) => s.feedback));
 
   const history: SessionRecord[] = [];
   if (recentSessions.length > 0) {
@@ -458,6 +460,37 @@ export async function getLastPerformance(userId: number, exerciseId: string): Pr
   return row ?? null;
 }
 
+// Every set logged for this exercise in the user's most recently *completed*
+// session that included it — feeds estimateProgressedWeightKg's real,
+// logged-history weight suggestion (see weightEstimation.ts), as opposed to
+// getLastPerformance above (a single set, for the "last time" UI reference/
+// delta only). Pulls every completed-session set for this exercise rather
+// than joining on a specific session id up front, then narrows to "just the
+// newest session" via latestSessionSets (weightEstimation.ts) — cheap for a
+// single local user's data volume, and avoids a second round-trip to first
+// look up "which session was that." That narrowing is a pure function
+// specifically so it's unit-testable without a real database. Returns []
+// (not null) when there's no history yet, so estimateProgressedWeightKg's
+// own `.length === 0` check is the single source of truth for "nothing to
+// project from."
+export async function getLastSessionSets(userId: number, exerciseId: string): Promise<LoggedSet[]> {
+  const rows = await db
+    .select({ sessionId: workoutSessions.id, weight: sets.weight, reps: sets.reps })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutExercises.sessionId))
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        eq(workoutExercises.exerciseId, exerciseId),
+      ),
+    )
+    .orderBy(desc(workoutSessions.startedAt));
+
+  return latestSessionSets(rows);
+}
+
 // Thrown when no other exercise trains the same muscle group (pool
 // exhausted by exclusions/equipment) — the caller should tell the user there
 // is nothing to swap to rather than silently keeping the original exercise.
@@ -581,18 +614,21 @@ export async function setWorkoutSessionFeedback(
 
 // The rating that should autoregulate the *next* session's exercise
 // selection, target sets/reps, and starting-weight estimate — i.e. the
-// feedback on the most recently completed session. Exposed separately from
-// buildWorkoutContext (which is session-generation-only and not exported)
-// so the workout screen can use the same signal to bias the starting-weight
-// prefill for a brand-new exercise within the *current* in-progress session.
+// same smoothed feedback trend buildWorkoutContext computes (see
+// smoothFeedback in scoring.ts), exposed separately from buildWorkoutContext
+// (which is session-generation-only and not exported) so the workout screen
+// can use the same signal to bias the starting-weight prefill for a
+// brand-new exercise within the *current* in-progress session. Must use the
+// same window/smoothing as buildWorkoutContext, or the two would disagree
+// about what "recent feedback" is for the same session.
 export async function getLastWorkoutFeedback(userId: number): Promise<WorkoutFeedback | null> {
-  const [lastCompleted] = await db
+  const recentSessions = await db
     .select({ feedback: workoutSessions.feedback })
     .from(workoutSessions)
     .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
     .orderBy(desc(workoutSessions.startedAt))
-    .limit(1);
-  return lastCompleted?.feedback ?? null;
+    .limit(RECENT_SESSIONS_TO_EXCLUDE);
+  return smoothFeedback(recentSessions.map((s) => s.feedback));
 }
 
 export async function getExerciseDetail(exerciseId: string): Promise<ExerciseWithMuscles | null> {

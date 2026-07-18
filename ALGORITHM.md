@@ -152,35 +152,55 @@ without turning into a multi-hour bro-split day.
 
 After finishing a workout (`app/workout/[id]/summary.tsx`) the user picks one
 of three ratings — 🙁 poor / 😐 average / 🙂 excellent — persisted as
-`workout_sessions.feedback` (migration `0005_loose_blink.sql`). The rating on
-the most recently **completed** session feeds back into the *next* session as
-an autoregulation signal, on the same three axes the rest of this document
-already covers:
+`workout_sessions.feedback` (migration `0005_loose_blink.sql`). A
+**recency-weighted trend across the last few completed sessions'** ratings
+(`scoring.ts`'s `smoothFeedback`, see below) feeds back into the *next*
+session as an autoregulation signal, on the same three axes the rest of this
+document already covers:
 
 | Signal | Where | Effect |
 |---|---|---|
 | Exercise selection | `scoring.ts`'s `scoreExercise`, via `WorkoutContext.recentFeedback` | `FEEDBACK_COMPOUND_BIAS` nudges the compound-exercise bonus: `poor` (−0.3) leans toward lower-fatigue isolation work, `excellent` (+0.3) leans further into compounds, `average`/no rating yet is a no-op. |
 | Target sets | `weightEstimation.ts`'s `estimateTargetSetsReps` | `FEEDBACK_SET_ADJUSTMENT` shifts the base set count by −1 / 0 / +1, floored at 1 set. |
-| Starting weight | `weightEstimation.ts`'s `estimateStartingWeightKg` | `FEEDBACK_WEIGHT_MULTIPLIER` scales the estimate by 0.9× / 1× / 1.05×. |
+| Starting weight | `weightEstimation.ts`'s `estimateStartingWeightKg` / `estimateProgressedWeightKg` | `FEEDBACK_WEIGHT_MULTIPLIER` scales the estimate by 0.9× / 1× / 1.05× — applied on top of whichever of the two estimators is in play, see §1e. |
 
-`api.ts`'s `buildWorkoutContext` reads the last completed session's feedback
-once and threads it through `ctx.recentFeedback` for both selection
-(`pickForGroup`) and target calculation (`targetsFor`), so `startWorkoutSession`
-and `swapWorkoutExercise` apply the same rating consistently. The weight/target
-estimators are pure functions evaluated client-side rather than persisted
-outright (only `workoutExercises.targetSets`/`targetReps` are stored), so the
-active workout screen (`app/workout/[id]/index.tsx`) and exercise detail
-screen (`app/workout/[id]/exercise/[exerciseId].tsx`) independently fetch the
-same signal via `getLastWorkoutFeedback` / `useLastWorkoutFeedback` — this
-keeps the starting-weight prefill and the displayed target in sync with what
-`startWorkoutSession` actually wrote for that session.
+**Trend smoothing** (`scoring.ts`'s `smoothFeedback`, resolves the tech-debt
+item formerly at §6 item 8): rather than reading only `ratings[0]` (the single
+most-recent session), the last `RECENCY_HISTORY_LENGTH` (3) completed
+sessions' ratings are mapped to a score (`poor: -1, average: 0, excellent: 1`),
+recency-weighted (`FEEDBACK_TREND_WEIGHTS = [0.5, 0.3, 0.2]`, newest first,
+renormalized when fewer than 3 rated sessions exist), and bucketed back to
+`poor`/`average`/`excellent` at a `±1/3` threshold — so every existing
+consumer above keeps working with the same tri-state type, only *which*
+rating it receives changed. Unrated sessions (`feedback === null`, e.g. the
+user skipped the summary prompt) are dropped before weighting rather than
+counted as a neutral `average` data point. A single available rating
+reproduces the old single-session behavior exactly. Concretely: a lone recent
+`poor` after two `excellent` sessions now settles on `average` instead of
+flipping the whole next session to `poor` — a short bad streak still needs to
+be a streak, not one noisy data point, to move the signal.
+
+`api.ts`'s `buildWorkoutContext` computes this once (reusing the same
+`RECENT_SESSIONS_TO_EXCLUDE`-limited query already fetched for the exercise-
+recency penalty, see §1) and threads it through `ctx.recentFeedback` for both
+selection (`pickForGroup`) and target calculation (`targetsFor`), so
+`startWorkoutSession` and `swapWorkoutExercise` apply the same trend
+consistently. The weight/target estimators are pure functions evaluated
+client-side rather than persisted outright (only
+`workoutExercises.targetSets`/`targetReps` are stored), so the active workout
+screen (`app/workout/[id]/index.tsx`) and exercise detail screen
+(`app/workout/[id]/exercise/[exerciseId].tsx`) independently fetch the same
+signal via `getLastWorkoutFeedback` / `useLastWorkoutFeedback` — both now
+query the same `RECENT_SESSIONS_TO_EXCLUDE`-sized window and run it through
+`smoothFeedback`, so they can't disagree with `buildWorkoutContext` about
+what "recent feedback" currently is.
 
 Deliberately a **light nudge, not a hard rule** — same philosophy as the
-temperature/softmax mechanism in §1: a single `poor` rating shouldn't swing
-the next session wildly, since one bad day (sleep, stress, an off lift) is
-noisy signal on its own. The thresholds (±0.3 score bias, ±1 set, ±5–10%
-weight) are initial estimates, not calibrated against outcome data — same
-caveat as `goalFit`/`levelFit` in §6.
+temperature/softmax mechanism in §1: even the smoothed trend shouldn't swing
+a session wildly on its own. The thresholds (±0.3 score bias, ±1 set, ±5–10%
+weight, the `±1/3` bucketing threshold, the `[0.5, 0.3, 0.2]` weights) are
+initial estimates, not calibrated against outcome data — same caveat as
+`goalFit`/`levelFit` in §6.
 
 ---
 
@@ -239,6 +259,70 @@ algorithm, asymmetrically by design:
 Same caveat as `goalFit`/`levelFit`/the feedback thresholds (see §6 item 2 /
 item 8): directionally reasonable, initial estimates, not calibrated against
 outcome data.
+
+Note: `ageMultiplier`/`GENDER_MULTIPLIER` only apply inside
+`estimateStartingWeightKg`, the cold-start estimator for an exercise with no
+logged history yet. The moment real history exists, `estimateProgressedWeightKg`
+(§1e) takes over and neither multiplier applies — the user's own logged
+weight for that exact exercise already reflects their build/sex/age far more
+precisely than a demographic proxy ever could.
+
+---
+
+## 1e. Per-exercise weight progression from logged history
+
+`weightEstimation.ts`'s `estimateStartingWeightKg` (§1d) is a cold-start
+heuristic — a demographic/equipment-fraction estimate for an exercise the
+user has never logged a single set of. It stays that: a fallback, not the
+weight-suggestion engine, the moment real logs for that exact exercise exist.
+
+**`estimateProgressedWeightKg`** takes over at that point. It:
+
+1. Reads every set from the user's most recently **completed** session that
+   included this exact exercise (`api.ts`'s `getLastSessionSets` —
+   `src/features/workout/hooks/useLastSessionSets.ts` on the client side,
+   parallel to `useLastPerformance` but returning the whole session's sets
+   instead of a single row).
+2. Projects each set to an estimated one-rep max via the **Epley formula**:
+   `1RM ≈ weight × (1 + reps/30)`, and takes the **best** (highest) 1RM
+   across that session's sets — so one fatigued last set doesn't undercut a
+   strong first set.
+3. Projects that 1RM back down to a suggested weight for the *current*
+   session's target rep count via the same formula's inverse:
+   `weight = 1RM / (1 + targetReps/30)`.
+4. Scales the result by `FEEDBACK_WEIGHT_MULTIPLIER` (§1b's smoothed trend),
+   same as `estimateStartingWeightKg`.
+
+Epley was chosen over **Brzycki** (`weight × 36 / (37 − reps)`) because
+Brzycki's denominator approaches zero/negative as reps → 37 — this app's rep
+ranges never get that high (max 12, see `BASE_SETS_REPS`), but Epley is the
+more common default in training apps (Strong, Hevy, etc.), and being a
+straight linear formula, its algebraic inverse gives one self-consistent
+round-trip instead of needing a separate %1RM-by-reps lookup table.
+
+**This also *is* the hit/miss signal**, continuously rather than as a
+separate branch: reps actually performed vs. reps prescribed is exactly what
+Epley is built from. Hitting (or exceeding) the old target naturally raises
+the projected 1RM and therefore the new suggested weight; missing it lowers
+both, proportionally to how far short it was — no flat "+1 plate / repeat
+weight / −1 plate" branching logic needed on top.
+
+`app/workout/[id]/index.tsx`'s `ActiveExerciseCard` wires this into the same
+"history-first prefill" pattern §1d's predecessor already used: `initialWeight`
+gives a synchronous first guess via `estimateStartingWeightKg` before
+`useLastSessionSets` resolves (it's async), then a render-time effect upgrades
+the prefill to `estimateProgressedWeightKg`'s result the moment history
+loads — but only if the user hasn't already edited the stepper and hasn't
+logged a set yet this session. `useLastPerformance` (a single most-recent
+set) is kept separately and unchanged — it drives only the "last time" UI
+reference and the weight delta shown next to the stepper, which should stay
+literal, not projected.
+
+Same "directionally reasonable, uncalibrated" caveat as the rest of this
+document: the flat plate-round-off, the "best set of the session" choice
+over e.g. an average or a longer multi-session window, and the Epley formula
+itself are all standard, sensible defaults — not tuned against this app's
+own outcome data.
 
 ---
 
@@ -349,6 +433,37 @@ Use `poolExercises(enriched)` to get the selectable set.
   affect exercise selection or target sets — see §1d for the rationale.
   Unit tested: `__tests__/scoring.test.ts`'s `ageFit` cases,
   `__tests__/weightEstimation.test.ts`'s gender/age cases.
+- **Feedback trend smoothing** (see §1b, resolves former §6 item 8's
+  smoothing half) — `scoring.ts`'s `smoothFeedback` recency-weights the last
+  `RECENCY_HISTORY_LENGTH` completed sessions' ratings instead of reading
+  only the most recent one; `api.ts`'s `buildWorkoutContext` and
+  `getLastWorkoutFeedback` both call it over the same window so they can't
+  disagree. Unit tested: `__tests__/scoring.test.ts`'s `smoothFeedback`
+  describe block (single-rating parity with the old behavior, streak
+  resolution, unrated-session handling, window-length cutoff).
+- **Per-exercise weight progression from logged history** (see §1e) —
+  `weightEstimation.ts`'s `estimateProgressedWeightKg` replaces the
+  demographic/equipment-fraction cold-start estimate the moment real history
+  exists for an exercise: best-set-of-the-last-session projected to an
+  estimated 1RM via Epley, then back down to a suggested weight for the
+  current target rep count via the same formula's inverse — which is also
+  what makes "did they hit the prescribed reps last time" matter
+  continuously, without a separate hit/miss branch. `api.ts`'s
+  `getLastSessionSets` / `useLastSessionSets` feed it, parallel to
+  `getLastPerformance` / `useLastPerformance` (kept unchanged, still the
+  literal single-set "last time" UI reference). The "which session's sets
+  count" narrowing inside `getLastSessionSets` is pulled out as a pure,
+  exported `latestSessionSets` (`weightEstimation.ts`) — same reasoning as
+  `splitPreferences` — so that rule is unit-tested without a database, not
+  just implied by the untestable `api.ts` query. Unit tested:
+  `__tests__/weightEstimation.test.ts`'s `estimateProgressedWeightKg` and
+  `latestSessionSets` describe blocks, plus boundary-exact coverage of the
+  gender/age multipliers in the `estimateStartingWeightKg` block (band edges
+  at 18/40/55/70, exact `GENDER_MULTIPLIER` values, multiplicative
+  stacking), `__tests__/scoring.test.ts`'s added `ageFit` flatness/stacking
+  cases, and a new `__tests__/date.test.ts` for `calculateAge`'s
+  birthday-boundary logic (now load-bearing for all three age-driven
+  behaviors, not just profile display).
 
 ---
 
@@ -451,7 +566,7 @@ later phase.
 |------|------------------|---------|
 | `scoring.ts` | `src/features/workout/scoring.ts` | Scoring + softmax + MMR + `buildWorkout`; also the `WorkoutFeedback` type. |
 | `enrichment.ts` | `src/db/seed/enrichment.ts` | Taxonomy + `STAPLES` + exclusion rules + `classifyExercise` / `enrichAll` / `poolExercises` / `assertEnrichment`. |
-| `weightEstimation.ts` | `src/features/workout/weightEstimation.ts` | `estimateStartingWeightKg` / `estimateTargetSetsReps`, both feedback-autoregulated (see §1b). |
+| `weightEstimation.ts` | `src/features/workout/weightEstimation.ts` | `estimateStartingWeightKg` (cold-start) / `estimateProgressedWeightKg` (real-history, Epley-based — see §1e) / `estimateTargetSetsReps`, all feedback-autoregulated (see §1b). |
 
 ### Wiring example (seed script)
 
@@ -544,13 +659,26 @@ with full context, not repeated here). Ordered roughly by product impact.
 8. **Feedback autoregulation thresholds are uncalibrated** (see §1b) —
    `FEEDBACK_COMPOUND_BIAS`, `FEEDBACK_SET_ADJUSTMENT`, and
    `FEEDBACK_WEIGHT_MULTIPLIER` are initial guesses, not tuned against real
-   outcome data, and only the single most-recent session's rating is
-   considered (no smoothing across a streak of `poor` or `excellent`
-   ratings). Same "directionally reasonable, never calibrated" caveat as
-   item 2.
+   outcome data. Same "directionally reasonable, never calibrated" caveat as
+   item 2. ~~Only the single most-recent session's rating is considered (no
+   smoothing across a streak of `poor` or `excellent` ratings)~~ —
+   **resolved**: `scoring.ts`'s `smoothFeedback` now recency-weights the last
+   `RECENCY_HISTORY_LENGTH` (3) rated sessions instead of reading only
+   `ratings[0]`, see §1b. The *weights* it uses (`[0.5, 0.3, 0.2]`) and the
+   `±1/3` bucketing threshold are themselves uncalibrated, same caveat as the
+   rest of this item.
 9. **Gender/age constants are uncalibrated literature midpoints** (see §1d)
    — `GENDER_MULTIPLIER`, `ageMultiplier`'s stepped bands,
    `AGE_SET_REDUCTION_THRESHOLD`, and `AGE_CAUTION_THRESHOLD`/
    `AGE_CAUTION_PENALTY` are coarse, single-figure approximations of
    population-level averages, not personalized or tuned against this app's
    own usage/outcome data. Same caveat as item 2/8.
+10. **`estimateProgressedWeightKg`'s Epley projection is a standard estimate,
+    not a personalized one** (see §1e) — it only looks at the single most
+    recent completed session for this exercise (no smoothing across several
+    sessions the way §1b's feedback trend now does), "best set of that
+    session" is a reasonable but unvalidated choice over e.g. an average, and
+    Epley itself is a population-level regression that's known to be less
+    accurate at very low reps (1-3) or on a near-failure/highly fatigued set
+    — neither of which the estimator detects or corrects for. Same
+    "directionally reasonable, uncalibrated" caveat as the rest of this list.

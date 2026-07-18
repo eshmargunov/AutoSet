@@ -4,9 +4,12 @@
 // (see ALGORITHM.md §1b).
 
 import {
+  estimateProgressedWeightKg,
   estimateStartingWeightKg,
   estimateTargetSetsReps,
+  latestSessionSets,
   type EstimationInput,
+  type LoggedSet,
   type UserBody,
 } from '../src/features/workout/weightEstimation';
 
@@ -85,6 +88,13 @@ describe('estimateStartingWeightKg', () => {
     expect(female).toBeLessThan(male);
   });
 
+  test('GENDER_MULTIPLIER exact values: male 1x, female 0.7x', () => {
+    // barbell compound, intermediate, BMI/age-neutral: raw before gender = 46kg.
+    const exercise = makeExercise();
+    expect(estimateStartingWeightKg(exercise, makeUser({ gender: 'male' }))).toBe(45); // 46 * 1 -> 45
+    expect(estimateStartingWeightKg(exercise, makeUser({ gender: 'female' }))).toBe(32.5); // 46 * 0.7 = 32.2 -> 32.5
+  });
+
   test('bodyweight-only estimate is 0 regardless of gender', () => {
     const exercise = makeExercise({ equipment: null });
     expect(estimateStartingWeightKg(exercise, makeUser({ gender: 'female' }))).toBe(0);
@@ -97,6 +107,141 @@ describe('estimateStartingWeightKg', () => {
     const older = estimateStartingWeightKg(exercise, makeUser({ birthDate: birthDateForAge(72) }));
     expect(young).toBeLessThan(prime);
     expect(older).toBeLessThan(prime);
+  });
+
+  test('ageMultiplier band boundaries are exact and stepped, not a continuous curve', () => {
+    // barbell compound, intermediate, BMI/gender-neutral: raw before age = 46kg.
+    const exercise = makeExercise();
+    const estimateAt = (age: number) => estimateStartingWeightKg(exercise, makeUser({ birthDate: birthDateForAge(age) }));
+
+    expect(estimateAt(17)).toBe(35); // <18 band: 0.75x -> 34.5 -> 35
+    expect(estimateAt(18)).toBe(45); // 18-39 band: 1x -> 46 -> 45 (jumps up at the boundary)
+    expect(estimateAt(39)).toBe(45); // still 18-39 band
+    expect(estimateAt(40)).toBe(42.5); // 40-54 band: 0.9x -> 41.4 -> 42.5
+    expect(estimateAt(54)).toBe(42.5); // still 40-54 band
+    expect(estimateAt(55)).toBe(37.5); // 55-69 band: 0.8x -> 36.8 -> 37.5
+    expect(estimateAt(69)).toBe(37.5); // still 55-69 band
+    expect(estimateAt(70)).toBe(30); // 70+ band: 0.65x -> 29.9 -> 30
+  });
+
+  test('gender and age adjustments combine multiplicatively', () => {
+    // 55+ female: 46 * 0.7 (gender) * 0.8 (age 55-69) = 25.76 -> 25.
+    const exercise = makeExercise();
+    const user = makeUser({ gender: 'female', birthDate: birthDateForAge(60) });
+    expect(estimateStartingWeightKg(exercise, user)).toBe(25);
+  });
+});
+
+function makeSet(weight: number, reps: number): LoggedSet {
+  return { weight, reps };
+}
+
+describe('estimateProgressedWeightKg', () => {
+  test('no history yields null (caller should fall back to estimateStartingWeightKg)', () => {
+    expect(estimateProgressedWeightKg([], 8)).toBeNull();
+  });
+
+  test('reps performed exactly at target reproduces the same weight (Epley round-trip)', () => {
+    // 1RM = 100 * (1 + 8/30) = 126.67; weightForTargetReps(126.67, 8) = 100 exactly.
+    const progressed = estimateProgressedWeightKg([makeSet(100, 8)], 8);
+    expect(progressed).toBe(100);
+  });
+
+  test('exceeding the old target raises the suggested weight, continuously, not by a flat plate', () => {
+    // last time: 100kg for 10 reps (more than today's target of 8) -> higher
+    // projected 1RM -> higher suggested weight than the round-trip baseline.
+    const progressed = estimateProgressedWeightKg([makeSet(100, 10)], 8);
+    expect(progressed).toBe(105);
+    expect(progressed).toBeGreaterThan(100);
+  });
+
+  test('missing the old target lowers the suggested weight, continuously', () => {
+    // last time: 100kg for only 5 reps (short of today's target of 8) ->
+    // lower projected 1RM -> lower suggested weight than the baseline.
+    const progressed = estimateProgressedWeightKg([makeSet(100, 5)], 8);
+    expect(progressed).toBe(92.5);
+    expect(progressed).toBeLessThan(100);
+  });
+
+  test('uses the best (highest estimated 1RM) set of the session, not just the last logged one', () => {
+    // A fatigued/light set (100kg x 5) shouldn't drag the estimate down when
+    // a later set in the same session (90kg x 12) implies a higher 1RM.
+    const weakSetOnly = estimateProgressedWeightKg([makeSet(100, 5)], 6);
+    const withBetterSet = estimateProgressedWeightKg([makeSet(100, 5), makeSet(90, 12)], 6);
+    expect(weakSetOnly).toBe(97.5);
+    expect(withBetterSet).toBe(105);
+    expect(withBetterSet).toBeGreaterThan(weakSetOnly!);
+  });
+
+  test('feedback still scales the projected estimate: poor < average < excellent', () => {
+    const sets = [makeSet(100, 8)]; // round-trips to exactly 100 before feedback
+    expect(estimateProgressedWeightKg(sets, 8, 'poor')).toBe(90);
+    expect(estimateProgressedWeightKg(sets, 8, 'average')).toBe(100);
+    expect(estimateProgressedWeightKg(sets, 8, 'excellent')).toBe(105);
+  });
+
+  test('bodyweight-only history (weight 0) stays at 0 regardless of reps performed', () => {
+    expect(estimateProgressedWeightKg([makeSet(0, 12)], 10)).toBe(0);
+  });
+
+  test('picks the true best set out of more than two, regardless of position', () => {
+    // Middle set (120kg x 3, 1RM 132) beats both the first (80kg x 10, 1RM
+    // 106.67) and the last (100kg x 8, 1RM 126.67).
+    const sets = [makeSet(80, 10), makeSet(120, 3), makeSet(100, 8)];
+    expect(estimateProgressedWeightKg(sets, 8)).toBe(105);
+  });
+
+  test('a lower target rep count suggests more weight than a higher one, from the same history', () => {
+    const sets = [makeSet(100, 10)];
+    const forFiveReps = estimateProgressedWeightKg(sets, 5)!;
+    const forEightReps = estimateProgressedWeightKg(sets, 8)!;
+    const forTwelveReps = estimateProgressedWeightKg(sets, 12)!;
+    expect(forFiveReps).toBe(115);
+    expect(forEightReps).toBe(105);
+    expect(forTwelveReps).toBe(95);
+    expect(forFiveReps).toBeGreaterThan(forEightReps);
+    expect(forEightReps).toBeGreaterThan(forTwelveReps);
+  });
+});
+
+describe('latestSessionSets', () => {
+  test('empty input yields an empty array', () => {
+    expect(latestSessionSets([])).toEqual([]);
+  });
+
+  test('keeps only the rows belonging to the first (newest) sessionId, dropping older sessions', () => {
+    const rows = [
+      { sessionId: 2, weight: 100, reps: 8 },
+      { sessionId: 2, weight: 100, reps: 6 },
+      { sessionId: 1, weight: 90, reps: 10 }, // older session — must be dropped
+    ];
+    expect(latestSessionSets(rows)).toEqual([
+      { weight: 100, reps: 8 },
+      { weight: 100, reps: 6 },
+    ]);
+  });
+
+  test('a single session returns all of its sets, sessionId stripped', () => {
+    const rows = [
+      { sessionId: 5, weight: 50, reps: 12 },
+      { sessionId: 5, weight: 55, reps: 10 },
+      { sessionId: 5, weight: 60, reps: 8 },
+    ];
+    expect(latestSessionSets(rows)).toEqual([
+      { weight: 50, reps: 12 },
+      { weight: 55, reps: 10 },
+      { weight: 60, reps: 8 },
+    ]);
+  });
+
+  test('an old session with more sets does not leak in alongside the newest one', () => {
+    const rows = [
+      { sessionId: 9, weight: 100, reps: 5 }, // newest session, only 1 set
+      { sessionId: 8, weight: 90, reps: 10 },
+      { sessionId: 8, weight: 90, reps: 9 },
+      { sessionId: 8, weight: 90, reps: 8 },
+    ];
+    expect(latestSessionSets(rows)).toEqual([{ weight: 100, reps: 5 }]);
   });
 });
 
