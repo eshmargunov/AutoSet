@@ -42,6 +42,8 @@ Relevance score per exercise combines:
 - `levelFit` — penalize exercises above the user's level.
 - `recentFeedback` — last completed session's poor/average/excellent rating
   nudges the compound-exercise bonus up or down (see §1b).
+- `ageFit` — extra caution against `expert`-level (highest skill-demand)
+  exercises once the user is past a caution-age threshold (see §1d).
 - equipment — **hard filter** (`-Infinity`) when the equipment isn't available.
 
 ### Complementary second pick (MMR)
@@ -209,6 +211,37 @@ also disliking) remains deferred.
 
 ---
 
+## 1d. Gender & age
+
+`users.gender` and `users.birthDate` (age derived via `calculateAge`, see
+DATABASE.md) were collected at onboarding from the start but, until now,
+were purely informational — nothing downstream read them. Both now feed the
+algorithm, asymmetrically by design:
+
+| Signal | Where | Effect |
+|---|---|---|
+| Age | `scoring.ts`'s `scoreExercise`, via `WorkoutContext.age` | `ageFit`: once the user is past `AGE_CAUTION_THRESHOLD` (55), `expert`-level exercises get an extra `-0.4` penalty on top of the existing `levelFit` gap penalty — technique breakdown under fatigue on a max-skill-demand lift carries more injury risk for an older lifter. Beginner/intermediate exercises are unaffected at any age. |
+| Age | `weightEstimation.ts`'s `estimateStartingWeightKg` | `ageMultiplier`: a coarse stepped curve (`<18`: 0.75×, `18-39`: 1×, `40-54`: 0.9×, `55-69`: 0.8×, `70+`: 0.65×) modeling the rise-plateau-decline shape of age-related strength capacity. |
+| Age | `weightEstimation.ts`'s `estimateTargetSetsReps` | `ageSetAdjustment`: `-1` set once the user is 55+, reflecting reduced inter-set/inter-session recovery capacity — same "light nudge," never below the existing floor of 1 set. |
+| Gender | `weightEstimation.ts`'s `estimateStartingWeightKg` | `GENDER_MULTIPLIER`: `female: 0.7×` vs `male: 1×`, a single coarse midpoint for the well-documented average absolute-strength gap between sexes (commonly cited ~60-70% upper body, ~75-80% lower body — the estimator doesn't split by body region, hence one blended figure). |
+
+**Deliberately excluded:**
+
+- **Gender does not feed exercise selection** (`scoring.ts`) — there's no
+  evidence-based reason to bias *which* exercises get picked by sex (unlike
+  *how much load* they can move, which is a real, measurable difference).
+  Encoding sex-stereotyped exercise choice (e.g. "more isolation for women")
+  would be baseless and is explicitly avoided.
+- **Gender does not feed target sets** (`estimateTargetSetsReps`) — set-count
+  volume tolerance isn't clearly differentiated by sex in the training
+  literature, unlike absolute load capacity. Only age adjusts sets.
+
+Same caveat as `goalFit`/`levelFit`/the feedback thresholds (see §6 item 2 /
+item 8): directionally reasonable, initial estimates, not calibrated against
+outcome data.
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -306,6 +339,16 @@ Use `poolExercises(enriched)` to get the selectable set.
   `workout/api.ts` lets a dislike on the exercise detail screen swap the
   disliked exercise out of the *active* session for a same-priority-tier
   replacement, not just exclude it from future sessions.
+- **Gender & age wired into selection/sets/weight** (see §1d) — previously
+  collected at onboarding but purely informational. `WorkoutContext.age`
+  feeds a new `ageFit` term in `scoring.ts` (extra caution against
+  `expert`-level exercises past a caution-age threshold);
+  `weightEstimation.ts`'s `UserBody` gained `gender`/`birthDate`, feeding a
+  `GENDER_MULTIPLIER` and `ageMultiplier` on the starting-weight estimate and
+  an `ageSetAdjustment` on target sets. Gender deliberately does **not**
+  affect exercise selection or target sets — see §1d for the rationale.
+  Unit tested: `__tests__/scoring.test.ts`'s `ageFit` cases,
+  `__tests__/weightEstimation.test.ts`'s gender/age cases.
 
 ---
 
@@ -505,3 +548,9 @@ with full context, not repeated here). Ordered roughly by product impact.
    considered (no smoothing across a streak of `poor` or `excellent`
    ratings). Same "directionally reasonable, never calibrated" caveat as
    item 2.
+9. **Gender/age constants are uncalibrated literature midpoints** (see §1d)
+   — `GENDER_MULTIPLIER`, `ageMultiplier`'s stepped bands,
+   `AGE_SET_REDUCTION_THRESHOLD`, and `AGE_CAUTION_THRESHOLD`/
+   `AGE_CAUTION_PENALTY` are coarse, single-figure approximations of
+   population-level averages, not personalized or tuned against this app's
+   own usage/outcome data. Same caveat as item 2/8.

@@ -12,6 +12,7 @@ import {
   workoutSessionMuscleGroups,
   workoutSessions,
 } from '@/db/schema';
+import { calculateAge } from '@/utils/date';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
 import {
@@ -86,7 +87,13 @@ function toScoringLevel(level: 'beginner' | 'intermediate' | 'advanced'): Scorin
 // user's build and training level rather than a flat default.
 async function getUserBody(userId: number): Promise<UserBody | null> {
   const [user] = await db
-    .select({ heightCm: users.heightCm, weightKg: users.weightKg, fitnessLevel: users.fitnessLevel })
+    .select({
+      heightCm: users.heightCm,
+      weightKg: users.weightKg,
+      fitnessLevel: users.fitnessLevel,
+      gender: users.gender,
+      birthDate: users.birthDate,
+    })
     .from(users)
     .where(eq(users.id, userId));
   return user ?? null;
@@ -107,7 +114,7 @@ function targetsFor(
 // available equipment, and the user's liked/disliked exercises.
 async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   const [user] = await db
-    .select({ fitnessLevel: users.fitnessLevel, goal: users.goal })
+    .select({ fitnessLevel: users.fitnessLevel, goal: users.goal, birthDate: users.birthDate })
     .from(users)
     .where(eq(users.id, userId));
 
@@ -152,6 +159,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   return {
     goal: user?.goal ?? 'hypertrophy',
     level: toScoringLevel(user?.fitnessLevel ?? 'beginner'),
+    age: user?.birthDate ? calculateAge(user.birthDate) : null,
     availableEquipment,
     history,
     likes,

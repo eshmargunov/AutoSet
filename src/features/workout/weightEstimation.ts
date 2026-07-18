@@ -1,4 +1,10 @@
-import type { FitnessLevel } from '@/features/profile/types';
+import type { FitnessLevel, Gender } from '@/features/profile/types';
+
+// Relative, not '@/utils/date': this module is unit-tested directly under
+// Jest, which has no '@/' alias mapper configured (only type-only '@/'
+// imports survive Jest — they're elided at compile time; a runtime value
+// import like calculateAge is not).
+import { calculateAge } from '../../utils/date';
 
 import type { WorkoutFeedback } from './scoring';
 import type { Exercise } from './types';
@@ -19,6 +25,11 @@ export type UserBody = {
   heightCm: number;
   weightKg: number;
   fitnessLevel: FitnessLevel;
+  gender: Gender;
+  // Date of birth rather than a precomputed age, matching users.birthDate
+  // (see schema.ts) — age is derived via calculateAge at the point of use so
+  // callers can pass the DB row straight through without recomputing it.
+  birthDate: Date;
 };
 
 // Fraction of bodyweight an intermediate lifter moves per set, by equipment.
@@ -41,7 +52,31 @@ const LEVEL_MULTIPLIER: Record<FitnessLevel, number> = {
   advanced: 1.5,
 };
 
+// Average untrained-to-intermediate absolute-strength gap between sexes,
+// commonly cited around 60-70% for upper-body pressing/pulling and 75-80%
+// for lower-body/hip-dominant lifts (e.g. Miller et al. 1993 cross-sectional
+// strength data). The estimator doesn't distinguish upper/lower body region,
+// so this is a single coarse midpoint rather than per-lift figures — same
+// "directional, not calibrated" caveat as the other multipliers here.
+const GENDER_MULTIPLIER: Record<Gender, number> = {
+  male: 1,
+  female: 0.7,
+};
+
 const PLATE_INCREMENT_KG = 2.5;
+
+// Rough age curve for the strength estimate: rises through the late teens,
+// plateaus through the prime training decades, then gradually declines
+// (sarcopenia-related strength loss accelerates past ~50-60 without
+// continued heavy training). Coarse stepped bands rather than a continuous
+// model — a nudge on the starting estimate, not a longitudinal prediction.
+function ageMultiplier(age: number): number {
+  if (age < 18) return 0.75;
+  if (age < 40) return 1;
+  if (age < 55) return 0.9;
+  if (age < 70) return 0.8;
+  return 0.65;
+}
 
 // Autoregulation from the user's most recently completed session's
 // self-reported feedback (see WorkoutFeedback in scoring.ts): a 'poor'
@@ -78,7 +113,16 @@ export function estimateStartingWeightKg(
   const buildAdjustment = clamp(bmi / 23, 0.85, 1.15);
 
   const feedbackAdjustment = FEEDBACK_WEIGHT_MULTIPLIER[lastFeedback ?? 'average'];
-  const raw = user.weightKg * baseFraction * LEVEL_MULTIPLIER[user.fitnessLevel] * buildAdjustment * feedbackAdjustment;
+  const genderAdjustment = GENDER_MULTIPLIER[user.gender];
+  const ageAdjustment = ageMultiplier(calculateAge(user.birthDate));
+  const raw =
+    user.weightKg *
+    baseFraction *
+    LEVEL_MULTIPLIER[user.fitnessLevel] *
+    buildAdjustment *
+    feedbackAdjustment *
+    genderAdjustment *
+    ageAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
 }
 
@@ -105,6 +149,18 @@ const FEEDBACK_SET_ADJUSTMENT: Record<WorkoutFeedback, number> = {
   excellent: 1,
 };
 
+// Inter-set and inter-session recovery capacity tends to decline with age,
+// independent of trained fitness level — back the set count off by one past
+// this threshold rather than trying to model a continuous decline. No
+// gender term here: unlike absolute load capacity (see GENDER_MULTIPLIER
+// above), volume tolerance isn't clearly differentiated by sex in the
+// training literature, so set count is left gender-neutral.
+const AGE_SET_REDUCTION_THRESHOLD = 55;
+
+function ageSetAdjustment(age: number): number {
+  return age >= AGE_SET_REDUCTION_THRESHOLD ? -1 : 0;
+}
+
 export function estimateTargetSetsReps(
   exercise: EstimationInput,
   user: UserBody,
@@ -112,7 +168,10 @@ export function estimateTargetSetsReps(
 ): TargetSetsReps {
   const isIsolation = exercise.mechanic === 'isolation';
   const base = BASE_SETS_REPS[user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
-  const sets = Math.max(1, base.sets + FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average']);
+  const sets = Math.max(
+    1,
+    base.sets + FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average'] + ageSetAdjustment(calculateAge(user.birthDate)),
+  );
 
   // Bodyweight-loaded movements (push-ups, pull-ups, dips...) get harder to
   // rep out the heavier a lifter is relative to their height, since there's

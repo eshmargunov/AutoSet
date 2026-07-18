@@ -162,6 +162,31 @@ describe('scoreExercise', () => {
     const excellent = scoreExercise(isolation, makeContext({ recentFeedback: 'excellent' }));
     expect(poor).toBe(excellent);
   });
+
+  test('ageFit penalizes expert-level exercises past the caution threshold (55)', () => {
+    const expertExercise = makeExercise({ id: 'a', level: 'expert' });
+    const under = scoreExercise(expertExercise, makeContext({ age: 54 }));
+    const over = scoreExercise(expertExercise, makeContext({ age: 55 }));
+    expect(under - over).toBeCloseTo(0.4, 5);
+  });
+
+  test('ageFit does not touch beginner/intermediate exercises regardless of age', () => {
+    const beginnerExercise = makeExercise({ id: 'a', level: 'beginner' });
+    const intermediateExercise = makeExercise({ id: 'b', level: 'intermediate' });
+    const young = makeContext({ age: 25 });
+    const old = makeContext({ age: 80 });
+    expect(scoreExercise(beginnerExercise, young)).toBe(scoreExercise(beginnerExercise, old));
+    expect(scoreExercise(intermediateExercise, young)).toBe(scoreExercise(intermediateExercise, old));
+  });
+
+  test('ageFit: undefined and null age behave like "under threshold" (no penalty)', () => {
+    const expertExercise = makeExercise({ id: 'a', level: 'expert' });
+    const noAge = scoreExercise(expertExercise, makeContext());
+    const nullAge = scoreExercise(expertExercise, makeContext({ age: null }));
+    const youngAge = scoreExercise(expertExercise, makeContext({ age: 30 }));
+    expect(noAge).toBe(youngAge);
+    expect(nullAge).toBe(youngAge);
+  });
 });
 
 describe('softmaxSample', () => {

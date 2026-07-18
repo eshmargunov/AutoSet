@@ -13,8 +13,22 @@ import {
 // heightCm/weightKg chosen so BMI is exactly 23 -> the build-adjustment
 // factor in both estimators clamps to 1, isolating the effect under test
 // (feedback, level, equipment...) from the BMI-based build adjustment.
+// gender: 'male' and birthDate landing in the 20-40 neutral band both carry
+// a 1x multiplier, so the existing numeric assertions below are unaffected
+// unless a test explicitly overrides them.
 function makeUser(o: Partial<UserBody> = {}): UserBody {
-  return { heightCm: 200, weightKg: 92, fitnessLevel: 'intermediate', ...o };
+  return {
+    heightCm: 200,
+    weightKg: 92,
+    fitnessLevel: 'intermediate',
+    gender: 'male',
+    birthDate: new Date(new Date().getFullYear() - 30, 0, 1),
+    ...o,
+  };
+}
+
+function birthDateForAge(age: number): Date {
+  return new Date(new Date().getFullYear() - age, 0, 1);
 }
 
 function makeExercise(o: Partial<EstimationInput> = {}): EstimationInput {
@@ -63,6 +77,27 @@ describe('estimateStartingWeightKg', () => {
       expect(estimate % 2.5).toBe(0);
     }
   });
+
+  test('female estimate is lower than male, all else equal', () => {
+    const exercise = makeExercise();
+    const male = estimateStartingWeightKg(exercise, makeUser({ gender: 'male' }));
+    const female = estimateStartingWeightKg(exercise, makeUser({ gender: 'female' }));
+    expect(female).toBeLessThan(male);
+  });
+
+  test('bodyweight-only estimate is 0 regardless of gender', () => {
+    const exercise = makeExercise({ equipment: null });
+    expect(estimateStartingWeightKg(exercise, makeUser({ gender: 'female' }))).toBe(0);
+  });
+
+  test('age adjusts the estimate: under 18 and over 70 are both lower than the 20-40 baseline', () => {
+    const exercise = makeExercise();
+    const young = estimateStartingWeightKg(exercise, makeUser({ birthDate: birthDateForAge(16) }));
+    const prime = estimateStartingWeightKg(exercise, makeUser({ birthDate: birthDateForAge(30) }));
+    const older = estimateStartingWeightKg(exercise, makeUser({ birthDate: birthDateForAge(72) }));
+    expect(young).toBeLessThan(prime);
+    expect(older).toBeLessThan(prime);
+  });
 });
 
 describe('estimateTargetSetsReps', () => {
@@ -89,6 +124,28 @@ describe('estimateTargetSetsReps', () => {
     const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
     const user = makeUser({ fitnessLevel: 'beginner' });
     expect(estimateTargetSetsReps(exercise, user, 'poor').sets).toBe(1);
+  });
+
+  test('age 55+ backs the set count off by one, below 55 is unaffected', () => {
+    // intermediate compound base: { sets: 4, reps: 8 }.
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const younger = makeUser({ birthDate: birthDateForAge(54) });
+    const older = makeUser({ birthDate: birthDateForAge(55) });
+    expect(estimateTargetSetsReps(exercise, younger).sets).toBe(4);
+    expect(estimateTargetSetsReps(exercise, older).sets).toBe(3);
+  });
+
+  test('age set reduction never drops the set count below 1, stacked with a poor rating', () => {
+    const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
+    const user = makeUser({ fitnessLevel: 'beginner', birthDate: birthDateForAge(60) });
+    expect(estimateTargetSetsReps(exercise, user, 'poor').sets).toBe(1);
+  });
+
+  test('gender does not affect target sets or reps', () => {
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const male = estimateTargetSetsReps(exercise, makeUser({ gender: 'male' }));
+    const female = estimateTargetSetsReps(exercise, makeUser({ gender: 'female' }));
+    expect(male).toEqual(female);
   });
 
   test('feedback does not affect target reps for loaded (non-bodyweight) exercises', () => {

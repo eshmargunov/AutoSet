@@ -55,6 +55,14 @@ export interface WorkoutContext {
   likes: Set<string>;
   dislikes: Set<string>;    // swapped-away / disliked
   recentFeedback?: WorkoutFeedback | null; // most recent completed session's rating
+  // User's age in years (derived from users.birthDate — see calculateAge in
+  // src/utils/date.ts), optional so existing contexts/tests built without it
+  // keep behaving exactly as before. Feeds ageFit below. There is
+  // deliberately no `gender` field here: gender feeds the starting-weight
+  // and BMI-based rep estimates in weightEstimation.ts (real absolute-
+  // strength differences), but there's no evidence-based reason to bias
+  // *which* exercises get selected by sex, so it stays out of scoring.
+  age?: number | null;
 }
 
 export interface MuscleGroupRequest {
@@ -115,6 +123,21 @@ function levelFit(e: Exercise, userLevel: Level): number {
   return gap === 1 ? -0.5 : -1.5;
 }
 
+// Extra caution on top of levelFit for 'expert'-tier (highest skill-demand)
+// movements once the user is past AGE_CAUTION_THRESHOLD: technique breakdown
+// under fatigue on a max-skill-demand lift carries more injury risk for an
+// older lifter than the same slip on a beginner/intermediate movement.
+// Beginner/intermediate exercises are unaffected regardless of age. Same
+// "directionally reasonable, uncalibrated" caveat as goalFit/levelFit (see
+// ALGORITHM.md §6) — a light nudge, not a hard rule.
+const AGE_CAUTION_THRESHOLD = 55;
+const AGE_CAUTION_PENALTY = -0.4;
+
+function ageFit(e: Exercise, age: number | null | undefined): number {
+  if (!age || age < AGE_CAUTION_THRESHOLD) return 0;
+  return e.level === 'expert' ? AGE_CAUTION_PENALTY : 0;
+}
+
 /** Raw relevance. Higher = better fit. -Infinity for hard constraints. */
 export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   if (e.equipment && !ctx.availableEquipment.has(e.equipment)) return -Infinity;
@@ -125,6 +148,7 @@ export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   if (ctx.likes.has(e.id)) s += 0.7;
   s += goalFit(e, ctx.goal);
   s += levelFit(e, ctx.level);
+  s += ageFit(e, ctx.age);
   return s;
 }
 

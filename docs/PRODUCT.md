@@ -101,8 +101,11 @@ dropped rather than built.
   stored), gender, fitness level (beginner / intermediate / advanced), and
   training goal (strength / hypertrophy / endurance). Fitness level and goal
   feed the selection algorithm directly (level penalizes exercises above the
-  user, goal shifts the compound-vs-isolation balance) — see "Exercise
-  selection algorithm" below.
+  user, goal shifts the compound-vs-isolation balance); age also feeds
+  selection (extra caution against expert-level movements past a caution-age
+  threshold) plus the starting-weight and target-set estimates; gender feeds
+  only the starting-weight estimate, not which exercises get picked — see
+  ALGORITHM.md §1d for the full breakdown and rationale.
 
 ## Screens (MVP)
 

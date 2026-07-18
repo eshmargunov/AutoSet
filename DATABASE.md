@@ -14,8 +14,8 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 | last_name | string | |
 | height_cm | number | |
 | weight_kg | number | |
-| gender | enum(male, female) | collected at onboarding, shown on the profile screen; not currently read by the selection/estimation algorithm |
-| birth_date | timestamp | age is derived from this at read time (`calculateAge` in `src/utils/date.ts`) — there is no stored `age` column, to avoid it going stale |
+| gender | enum(male, female) | collected at onboarding, shown on the profile screen; feeds `weightEstimation.ts`'s starting-weight estimate (absolute-strength difference by sex) — see ALGORITHM.md §1d. Deliberately **not** read by the exercise-selection algorithm itself (no evidence-based reason to bias which exercises get picked by sex) |
+| birth_date | timestamp | age is derived from this at read time (`calculateAge` in `src/utils/date.ts`) — there is no stored `age` column, to avoid it going stale. Age feeds both the selection algorithm's `ageFit` term and `weightEstimation.ts`'s starting-weight/target-set estimates — see ALGORITHM.md §1d |
 | fitness_level | enum(beginner, intermediate, advanced) | feeds the selection algorithm's `levelFit` term (penalizes exercises above the user's level) — see ALGORITHM.md §1/§6. Not "informational only" despite an earlier draft of this doc saying so |
 | goal | enum(strength, hypertrophy, endurance) | feeds the selection algorithm's `goalFit` term (strength favors compounds, endurance favors isolation) — see ALGORITHM.md §1/§6 |
 | created_at | timestamp | |
