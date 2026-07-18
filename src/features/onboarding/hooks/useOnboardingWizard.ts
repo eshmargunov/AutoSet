@@ -19,6 +19,7 @@ export function useOnboardingWizard() {
   const [fitnessLevel, setFitnessLevel] = useState<FitnessLevel>('beginner');
   const [goal, setGoal] = useState<Goal>('hypertrophy');
   const [profileErrors, setProfileErrors] = useState<ProfileFieldErrors>({});
+  const [step, setStep] = useState<1 | 2>(1);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -27,6 +28,15 @@ export function useOnboardingWizard() {
     const errors = validateProfileForm({ firstName, lastName, heightCm, weightKg, birthDate }, t);
     setProfileErrors(errors);
     return Object.keys(errors).length === 0;
+  }
+
+  function goNext() {
+    if (!validateProfile()) return;
+    setStep(2);
+  }
+
+  function goBack() {
+    setStep(1);
   }
 
   async function submit() {
@@ -58,6 +68,7 @@ export function useOnboardingWizard() {
   return {
     profile: { firstName, lastName, heightCm, weightKg, gender, birthDate, fitnessLevel, goal },
     profileErrors,
+    step,
     setFirstName,
     setLastName,
     setHeightCm,
@@ -66,6 +77,8 @@ export function useOnboardingWizard() {
     setBirthDate,
     setFitnessLevel,
     setGoal,
+    goNext,
+    goBack,
     isSubmitting,
     submitError,
     submit,

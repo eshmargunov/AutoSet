@@ -1,5 +1,9 @@
 {
   "title": "Tell us about yourself",
   "subtitle": "This helps us tailor your workouts",
+  "step2Title": "Almost there",
+  "step2Subtitle": "Your fitness level and goal",
+  "next": "Next",
+  "back": "Back",
   "finish": "Finish"
 }
