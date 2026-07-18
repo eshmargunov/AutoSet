@@ -6,6 +6,7 @@ import { Storage } from 'expo-sqlite/kv-store';
 
 import enCommon from './locales/en/common.json';
 import enEnums from './locales/en/enums.json';
+import enEquipment from './locales/en/equipment.json';
 import enExerciseInstructions from './locales/en/exerciseInstructions.json';
 import enExercises from './locales/en/exercises.json';
 import enHome from './locales/en/home.json';
@@ -15,6 +16,7 @@ import enProfile from './locales/en/profile.json';
 import enWorkout from './locales/en/workout.json';
 import ruCommon from './locales/ru/common.json';
 import ruEnums from './locales/ru/enums.json';
+import ruEquipment from './locales/ru/equipment.json';
 import ruExerciseInstructions from './locales/ru/exerciseInstructions.json';
 import ruExercises from './locales/ru/exercises.json';
 import ruHome from './locales/ru/home.json';
@@ -32,6 +34,7 @@ const resources = {
   en: {
     common: enCommon,
     enums: enEnums,
+    equipment: enEquipment,
     exerciseInstructions: enExerciseInstructions as Record<string, string[]>,
     exercises: enExercises as Record<string, string>,
     home: enHome,
@@ -43,6 +46,7 @@ const resources = {
   ru: {
     common: ruCommon,
     enums: ruEnums,
+    equipment: ruEquipment,
     exerciseInstructions: ruExerciseInstructions,
     exercises: ruExercises,
     home: ruHome,

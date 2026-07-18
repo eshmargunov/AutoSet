@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { Alert, ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -11,6 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { Tile } from '@/components/ui/Tile';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
 import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
@@ -30,10 +33,12 @@ const LANGUAGE_OPTIONS: { value: SupportedLanguage; label: string }[] = [
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation(['common', 'profile', 'enums']);
+  const router = useRouter();
   const { user, isLoading, refetch } = useCurrentUser();
   const editor = useProfileEditor(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
   const deletion = useProfileDeletion(user?.id);
+  const equipment = useEquipmentSelection(user?.id);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
   const genderOptions = useGenderOptions();
@@ -213,7 +218,7 @@ export default function ProfileScreen() {
         </View>
 
         <Card padded={false} style={{ marginBottom: spacing.xl }}>
-          {detailRows.map((row, index) => (
+          {detailRows.map((row) => (
             <View
               key={row.label}
               style={{
@@ -221,7 +226,7 @@ export default function ProfileScreen() {
                 justifyContent: 'space-between',
                 paddingHorizontal: spacing.lg,
                 paddingVertical: spacing.md,
-                borderBottomWidth: index < detailRows.length - 1 ? 1 : 0,
+                borderBottomWidth: 1,
                 borderBottomColor: colors.border,
               }}
             >
@@ -229,6 +234,28 @@ export default function ProfileScreen() {
               <Text style={{ fontWeight: '600' }}>{row.value}</Text>
             </View>
           ))}
+
+          <Pressable onPress={() => router.push('/profile/equipment')}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.md,
+              }}
+            >
+              <Text color="textSecondary">{t('profile:equipment')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                {!equipment.isLoading && (
+                  <Text style={{ fontWeight: '600' }}>
+                    {equipment.selected.size}/{equipment.options.length}
+                  </Text>
+                )}
+                <ChevronIcon color={colors.textTertiary} />
+              </View>
+            </View>
+          </Pressable>
         </Card>
 
         <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>

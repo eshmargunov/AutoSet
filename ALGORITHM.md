@@ -631,12 +631,17 @@ with full context, not repeated here). Ordered roughly by product impact.
 2. **`goalFit` / `levelFit` are constant stubs**, e.g.
    `strength: compound ? 0.6 : -0.2`. Directionally reasonable, never
    calibrated against training literature or real usage/outcome data.
-3. **Equipment hard-filter is currently a no-op in production.**
-   `buildWorkoutContext` sets `availableEquipment` to *every* equipment type
-   present anywhere in the `exercises` table, not what the user actually has
-   — so `scoreExercise`'s `-Infinity` equipment exclusion never fires for any
-   real user today. The scoring logic supports per-user equipment
-   constraints; nothing calls it with real constraints. See PRODUCT.md.
+3. ~~Equipment hard-filter is currently a no-op in production~~ — **resolved
+   (2026-07-18).** A new `user_equipment` table (migration
+   `0008_regular_joseph.sql`) stores which equipment the user has, editable
+   via a chip picker on the profile screen (`useEquipmentSelection`,
+   `profile/api.ts`'s `getUserEquipment`/`setUserEquipment`). A user with zero
+   rows there (never opened the picker) still gets every equipment type
+   treated as available — `buildWorkoutContext` falls back to the old
+   "distinct equipment in the `exercises` table" query in that case — so this
+   doesn't regress existing installs; the picker itself starts fully checked
+   to match. Kept as item 3 (not renumbered) so cross-references from
+   ROADMAP.md stay valid.
 4. ~~Two independently-maintained constants must be kept in sync by hand~~ —
    **resolved.** `RECENT_SESSIONS_TO_EXCLUDE` in `workout/api.ts` is now
    `= RECENCY_HISTORY_LENGTH`, imported directly from `scoring.ts` rather than

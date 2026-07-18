@@ -7,6 +7,7 @@ import {
   exercises,
   muscleGroups,
   sets,
+  userEquipment,
   users,
   workoutExercises,
   workoutSessionMuscleGroups,
@@ -150,10 +151,23 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     }
   }
 
-  const equipmentRows = await db.selectDistinct({ equipment: exercises.equipment }).from(exercises);
-  const availableEquipment = new Set(
-    equipmentRows.map((r) => r.equipment).filter((e): e is string => e !== null),
-  );
+  // Zero rows means the user hasn't opened the equipment picker yet (see
+  // profile/api.ts's setUserEquipment) — fall back to every equipment type
+  // in the DB rather than filtering everything out for a user who never
+  // made a choice. See ALGORITHM.md §6 item 3.
+  const userEquipmentRows = await db
+    .select({ equipment: userEquipment.equipment })
+    .from(userEquipment)
+    .where(eq(userEquipment.userId, userId));
+  let availableEquipment: Set<string>;
+  if (userEquipmentRows.length > 0) {
+    availableEquipment = new Set(userEquipmentRows.map((r) => r.equipment));
+  } else {
+    const equipmentRows = await db.selectDistinct({ equipment: exercises.equipment }).from(exercises);
+    availableEquipment = new Set(
+      equipmentRows.map((r) => r.equipment).filter((e): e is string => e !== null),
+    );
+  }
 
   const preferenceRows = await db
     .select({ exerciseId: exercisePreferences.exerciseId, preference: exercisePreferences.preference })

@@ -3,6 +3,7 @@
 // '@/db/client' is redirected there for tests. Covers session creation,
 // muscle-group rotation across sessions, and mid-session exercise swap —
 // previously entirely untested (see ALGORITHM.md §6 item 5 / ROADMAP.md P1).
+import { setUserEquipment } from '../src/features/profile/api';
 import {
   finishWorkoutSession,
   getWorkoutSession,
@@ -154,5 +155,62 @@ describe('workout/api', () => {
     const updated = after!.exercises.find((e) => e.id === target.id)!;
     expect(updated.completed).toBe(false);
     expect(updated.sets).toHaveLength(target.targetSets - 1);
+  });
+
+  test('startWorkoutSession excludes exercises whose equipment is not in the user\'s saved list', async () => {
+    const userId = await insertUser();
+    const pushNames = MUSCLE_GROUP_ROTATION[0].muscleNames; // chest, shoulders, triceps
+    const muscleGroupIds = await insertMuscleGroups(pushNames);
+
+    // chest: 2 machine-only exercises + 1 bodyweight fallback so the group
+    // still has something eligible once machine is filtered out.
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'chest-machine', 2, {
+      equipment: 'machine',
+    });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'chest-bodyweight', 1, {
+      equipment: null,
+    });
+    // shoulders: every candidate needs equipment the user doesn't have, so
+    // this group should end up contributing nothing to the session.
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('shoulders')!, 'shoulders-machine', 3, {
+      equipment: 'machine',
+    });
+    // triceps: bodyweight only — always eligible regardless of equipment.
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('triceps')!, 'triceps-bodyweight', 3, {
+      equipment: null,
+    });
+
+    await setUserEquipment(userId, ['dumbbell']);
+
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+
+    expect(detail!.exercises.length).toBeGreaterThan(0);
+    const equipmentUsed = detail!.exercises.map((e) => e.exercise.equipment);
+    expect(equipmentUsed).not.toContain('machine');
+    const idsUsed = detail!.exercises.map((e) => e.exerciseId);
+    expect(idsUsed.every((id) => !id.startsWith('shoulders-machine'))).toBe(true);
+  });
+
+  test('startWorkoutSession allows every equipment type for a user who never set an equipment list', async () => {
+    const userId = await insertUser();
+    const pushNames = MUSCLE_GROUP_ROTATION[0].muscleNames;
+    const muscleGroupIds = await insertMuscleGroups(pushNames);
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'chest-machine', 3, {
+      equipment: 'machine',
+    });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('shoulders')!, 'shoulders-machine', 3, {
+      equipment: 'machine',
+    });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('triceps')!, 'triceps-machine', 3, {
+      equipment: 'machine',
+    });
+    // No setUserEquipment call — zero user_equipment rows.
+
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+
+    expect(detail!.exercises.length).toBeGreaterThan(0);
+    expect(detail!.exercises.every((e) => e.exercise.equipment === 'machine')).toBe(true);
   });
 });

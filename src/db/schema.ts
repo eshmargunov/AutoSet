@@ -95,6 +95,24 @@ export const exercisePreferences = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],
 );
 
+// Which equipment types the user has told the app they have access to — one
+// row per (user, equipment), 'equipment' matching the free-text values
+// exercises.equipment already uses (e.g. "barbell", "dumbbell"). Feeds
+// WorkoutContext.availableEquipment in scoring.ts (see workout/api.ts's
+// buildWorkoutContext): a user with zero rows here hasn't customized this
+// yet, so buildWorkoutContext falls back to "every equipment type in the DB"
+// rather than filtering everything out — see ALGORITHM.md §6 item 3.
+export const userEquipment = sqliteTable(
+  'user_equipment',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    equipment: text('equipment').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.equipment] })],
+);
+
 // One row per gym visit — this is "workout history"; history is just a query
 // over completed sessions, not a separate table.
 export const workoutSessions = sqliteTable('workout_sessions', {
@@ -157,6 +175,11 @@ export const sets = sqliteTable('sets', {
 export const usersRelations = relations(users, ({ many }) => ({
   workoutSessions: many(workoutSessions),
   exercisePreferences: many(exercisePreferences),
+  equipment: many(userEquipment),
+}));
+
+export const userEquipmentRelations = relations(userEquipment, ({ one }) => ({
+  user: one(users, { fields: [userEquipment.userId], references: [users.id] }),
 }));
 
 export const exercisePreferencesRelations = relations(exercisePreferences, ({ one }) => ({

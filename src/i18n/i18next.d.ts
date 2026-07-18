@@ -2,6 +2,11 @@ import 'i18next';
 
 import type common from './locales/en/common.json';
 import type enums from './locales/en/enums.json';
+// equipment is keyed by free-exercise-db's own equipment strings, a small
+// closed set confirmed against the actual dataset (see DATABASE.md) — typed
+// strictly like muscleGroups below, not loosely like exercises/
+// exerciseInstructions (whose keyspace is effectively open-ended).
+import type equipment from './locales/en/equipment.json';
 import type home from './locales/en/home.json';
 // exercises is keyed by DB exercise id, an open-ended set (currently only
 // the curated "staple" ids are translated — see enrichment.ts's STAPLES) —
@@ -17,6 +22,7 @@ declare module 'i18next' {
     resources: {
       common: typeof common;
       enums: typeof enums;
+      equipment: typeof equipment;
       exerciseInstructions: Record<string, string[]>;
       exercises: Record<string, string>;
       home: typeof home;

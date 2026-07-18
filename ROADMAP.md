@@ -182,9 +182,14 @@ targets (competitor lesson — hard targets demotivate users when missed).
       when tests run back-to-back) could be ordered ambiguously — added
       `desc(id)` as a tiebreaker everywhere "most recent" drives rotation or
       history logic.
-- [ ] Equipment-availability filtering — promoted from "Open decisions
-      carried forward" above; wire a real per-user equipment list into
-      `buildWorkoutContext` instead of "every equipment type in the DB".
+- [x] **Equipment-availability filtering** (2026-07-18) — new `user_equipment`
+      table (migration `0008_regular_joseph.sql`), a chip picker on the
+      profile screen to edit it (`useEquipmentSelection`), and
+      `buildWorkoutContext` now reads the user's real list instead of every
+      equipment type in the DB. A user who's never opened the picker (zero
+      rows) still gets "everything available," matching pre-change behavior
+      and avoiding a regression for existing installs — see ALGORITHM.md §6
+      item 3.
 
 ### P2
 
@@ -218,11 +223,8 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
 
 ## Open decisions carried forward (not blocking, but worth revisiting)
 
-- Equipment-availability filtering in the exercise algorithm — implemented in
-  `scoring.ts` but currently a no-op in production, since `buildWorkoutContext`
-  treats *every* equipment type in the DB as available to every user rather
-  than reading a real per-user equipment list — see ALGORITHM.md §6 item 3.
-  **Promoted to P1** (2026-07-17 planning session) — see the "Backlog" section above.
+- Equipment-availability filtering in the exercise algorithm — **resolved**
+  (2026-07-18) — see the Backlog/P1 entry above and ALGORITHM.md §6 item 3.
 - Exercise substitution on the workout screen — **partially resolved**:
   disliking an exercise now triggers an automatic same-tier swap within the
   active session (ALGORITHM.md §1c, Stage 4 item 7 above). A dedicated

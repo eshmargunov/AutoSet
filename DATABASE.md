@@ -74,6 +74,19 @@ once the selection algorithm needed somewhere to read `likes`/`dislikes` from.
 | preference | enum(liked, disliked) | disliking an exercise that's part of the *active* session also triggers an immediate swap to a replacement — see ALGORITHM.md §1c |
 | created_at | timestamp | |
 
+### user_equipment
+Which equipment the user has told the app they have access to — see
+ALGORITHM.md §6 item 3. One row per (user, equipment), `equipment` matching
+the same free-text values as `exercises.equipment`. Added in migration
+`0008_regular_joseph.sql`. Zero rows for a user means "never customized this,"
+which the selection algorithm treats as "every equipment type available"
+rather than filtering everything out — not "user has no equipment."
+
+| Field | Type | Notes |
+|---|---|---|
+| user_id | FK → users | part of the composite PK (user_id, equipment) |
+| equipment | string | matches `exercises.equipment`'s values, e.g. "barbell" |
+
 ### workout_sessions
 One row per gym visit. This **is** the "workout history" — history is just a query over completed sessions, not a separate table.
 
@@ -137,4 +150,3 @@ source of truth.
 
 - Multi-user / auth (single local user only)
 - Cloud sync (see PRODUCT.md backlog)
-- Equipment-availability filtering in the algorithm

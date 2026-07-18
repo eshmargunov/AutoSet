@@ -4,6 +4,8 @@
   "editProfile": "Edit profile",
   "workouts": "Workouts",
   "language": "Language",
+  "equipment": "Equipment",
+  "equipmentHint": "Used to filter which exercises can be suggested. Leave everything checked if you're not sure.",
   "deleteProfile": "Delete profile",
   "deleteConfirmTitle": "Delete profile?",
   "deleteConfirmMessage": "This will permanently delete your profile and all workout history. This cannot be undone.",
