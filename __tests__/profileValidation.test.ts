@@ -3,6 +3,7 @@ import {
   MAX_HEIGHT_CM,
   MAX_NAME_LENGTH,
   MAX_WEIGHT_KG,
+  sanitizeNumericInput,
   validateProfileForm,
   type ProfileFormValues,
 } from '../src/features/profile/validation';
@@ -58,6 +59,21 @@ describe('validateProfileForm', () => {
       'invalidWeight',
     );
     expect(validateProfileForm(makeValues({ weightKg: String(MAX_WEIGHT_KG) }), t).weightKg).toBeUndefined();
+  });
+
+  test('sanitizeNumericInput strips letters and other non-numeric characters', () => {
+    expect(sanitizeNumericInput('abc')).toBe('');
+    expect(sanitizeNumericInput('1a8b0')).toBe('180');
+    expect(sanitizeNumericInput('72.5kg')).toBe('72.5');
+  });
+
+  test('sanitizeNumericInput keeps only the first decimal point', () => {
+    expect(sanitizeNumericInput('7.2.5')).toBe('7.25');
+    expect(sanitizeNumericInput('.')).toBe('.');
+  });
+
+  test('sanitizeNumericInput drops minus signs (height/weight are never negative)', () => {
+    expect(sanitizeNumericInput('-5')).toBe('5');
   });
 
   test('rejects missing birth date or age over 100 years', () => {

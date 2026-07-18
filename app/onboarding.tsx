@@ -52,12 +52,14 @@ export default function OnboardingScreen() {
               value={wizard.profile.heightCm}
               onChangeText={wizard.setHeightCm}
               error={wizard.profileErrors.heightCm}
+              keyboardType="decimal-pad"
             />
             <Input
               label={t('common:weightKg')}
               value={wizard.profile.weightKg}
               onChangeText={wizard.setWeightKg}
               error={wizard.profileErrors.weightKg}
+              keyboardType="decimal-pad"
             />
             <DateField
               label={t('common:birthDate')}

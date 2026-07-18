@@ -102,14 +102,14 @@ export default function ProfileScreen() {
             value={editor.heightCm}
             onChangeText={editor.setHeightCm}
             error={editor.fieldErrors.heightCm}
-            keyboardType="numeric"
+            keyboardType="decimal-pad"
           />
           <Input
             label={t('common:weightKg')}
             value={editor.weightKg}
             onChangeText={editor.setWeightKg}
             error={editor.fieldErrors.weightKg}
-            keyboardType="numeric"
+            keyboardType="decimal-pad"
           />
           <DateField
             label={t('common:birthDate')}

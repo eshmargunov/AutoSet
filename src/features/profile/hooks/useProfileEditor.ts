@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { updateUser } from '../api';
 import type { FitnessLevel, Gender, Goal, User } from '../types';
-import { validateProfileForm, type ProfileFieldErrors } from '../validation';
+import { sanitizeNumericInput, validateProfileForm, type ProfileFieldErrors } from '../validation';
 
 export type UseProfileEditor = {
   isEditing: boolean;
@@ -109,8 +109,8 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     ...displayedForm,
     setFirstName: (value) => setForm((f) => ({ ...f, firstName: value })),
     setLastName: (value) => setForm((f) => ({ ...f, lastName: value })),
-    setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: value })),
-    setWeightKg: (value) => setForm((f) => ({ ...f, weightKg: value })),
+    setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: sanitizeNumericInput(value) })),
+    setWeightKg: (value) => setForm((f) => ({ ...f, weightKg: sanitizeNumericInput(value) })),
     setGender: (value) => setForm((f) => ({ ...f, gender: value })),
     setBirthDate: (value) => setForm((f) => ({ ...f, birthDate: value })),
     setFitnessLevel: (value) => setForm((f) => ({ ...f, fitnessLevel: value })),

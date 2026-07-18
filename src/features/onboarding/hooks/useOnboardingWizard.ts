@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { createUser } from '@/features/profile/api';
 import type { FitnessLevel, Gender, Goal } from '@/features/profile/types';
-import { validateProfileForm, type ProfileFieldErrors } from '@/features/profile/validation';
+import { sanitizeNumericInput, validateProfileForm, type ProfileFieldErrors } from '@/features/profile/validation';
 
 export function useOnboardingWizard() {
   const { t } = useTranslation('common');
@@ -12,8 +12,8 @@ export function useOnboardingWizard() {
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [heightCm, setHeightCm] = useState('');
-  const [weightKg, setWeightKg] = useState('');
+  const [heightCm, setHeightCmState] = useState('');
+  const [weightKg, setWeightKgState] = useState('');
   const [gender, setGender] = useState<Gender>('male');
   const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [fitnessLevel, setFitnessLevel] = useState<FitnessLevel>('beginner');
@@ -37,6 +37,14 @@ export function useOnboardingWizard() {
 
   function goBack() {
     setStep(1);
+  }
+
+  function setHeightCm(value: string) {
+    setHeightCmState(sanitizeNumericInput(value));
+  }
+
+  function setWeightKg(value: string) {
+    setWeightKgState(sanitizeNumericInput(value));
   }
 
   async function submit() {
