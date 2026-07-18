@@ -33,8 +33,19 @@ export function useRestTimer(): UseRestTimer {
 
   useEffect(() => {
     if (endsAt === null) return;
+    // `now` can be stale by however long endsAt's own async setup took (or by
+    // however long it's been since the last tick, if a while passed between
+    // rests). Correct it right away instead of waiting up to TICK_MS for the
+    // first interval tick, otherwise the countdown can briefly render over
+    // 60. Deferred via setTimeout rather than called synchronously in the
+    // effect body, since the latter re-renders before the browser/JS engine
+    // has had a chance to paint the (stale) first frame.
+    const immediate = setTimeout(() => setNow(Date.now()), 0);
     const interval = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(immediate);
+      clearInterval(interval);
+    };
   }, [endsAt]);
 
   useEffect(() => {

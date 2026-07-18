@@ -26,11 +26,15 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => ({
   notificationBody: '',
 
   async start(durationSec, notificationTitle, notificationBody) {
+    // Captured before the awaits below, so endsAt reflects the moment the
+    // rest was actually requested rather than however long permission checks
+    // / notification scheduling took on top.
+    const startedAt = Date.now();
     const { notificationId: previousId } = get();
     if (previousId) await cancelScheduledNotificationAsync(previousId);
     const notificationId = await scheduleRestEndNotificationAsync(durationSec, notificationTitle, notificationBody);
     set({
-      endsAt: Date.now() + durationSec * 1000,
+      endsAt: startedAt + durationSec * 1000,
       durationSec,
       notificationId,
       notificationTitle,
@@ -39,17 +43,18 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => ({
   },
 
   async addSeconds(delta) {
+    const startedAt = Date.now();
     const { endsAt, notificationId, notificationTitle, notificationBody } = get();
     if (endsAt === null) return;
     if (notificationId) await cancelScheduledNotificationAsync(notificationId);
-    const remainingSec = Math.max(1, Math.round((endsAt - Date.now()) / 1000) + delta);
+    const remainingSec = Math.max(1, Math.round((endsAt - startedAt) / 1000) + delta);
     const newNotificationId = await scheduleRestEndNotificationAsync(
       remainingSec,
       notificationTitle,
       notificationBody,
     );
     set((state) => ({
-      endsAt: Date.now() + remainingSec * 1000,
+      endsAt: startedAt + remainingSec * 1000,
       durationSec: state.durationSec + delta,
       notificationId: newNotificationId,
     }));

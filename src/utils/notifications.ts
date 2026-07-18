@@ -18,6 +18,15 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// The rest-timer store is deliberately not persisted (resets on app restart —
+// see restTimerStore.ts), but a scheduled Android alarm survives independently
+// of the JS/store lifecycle. If the app process gets reclaimed mid-rest, the
+// store forgets the notification id and can no longer cancel it, so the stale
+// alarm fires later on its own — arriving after the user has already moved on
+// to a new set/rest. Since this app only ever schedules rest-timer
+// notifications, wiping anything left over at cold start is always safe.
+Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
+
 let channelReady: Promise<void> | null = null;
 
 async function ensureChannelAsync(): Promise<void> {
@@ -47,14 +56,21 @@ export async function scheduleRestEndNotificationAsync(
   title: string,
   body: string,
 ): Promise<string | null> {
+  const requestedAt = Date.now();
   const granted = await ensurePermissionAsync();
   if (!granted) return null;
   await ensureChannelAsync();
+  // The permission check / channel setup above can take a noticeable moment
+  // (especially the first time, when it prompts the user), so anchor the
+  // trigger to `requestedAt` rather than to whenever this line actually runs
+  // — otherwise the notification (and the rest it corresponds to) drifts
+  // later by however long that took.
+  const elapsedSec = (Date.now() - requestedAt) / 1000;
   return Notifications.scheduleNotificationAsync({
     content: { title, body, sound: 'default' },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: Math.max(1, Math.round(seconds)),
+      seconds: Math.max(1, Math.round(seconds - elapsedSec)),
       channelId: REST_TIMER_CHANNEL_ID,
     },
   });
