@@ -25,6 +25,9 @@
   "finishSet": "Finish set",
   "finishConfirmTitle": "Finish workout?",
   "finishConfirmConfirm": "Finish",
+  "incompleteConfirmTitle": "Workout isn't finished yet",
+  "incompleteConfirmMessage": "You still have exercises or sets left. Pause and pick it back up later, or finish now as-is.",
+  "pauseWorkout": "Take a pause",
   "restTimer": {
     "label": "Rest",
     "addSeconds": "+15s",

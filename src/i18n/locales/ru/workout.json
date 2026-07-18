@@ -29,6 +29,9 @@
   "finishSet": "Завершить подход",
   "finishConfirmTitle": "Завершить тренировку?",
   "finishConfirmConfirm": "Завершить",
+  "incompleteConfirmTitle": "Тренировка не завершена",
+  "incompleteConfirmMessage": "Остались невыполненные упражнения или подходы. Возьми паузу и продолжи позже, либо закончи как есть.",
+  "pauseWorkout": "Взять паузу",
   "restTimer": {
     "label": "Отдых",
     "addSeconds": "+15с",

@@ -1,9 +1,9 @@
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -51,6 +51,39 @@ export default function WorkoutScreen() {
   // schema field for it, so it resets on a fresh app/screen mount.
   const [swappedIds, setSwappedIds] = useState<ReadonlySet<number>>(new Set());
   const finishSheetRef = useRef<BottomSheet>(null);
+  const [isFinishSheetOpen, setIsFinishSheetOpen] = useState(false);
+
+  // Not every exercise/set is logged yet — used both to pick which sheet
+  // content to show (plain confirm vs. pause-or-finish) and to decide
+  // whether leaving the screen should be intercepted at all. Computed with
+  // optional chaining (rather than after the loading early-return below) so
+  // this hook-dependent focus effect can be called unconditionally.
+  const isIncomplete = session ? session.exercises.some((e) => !e.completed) : false;
+  const isSessionInProgress = session?.status === 'in_progress';
+
+  // Android hardware back / gesture: same rule as the "Finish Workout"
+  // button below — an in-progress, not-fully-done session shouldn't be left
+  // silently, so intercept and offer pause-or-finish instead. A session
+  // that's either already completed or fully logged is safe to just leave.
+  useFocusEffect(
+    useCallback(() => {
+      function handleBackPress() {
+        if (isFinishSheetOpen) {
+          finishSheetRef.current?.close();
+          return true;
+        }
+        if (isSessionInProgress && isIncomplete) {
+          finishSheetRef.current?.expand();
+          setIsFinishSheetOpen(true);
+          return true;
+        }
+        return false;
+      }
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', handleBackPress);
+      return () => subscription.remove();
+    }, [isFinishSheetOpen, isSessionInProgress, isIncomplete]),
+  );
 
   if (isLoading || !session) {
     return (
@@ -79,12 +112,21 @@ export default function WorkoutScreen() {
 
   function handleFinishPress() {
     finishSheetRef.current?.expand();
+    setIsFinishSheetOpen(true);
   }
 
   async function handleFinishConfirm() {
     finishSheetRef.current?.close();
     await finish();
     router.replace(`/workout/${sessionId}/summary`);
+  }
+
+  // "Pause" leaves the session exactly as-is (still 'in_progress'), so
+  // Home's "Resume workout" picks it back up — no separate paused status
+  // needed, see finishWorkoutSession in api.ts.
+  function handlePauseConfirm() {
+    finishSheetRef.current?.close();
+    router.back();
   }
 
   async function handleSwap(workoutExerciseId: number) {
@@ -178,17 +220,41 @@ export default function WorkoutScreen() {
         />
       )}
 
-      <Sheet ref={finishSheetRef} snapPoints={['32%']}>
-        <Text variant="title" style={{ marginBottom: spacing.lg }}>
-          {t('workout:finishConfirmTitle')}
-        </Text>
-        <Button label={t('workout:finishConfirmConfirm')} onPress={handleFinishConfirm} />
-        <View style={{ height: spacing.sm }} />
-        <Button
-          label={t('common:cancel')}
-          variant="secondary"
-          onPress={() => finishSheetRef.current?.close()}
-        />
+      <Sheet
+        ref={finishSheetRef}
+        snapPoints={[isIncomplete ? '38%' : '32%']}
+        onClose={() => setIsFinishSheetOpen(false)}
+      >
+        {isIncomplete ? (
+          <>
+            <Text variant="title" style={{ marginBottom: spacing.xs }}>
+              {t('workout:incompleteConfirmTitle')}
+            </Text>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.lg }}>
+              {t('workout:incompleteConfirmMessage')}
+            </Text>
+            <Button label={t('workout:pauseWorkout')} onPress={handlePauseConfirm} />
+            <View style={{ height: spacing.sm }} />
+            <Button
+              label={t('workout:finishConfirmConfirm')}
+              variant="secondary"
+              onPress={handleFinishConfirm}
+            />
+          </>
+        ) : (
+          <>
+            <Text variant="title" style={{ marginBottom: spacing.lg }}>
+              {t('workout:finishConfirmTitle')}
+            </Text>
+            <Button label={t('workout:finishConfirmConfirm')} onPress={handleFinishConfirm} />
+            <View style={{ height: spacing.sm }} />
+            <Button
+              label={t('common:cancel')}
+              variant="secondary"
+              onPress={() => finishSheetRef.current?.close()}
+            />
+          </>
+        )}
       </Sheet>
     </View>
   );
