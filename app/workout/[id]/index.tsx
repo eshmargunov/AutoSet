@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { CheckIcon } from '@/components/ui/CheckIcon';
 import { CloseIcon } from '@/components/ui/CloseIcon';
 import { NumericStepper } from '@/components/ui/NumericStepper';
 import { Pill } from '@/components/ui/Pill';
@@ -480,6 +481,7 @@ type ExerciseRowProps = {
 
 function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps) {
   const { t } = useTranslation(['workout', 'exercises']);
+  const [pressed, setPressed] = useState(false);
 
   const row = (
     <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -504,15 +506,20 @@ function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps)
           justifyContent: 'center',
         }}
       >
-        {workoutExercise.completed && (
-          <Text variant="caption" color="primary" style={{ fontWeight: '700' }}>
-            ✓
-          </Text>
-        )}
+        {workoutExercise.completed && <CheckIcon size={13} color={colors.primary} />}
       </View>
     </Card>
   );
 
   if (!selectable) return row;
-  return <Pressable onPress={onPress}>{row}</Pressable>;
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={{ opacity: pressed ? 0.7 : 1 }}
+    >
+      {row}
+    </Pressable>
+  );
 }

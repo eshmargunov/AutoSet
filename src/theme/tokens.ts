@@ -41,6 +41,15 @@ export const colors = {
   danger: '#FF6B5C',
 } as const;
 
+// Scoped to labeling Push/Pull/Legs rotation entries only (e.g. a small
+// indicator bar in a history row) — kept separate from `colors` so these
+// hues never bleed into the interactive/success/danger semantics above.
+export const rotationAccent = {
+  push: '#3B82F6',
+  pull: '#F59E0B',
+  legs: '#A78BFA',
+} as const;
+
 // fontVariant is required on numeric styles so digits don't shift width as
 // weight/reps are incremented mid-set. Typed as TextStyle (not `as const`)
 // so fontVariant stays a mutable array — RN's TextStyle type rejects a

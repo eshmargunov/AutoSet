@@ -1,17 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 import { matchRotationKey } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radii, rotationAccent, spacing } from '@/theme/tokens';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
@@ -68,9 +70,11 @@ export default function WorkoutsScreen() {
           />
         )}
         ListEmptyComponent={
-          <Text variant="body" color="textSecondary">
-            {t('home:noWorkouts')}
-          </Text>
+          <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
+            <Text variant="body" color="textSecondary">
+              {t('home:noWorkouts')}
+            </Text>
+          </Card>
         }
       />
     </View>
@@ -85,6 +89,7 @@ type HistoryRowProps = {
 };
 
 function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
+  const [pressed, setPressed] = useState(false);
   const duration = formatDuration(item.startedAt, item.endedAt, t);
   const rotationKey = matchRotationKey(item.muscleGroupNames);
   const title = rotationKey
@@ -92,9 +97,24 @@ function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
     : translateMuscleGroupNames(t, item.muscleGroupNames);
 
   return (
-    <Pressable onPress={onPress}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, paddingRight: spacing.sm }}>
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={{ opacity: pressed ? 0.7 : 1 }}
+    >
+      <Card style={{ flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between' }}>
+        {rotationKey && (
+          <View
+            style={{
+              width: 3,
+              borderRadius: radii.pill,
+              backgroundColor: rotationAccent[rotationKey],
+              marginRight: spacing.md,
+            }}
+          />
+        )}
+        <View style={{ flex: 1, paddingRight: spacing.sm, justifyContent: 'center' }}>
           <Text variant="body">{title}</Text>
           <Text variant="caption" color="textTertiary" numberOfLines={1} style={{ marginTop: 2 }}>
             {translateMuscleGroupNames(t, item.muscleGroupNames)}
@@ -104,9 +124,9 @@ function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
             {duration ? ` · ${duration}` : ''}
           </Text>
         </View>
-        <Text variant="title" color="textTertiary">
-          ›
-        </Text>
+        <View style={{ justifyContent: 'center' }}>
+          <ChevronIcon color={colors.textTertiary} />
+        </View>
       </Card>
     </Pressable>
   );
