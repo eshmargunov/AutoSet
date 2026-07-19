@@ -25,4 +25,5 @@ export type CompletedSessionSummary = {
   startedAt: Date;
   endedAt: Date | null;
   muscleGroupNames: string[];
+  totalVolumeKg: number;
 };

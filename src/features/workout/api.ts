@@ -16,6 +16,7 @@ import {
 import { calculateAge } from '@/utils/date';
 
 import { MUSCLE_GROUP_ROTATION } from './rotation';
+import type { RotationKey } from './rotation';
 import {
   distributeExerciseCounts,
   orderSession,
@@ -79,6 +80,18 @@ async function determineNextRotationEntry(userId: number) {
   }
 
   return MUSCLE_GROUP_ROTATION[(bestIndex + 1) % MUSCLE_GROUP_ROTATION.length];
+}
+
+// Read-only preview of what determineNextRotationEntry would pick, for the
+// Home screen's "today's plan" card — shown before the user ever presses
+// Start, unlike determineNextRotationEntry's own callers (startWorkoutSession)
+// which commit to it by creating a session. Returns just the display-relevant
+// fields rather than the full internal rotation entry.
+export async function previewNextRotation(
+  userId: number,
+): Promise<{ key: RotationKey; muscleNames: string[] }> {
+  const entry = await determineNextRotationEntry(userId);
+  return { key: entry.key, muscleNames: [...entry.muscleNames] };
 }
 
 // free-exercise-db's `level` vocabulary (see scoring.ts) uses 'expert' where
@@ -284,22 +297,36 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
 
   if (sessions.length === 0) return [];
 
+  const sessionIds = sessions.map((s) => s.id);
+
   const groupRows = await db
     .select({ sessionId: workoutSessionMuscleGroups.sessionId, name: muscleGroups.name })
     .from(workoutSessionMuscleGroups)
     .innerJoin(muscleGroups, eq(muscleGroups.id, workoutSessionMuscleGroups.muscleGroupId))
-    .where(
-      inArray(
-        workoutSessionMuscleGroups.sessionId,
-        sessions.map((s) => s.id),
-      ),
+    .where(inArray(workoutSessionMuscleGroups.sessionId, sessionIds));
+
+  // Sum(weight × reps) per session, joined through workoutExercises so a
+  // single query covers every session's sets rather than one query per row —
+  // grouped back down in JS below, same pattern as groupRows above.
+  const volumeRows = await db
+    .select({ sessionId: workoutExercises.sessionId, weight: sets.weight, reps: sets.reps })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .where(inArray(workoutExercises.sessionId, sessionIds));
+  const volumeBySessionId = new Map<number, number>();
+  for (const row of volumeRows) {
+    volumeBySessionId.set(
+      row.sessionId,
+      (volumeBySessionId.get(row.sessionId) ?? 0) + row.weight * row.reps,
     );
+  }
 
   return sessions.map((session) => ({
     id: session.id,
     startedAt: session.startedAt,
     endedAt: session.endedAt,
     muscleGroupNames: groupRows.filter((g) => g.sessionId === session.id).map((g) => g.name),
+    totalVolumeKg: volumeBySessionId.get(session.id) ?? 0,
   }));
 }
 
@@ -475,6 +502,29 @@ export async function getLastPerformance(userId: number, exerciseId: string): Pr
     .orderBy(desc(sets.completedAt), desc(sets.id))
     .limit(1);
   return row ?? null;
+}
+
+// Heaviest weight logged for this exercise across the user's *completed*
+// sessions (never the in-progress one) — the "new PR" moment on the active
+// workout screen compares a just-logged set's weight against this to decide
+// whether to celebrate. Mirrors getLastPerformance's shape/scope, just
+// ordered/maxed on weight instead of most recent.
+export async function getExercisePr(userId: number, exerciseId: string): Promise<number | null> {
+  const [row] = await db
+    .select({ weight: sets.weight })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutExercises.sessionId))
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        eq(workoutExercises.exerciseId, exerciseId),
+      ),
+    )
+    .orderBy(desc(sets.weight))
+    .limit(1);
+  return row?.weight ?? null;
 }
 
 // Every set logged for this exercise in the user's most recently *completed*

@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Animated as RNAnimated, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -17,11 +17,13 @@ import { RestTimerBar } from '@/components/ui/RestTimerBar';
 import { RotateIcon } from '@/components/ui/RotateIcon';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { StarIcon } from '@/components/ui/StarIcon';
 import { Text } from '@/components/ui/Text';
 import { Tile } from '@/components/ui/Tile';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
+import { useExercisePr } from '@/features/workout/hooks/useExercisePr';
 import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
 import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
@@ -347,7 +349,18 @@ function ActiveExerciseCard({
   const [isUndoing, setIsUndoing] = useState(false);
   const lastPerformance = useLastPerformance(user?.id, workoutExercise.exerciseId);
   const lastSessionSets = useLastSessionSets(user?.id, workoutExercise.exerciseId);
+  const prWeight = useExercisePr(user?.id, workoutExercise.exerciseId);
   const [hasEditedWeight, setHasEditedWeight] = useState(false);
+  // "New PR" celebration banner (see the design audit's block 3b): shown for
+  // ~2.5s after a logged set beats prWeight, then auto-fades. showPr gates
+  // whether the banner mounts at all; prOpacity drives the fade so it isn't
+  // just an abrupt unmount.
+  const [showPr, setShowPr] = useState(false);
+  const [prDelta, setPrDelta] = useState(0);
+  // useState (not useRef) so the Animated.Value's identity is stable without
+  // touching `.current` during render — this repo's lint config forbids that
+  // (see the history-first prefill comment below for the same constraint).
+  const [prOpacity] = useState(() => new RNAnimated.Value(0));
 
   // History-first prefill, applied via React's "adjust state during
   // rendering" pattern (https://react.dev/learn/you-might-not-need-an-effect)
@@ -379,13 +392,29 @@ function ActiveExerciseCard({
   }
 
   const delta = lastPerformance ? weight - lastPerformance.weight : null;
+  // Only claim "to PR" once there's an actual historical max to beat —
+  // otherwise (no completed-session history yet) every number would
+  // trivially be "a record", which isn't a meaningful signal.
+  const deltaLabel =
+    prWeight !== null && weight > prWeight ? t('workout:toRecord') : t('workout:toLast');
 
   async function handleFinishSet() {
     if (weight < 0 || reps <= 0 || isLogging) return;
     setIsLogging(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const isNewPr = prWeight !== null && weight > prWeight;
       await onLogSet(weight, reps);
+      if (isNewPr) {
+        setPrDelta(Math.round((weight - prWeight!) * 10) / 10);
+        setShowPr(true);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        prOpacity.setValue(1);
+        RNAnimated.sequence([
+          RNAnimated.delay(1800),
+          RNAnimated.timing(prOpacity, { toValue: 0, duration: 700, useNativeDriver: true }),
+        ]).start(() => setShowPr(false));
+      }
       if (workoutExercise.sets.length + 1 >= workoutExercise.targetSets) {
         await onToggleCompleted(true);
       }
@@ -414,16 +443,44 @@ function ActiveExerciseCard({
     }
   }
 
+  const currentSetNumber = Math.min(workoutExercise.sets.length + 1, workoutExercise.targetSets);
+
   return (
     <Card raised>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <Pressable onPress={onOpenDetail} style={{ flex: 1, paddingRight: spacing.sm }}>
-          <Text variant="title">
+          <Text variant="title" style={{ fontSize: 21 }}>
             {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
           </Text>
         </Pressable>
-        {wasSwapped && <Pill tone="primary" label={t('workout:swappedBadge')} />}
+        <Pressable
+          onPress={handleSwap}
+          disabled={isSwapping}
+          accessibilityLabel={t('workout:swapAccessibility')}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 5,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: radii.pill,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.xs,
+            opacity: isSwapping ? 0.5 : 1,
+          }}
+        >
+          <RotateIcon size={15} color={colors.textSecondary} />
+          <Text variant="caption" color="textSecondary">
+            {t('workout:swapShort')}
+          </Text>
+        </Pressable>
       </View>
+
+      {wasSwapped && (
+        <View style={{ marginTop: spacing.xs, alignSelf: 'flex-start' }}>
+          <Pill tone="primary" label={t('workout:swappedBadge')} />
+        </View>
+      )}
 
       <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
         {lastPerformance ? `${t('workout:lastTime')} · ` : ''}
@@ -431,19 +488,65 @@ function ActiveExerciseCard({
         {lastPerformance ? ` · ${lastPerformance.weight} ${t('common:kg')}` : ''}
       </Text>
 
-      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
-        <NumericStepper
-          label={t('workout:weightLabel')}
-          value={weight}
+      {showPr && (
+        <RNAnimated.View
+          style={{
+            opacity: prOpacity,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            backgroundColor: colors.successMuted,
+            borderWidth: 1,
+            borderColor: colors.success,
+            borderRadius: radii.card,
+            padding: spacing.sm,
+            marginTop: spacing.md,
+          }}
+        >
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              backgroundColor: 'rgba(34, 197, 94, 0.2)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <StarIcon size={20} color={colors.success} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text variant="body" style={{ fontWeight: '700' }}>
+              {t('workout:newRecord')}
+            </Text>
+            <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+              {t('workout:newRecordDetail', {
+                exercise: t(`exercises:${workoutExercise.exercise.id}`, {
+                  defaultValue: workoutExercise.exercise.name,
+                }),
+                weight,
+                delta: prDelta,
+              })}
+            </Text>
+          </View>
+        </RNAnimated.View>
+      )}
+
+      <View style={{ marginTop: spacing.lg }}>
+        <WeightHero
+          weight={weight}
           step={2.5}
           onChange={(value) => {
             setHasEditedWeight(true);
             setWeight(value);
           }}
         />
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
         <NumericStepper label={t('workout:repsLabel')} value={reps} step={1} onChange={setReps} />
         {delta !== null && delta !== 0 && (
-          <Tile label={t('workout:progress')} tone="success">
+          <Tile label={deltaLabel} tone="success">
             <Text variant="numeric" color="success">
               {formatDelta(delta)}
             </Text>
@@ -451,26 +554,27 @@ function ActiveExerciseCard({
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
-        <View style={{ flex: 1 }}>
-          <Button label={t('workout:finishSet')} onPress={handleFinishSet} disabled={isLogging} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg }}>
+        <Text variant="caption" style={{ color: colors.textSecondary, fontWeight: '600' }}>
+          {t('workout:setProgress', { current: currentSetNumber, total: workoutExercise.targetSets })}
+        </Text>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 5 }}>
+          {Array.from({ length: workoutExercise.targetSets }, (_, i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                height: 6,
+                borderRadius: radii.pill,
+                backgroundColor: i < workoutExercise.sets.length ? colors.success : colors.border,
+              }}
+            />
+          ))}
         </View>
-        <Pressable
-          onPress={handleSwap}
-          disabled={isSwapping}
-          accessibilityLabel={t('workout:swapAccessibility')}
-          style={{
-            width: 52,
-            borderRadius: radii.card,
-            borderWidth: 1,
-            borderColor: colors.border,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: isSwapping ? 0.5 : 1,
-          }}
-        >
-          <RotateIcon size={24} color={colors.textSecondary} />
-        </Pressable>
+      </View>
+
+      <View style={{ marginTop: spacing.md }}>
+        <Button label={t('workout:finishSet')} onPress={handleFinishSet} disabled={isLogging} />
       </View>
 
       <SetHistoryRow
@@ -481,6 +585,96 @@ function ActiveExerciseCard({
       />
     </Card>
   );
+}
+
+type WeightHeroProps = {
+  weight: number;
+  step: number;
+  onChange: (value: number) => void;
+};
+
+// Weight gets its own oversized row (40px tap targets, 40px number) instead
+// of sharing a NumericStepper tile with reps — see the design audit's block
+// 2a: weight progression is the primary signal on this screen, so it gets
+// visual priority over reps.
+function WeightHero({ weight, step, onChange }: WeightHeroProps) {
+  const { t } = useTranslation(['workout', 'common']);
+
+  function bump(delta: number) {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onChange(Math.max(0, Math.round((weight + delta) / step) * step));
+  }
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radii.card,
+        padding: spacing.md,
+      }}
+    >
+      <Pressable
+        onPress={() => bump(-step)}
+        hitSlop={8}
+        accessibilityLabel={`${t('workout:weightLabel')} -${step}`}
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 10,
+          backgroundColor: colors.surfaceRaised,
+          borderWidth: 1,
+          borderColor: colors.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text color="textPrimary" style={{ fontSize: 22 }}>
+          –
+        </Text>
+      </Pressable>
+
+      <View style={{ alignItems: 'center' }}>
+        <Text color="textPrimary" style={{ fontSize: 40, lineHeight: 44, fontWeight: '700' }}>
+          {formatWeightValue(weight)}
+          <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
+            {` ${t('common:kg')}`}
+          </Text>
+        </Text>
+        <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 3 }}>
+          {t('workout:stepHint', { step: formatWeightValue(step) })}
+        </Text>
+      </View>
+
+      <Pressable
+        onPress={() => bump(step)}
+        hitSlop={8}
+        accessibilityLabel={`${t('workout:weightLabel')} +${step}`}
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 10,
+          backgroundColor: colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text color="onPrimary" style={{ fontSize: 22 }}>
+          +
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function formatWeightValue(n: number): string {
+  return Number.isInteger(n)
+    ? String(n)
+    : n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 type SetHistoryRowProps = {
