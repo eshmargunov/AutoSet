@@ -426,7 +426,8 @@ function ActiveExerciseCard({
       </View>
 
       <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
-        {t('workout:lastTime')} · {workoutExercise.targetSets}×{workoutExercise.targetReps}
+        {lastPerformance ? `${t('workout:lastTime')} · ` : ''}
+        {workoutExercise.targetSets}×{workoutExercise.targetReps}
         {lastPerformance ? ` · ${lastPerformance.weight} ${t('common:kg')}` : ''}
       </Text>
 
