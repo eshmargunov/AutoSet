@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
-import { useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
+import { ONBOARDING_TOTAL_STEPS, useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 const MIN_BIRTH_DATE = new Date(new Date().getFullYear() - 100, 0, 1);
@@ -24,7 +24,7 @@ export default function OnboardingScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <StepDots step={wizard.step} />
+        <StepDots step={wizard.step} total={ONBOARDING_TOTAL_STEPS} />
 
         {wizard.step === 1 ? (
           <>
@@ -80,7 +80,7 @@ export default function OnboardingScreen() {
 
             <Button label={t('onboarding:next')} onPress={wizard.goNext} />
           </>
-        ) : (
+        ) : wizard.step === 2 ? (
           <>
             <Text variant="display" style={{ marginBottom: spacing.xs }}>
               {t('onboarding:step2Title')}
@@ -127,16 +127,74 @@ export default function OnboardingScreen() {
               />
             </View>
           </>
+        ) : (
+          <ExplainerCard
+            cardIndex={wizard.step - 3}
+            isLast={wizard.step === ONBOARDING_TOTAL_STEPS}
+            onContinue={wizard.continueFromExplainer}
+          />
         )}
       </ScrollView>
     </View>
   );
 }
 
-function StepDots({ step }: { step: 1 | 2 }) {
+// One of the 4 read-only "how it works" cards shown after the profile form —
+// see useOnboardingWizard's ONBOARDING_TOTAL_STEPS comment for why these
+// exist. cardIndex is 0-based (step 3 -> index 0, ... step 6 -> index 3).
+function ExplainerCard({
+  cardIndex,
+  isLast,
+  onContinue,
+}: {
+  cardIndex: number;
+  isLast: boolean;
+  onContinue: () => void;
+}) {
+  const { t } = useTranslation('onboarding');
+  const keys = EXPLAINER_KEYS[cardIndex];
+
+  return (
+    <>
+      <View
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: radii.pill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.primaryMuted,
+          marginBottom: spacing.xl,
+        }}
+      >
+        <Text style={{ fontSize: 36 }}>{t(keys.emoji)}</Text>
+      </View>
+
+      <Text variant="display" style={{ marginBottom: spacing.md }}>
+        {t(keys.title)}
+      </Text>
+      <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+        {t(keys.body)}
+      </Text>
+
+      <Button label={isLast ? t('getStarted') : t('next')} onPress={onContinue} />
+    </>
+  );
+}
+
+// Explicit literal keys (rather than a template-string lookup) so this stays
+// type-checked against onboarding.json's closed key set.
+const EXPLAINER_KEYS = [
+  { emoji: 'explainer1Emoji', title: 'explainer1Title', body: 'explainer1Body' },
+  { emoji: 'explainer2Emoji', title: 'explainer2Title', body: 'explainer2Body' },
+  { emoji: 'explainer3Emoji', title: 'explainer3Title', body: 'explainer3Body' },
+  { emoji: 'explainer4Emoji', title: 'explainer4Title', body: 'explainer4Body' },
+] as const;
+
+function StepDots({ step, total }: { step: number; total: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xl }}>
-      {[1, 2].map((dot) => (
+      {Array.from({ length: total }, (_, i) => i + 1).map((dot) => (
         <View
           key={dot}
           style={{

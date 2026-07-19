@@ -48,7 +48,7 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 4. [x] Main workout flow: muscle group selection (automatic, history-based rotation) → loading → exercise list (with logging) → exercise detail → summary — verified end-to-end on Android emulator (rotation advances correctly across sessions, set logging, exercise detail, and summary all confirmed)
 5. [x] Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent) on the summary screen, persisted as `workout_sessions.feedback` (migration `0005_loose_blink.sql`), and used to autoregulate the *next* session: nudges exercise selection toward/away from compound movements, shifts target sets by ±1, and scales the starting-weight estimate by ±5–10% (see ALGORITHM.md §1b and PRODUCT.md "Session feedback & autoregulation"). Covered by unit tests in `__tests__/scoring.test.ts` and the new `__tests__/weightEstimation.test.ts`.
 6. [x] Workout history & profile — built as two bottom tabs (Home, Profile) instead of the originally planned drawer menu: workout history turned out to fit naturally as an inline list on the Home tab, so no drawer or separate history screen was built. Profile screen also grew beyond the original PRODUCT.md field list — now collects gender and birth date (age is derived, not stored) alongside height/weight/fitness level/goal, with form validation. See PRODUCT.md "Navigation" (updated) for the current shape.
-7. [x] Exercise substitution (partial) — disliking an exercise that's part of the *active* session now triggers `swapWorkoutExercise`, swapping it for a same-priority-tier replacement (see ALGORITHM.md §1c). A dedicated swap control independent of disliking is still not built.
+7. [x] Exercise substitution — disliking an exercise that's part of the *active* session triggers `swapWorkoutExercise`, swapping it for a same-priority-tier replacement (see ALGORITHM.md §1c). A standalone swap control independent of disliking is also built: the active exercise card has its own swap button (`RotateIcon` next to "Finish set", `app/workout/[id]/index.tsx`'s `handleSwap`) for "machine busy or broken" without recording a dislike.
 8. [x] Exercise detail screen consolidation — merged the standalone Progress tab into the exercise detail screen as a second "History" tab (PR weight, latest weight, session count, line chart via react-native-gifted-charts), alongside the existing "Instructions" tab. There is no separate Progress screen anymore.
 9. [x] Rest timer + local notifications (2026-07-17, default changed to 60s
        on 2026-07-18) — auto-starts a countdown after each logged set,
@@ -231,10 +231,13 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
 
 - Equipment-availability filtering in the exercise algorithm — **resolved**
   (2026-07-18) — see the Backlog/P1 entry above and ALGORITHM.md §6 item 3.
-- Exercise substitution on the workout screen — **partially resolved**:
-  disliking an exercise now triggers an automatic same-tier swap within the
-  active session (ALGORITHM.md §1c, Stage 4 item 7 above). A dedicated
-  "swap" UI independent of disliking is still out of MVP scope.
+- Exercise substitution on the workout screen — **resolved, this note was
+  stale**: alongside the dislike-triggered swap (ALGORITHM.md §1c), the
+  active exercise card on the workout screen also has its own standalone
+  swap button (`RotateIcon`, `workout:swapAccessibility` — "Machine busy or
+  broken? Replace exercise"), calling the same `swapWorkoutExercise` with no
+  dependency on disliking. Confirmed in code (`app/workout/[id]/index.tsx`'s
+  `handleSwap`) and on-device. Nothing further needed here.
 - Fitness level influencing the selection algorithm — **resolved, was stale**:
   `fitness_level` actively feeds `levelFit` (penalizes exercises above the
   user's level), it is not "informational only" — that phrasing was an
