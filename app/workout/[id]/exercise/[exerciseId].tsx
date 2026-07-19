@@ -66,16 +66,20 @@ export default function ExerciseDetailScreen() {
 
   const exerciseImageFrames = getExerciseImages(exercise.id);
 
-  // Priority split per ALGORITHM.md: 3 = curated staple, 2 = standard
-  // equipped strength work, 1 = everything else in-pool.
-  const priorityTier = exercise.priority === 3 ? 'staple' : exercise.priority === 2 ? 'standard' : 'optional';
+  const dislikeColor = preference.preference === 'disliked' ? colors.danger : colors.textTertiary;
+  const dislikeLabel = isRegenerating
+    ? t('workout:detail.findingReplacement')
+    : preference.preference === 'disliked'
+      ? t('workout:detail.wontSuggestAgain')
+      : t('workout:detail.dontSuggestAgain');
 
-  async function handleDislike() {
-    const wasDisliked = preference.preference === 'disliked';
+  // Actually applies the dislike + swap — split out from handleDislike so it
+  // can be deferred until the user confirms (see handleDislike below).
+  // swapWorkoutExercise/preference/navigation logic is unchanged from before
+  // the confirmation step was added.
+  async function confirmDislike() {
     await preference.dislike();
-    // Only regenerate when this press newly disliked the exercise — a second
-    // press just undoes the dislike and shouldn't also swap it out.
-    if (wasDisliked || !user?.id || !workoutExerciseId) return;
+    if (!user?.id || !workoutExerciseId) return;
 
     setIsRegenerating(true);
     try {
@@ -92,6 +96,30 @@ export default function ExerciseDetailScreen() {
     } finally {
       setIsRegenerating(false);
     }
+  }
+
+  function handleDislike() {
+    // Undoing an existing dislike just flips the preference back and isn't
+    // destructive (no swap happens) — no confirmation needed. This branch
+    // stays separate from confirmDislike precisely so it can return early,
+    // before ever reaching the swap.
+    if (preference.preference === 'disliked') {
+      preference.dislike();
+      return;
+    }
+
+    // A NEW dislike silently swaps the exercise out of the current session —
+    // confirm first, since it's easy to tap by accident.
+    Alert.alert(t('workout:detail.dislikeConfirmTitle'), t('workout:detail.dislikeConfirmMessage'), [
+      { text: t('common:cancel'), style: 'cancel' },
+      {
+        text: t('workout:detail.dislikeConfirmConfirm'),
+        style: 'destructive',
+        onPress: () => {
+          void confirmDislike();
+        },
+      },
+    ]);
   }
 
   return (
@@ -122,16 +150,12 @@ export default function ExerciseDetailScreen() {
           {exercise.secondaryMuscles.map((name) => (
             <Pill key={`secondary-${name}`} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
           ))}
+          {exercise.priority === 3 && <Pill tone="primary" label={t('workout:detail.stapleBadge')} />}
         </View>
 
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xs }}>
+        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
           {t('workout:targetPrefix')} {tCount(t, i18n.language, 'workout:setsCount', targetSets)} ×{' '}
           {tCount(t, i18n.language, 'workout:repsCount', targetReps)}
-        </Text>
-
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-          {t('workout:detail.priorityLabel', { value: exercise.priority })} (
-          {t(`workout:detail.priorityTier.${priorityTier}`)})
         </Text>
 
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg }}>
@@ -150,41 +174,70 @@ export default function ExerciseDetailScreen() {
         {tab === 'instructions' ? (
           <>
             <Card style={{ marginBottom: spacing.xl }}>
-              <Pressable onPress={() => setInstructionsExpanded((expanded) => !expanded)}>
-                <Text variant="body" color="textSecondary" numberOfLines={instructionsExpanded ? undefined : 3}>
-                  {instructions.map((step, index) => `${index + 1}. ${step}`).join('\n')}
-                </Text>
-                <Text variant="caption" color="primary" style={{ marginTop: spacing.sm }}>
-                  {instructionsExpanded ? t('workout:detail.showLess') : t('workout:detail.showMore')}
-                </Text>
-              </Pressable>
+              <View style={{ gap: spacing.sm }}>
+                {(instructionsExpanded ? instructions : instructions.slice(0, 2)).map((step, index) => (
+                  <View key={index} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: radii.pill,
+                        backgroundColor: colors.surfaceRaised,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Text variant="caption" color="textSecondary">
+                        {index + 1}
+                      </Text>
+                    </View>
+                    <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
+                      {step}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              {instructions.length > 2 && (
+                <Pressable onPress={() => setInstructionsExpanded((expanded) => !expanded)}>
+                  <Text variant="caption" color="primary" style={{ marginTop: spacing.sm }}>
+                    {instructionsExpanded ? t('workout:detail.showLess') : t('workout:detail.showMore')}
+                  </Text>
+                </Pressable>
+              )}
             </Card>
 
-            <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <Button
-                  label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
-                  variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
-                  onPress={preference.like}
-                  icon={(color) => <HeartIcon color={color} />}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button
-                  label={
-                    isRegenerating
-                      ? t('workout:detail.findingReplacement')
-                      : preference.preference === 'disliked'
-                        ? t('workout:detail.wontSuggestAgain')
-                        : t('workout:detail.dontSuggestAgain')
-                  }
-                  variant={preference.preference === 'disliked' ? 'danger' : 'secondary'}
-                  onPress={handleDislike}
-                  disabled={isRegenerating}
-                  icon={isRegenerating ? undefined : (color) => <ThumbsDownIcon color={color} />}
-                />
-              </View>
+            <View style={{ marginBottom: spacing.sm }}>
+              <Button
+                label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
+                variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
+                onPress={preference.like}
+                icon={(color) => <HeartIcon color={color} />}
+              />
             </View>
+
+            <Pressable
+              onPress={handleDislike}
+              disabled={isRegenerating}
+              accessibilityLabel={dislikeLabel}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing.xs,
+                minHeight: 44,
+                marginBottom: spacing.sm,
+                opacity: isRegenerating ? 0.5 : 1,
+              }}
+            >
+              {!isRegenerating && <ThumbsDownIcon size={14} color={dislikeColor} />}
+              <Text variant="caption" style={{ color: dislikeColor, fontWeight: '500' }}>
+                {dislikeLabel}
+              </Text>
+            </Pressable>
 
             <Button label={t('workout:detail.backToWorkout')} variant="secondary" onPress={() => router.back()} />
           </>

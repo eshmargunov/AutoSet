@@ -72,6 +72,10 @@
     "findingReplacement": "Finding replacement...",
     "backToWorkout": "Back to workout",
     "noReplacementTitle": "No replacement available",
+    "stapleBadge": "Staple",
+    "dislikeConfirmTitle": "Remove this exercise?",
+    "dislikeConfirmMessage": "We'll stop suggesting it and swap in an equivalent one right in this workout.",
+    "dislikeConfirmConfirm": "Replace exercise",
     "priorityLabel": "Priority: {{value}}/3",
     "priorityTier": {
       "staple": "staple",

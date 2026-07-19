@@ -76,6 +76,10 @@
     "findingReplacement": "Ищем замену...",
     "backToWorkout": "Назад к тренировке",
     "noReplacementTitle": "Нет доступной замены",
+    "stapleBadge": "Базовое",
+    "dislikeConfirmTitle": "Убрать это упражнение?",
+    "dislikeConfirmMessage": "Мы больше не будем его предлагать и заменим прямо в этой тренировке на равноценное.",
+    "dislikeConfirmConfirm": "Заменить упражнение",
     "priorityLabel": "Приоритет: {{value}}/3",
     "priorityTier": {
       "staple": "базовое",
