@@ -118,12 +118,18 @@ targets (competitor lesson — hard targets demotivate users when missed).
 
 ### P0 — blocks a personal/internal APK
 
-- [x] Rest timer + local notifications (2026-07-17) — see Stage 4 item 9
-      above. Built, typechecked/linted/tested, and bundled successfully via
-      `expo export`, but **not yet run on a real device/emulator** — verify
-      the permission prompt, Android notification channel, and actual
-      background delivery before treating the "background-safe" half of this
-      as confirmed, not just "should work per the API".
+- [x] Rest timer + local notifications (2026-07-17, on-device verification
+      2026-07-19) — see Stage 4 item 9 above. Verified end-to-end on the
+      Android emulator (Pixel 10 Pro, API level current at time of testing):
+      `POST_NOTIFICATIONS` permission granted, the `rest-timer` notification
+      channel is created (`dumpsys notification` confirms
+      `NotificationChannel{mId='rest-timer', ...}`), and backgrounding the app
+      while a rest timer is running delivers a real system notification
+      ("Отдых закончен" / "Время для следующего подхода") once the timer
+      elapses. Also confirmed the foreground-suppression half: logging a set
+      and leaving the app foregrounded for the full timer duration posts no
+      notification (the in-app bar disappearing is the only completion
+      signal), matching the documented design. No caveats remain here.
 - [x] ~~Drawer menu: workout history, profile~~ — **already done, differently.**
       This item in the handoff was carried over from an older draft of this
       ROADMAP (see Stage 4 item 6 above): history and profile shipped as two
@@ -155,11 +161,11 @@ targets (competitor lesson — hard targets demotivate users when missed).
       (`CloseIcon`) — earlier pills for the same exercise stay
       non-interactive.
 - [x] EAS Build `preview` profile producing an installable APK — `eas.json`'s
-      `preview` profile now has `"android": { "buildType": "apk" }` set
-      (2026-07-17), so `eas build --profile preview --platform android`
-      produces an installable `.apk` rather than the default `.aab`. Not yet
-      run end-to-end against a real EAS account — verify the actual build
-      succeeds before relying on it for tester distribution.
+      `preview` profile has `"android": { "buildType": "apk" }` set
+      (2026-07-17). Run end-to-end (2026-07-19): `eas build --profile preview
+      --platform android` against the real `eshmargunov` EAS account, APK
+      downloaded and installed on a physical OnePlus 11, functionality
+      confirmed. No caveats remain here.
 
 ### P1 — cheap hardening / near-term
 
@@ -210,13 +216,13 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
    need P1 finished first.
 2. Ship the P0 backlog items above before opening closed testing, since
    those are the items most likely to generate bad early tester feedback if
-   missing. **All P0 items are now done** (2026-07-17/18) — rest
-   timer/notifications, the EAS preview APK profile, history-first weight
-   prefill, and set-undo. The one open caveat: rest timer/notifications
-   still needs on-device verification (permission prompt, Android
-   notification channel, actual background delivery), not just
-   typecheck/lint/test/bundle — see the Backlog entry above. Closed testing
-   can start as soon as that's confirmed.
+   missing. **All P0 items are now done, including end-to-end verification**
+   (2026-07-17/19) — rest timer/notifications (permission, channel, and
+   background delivery confirmed on-emulator), the EAS preview APK profile
+   (real build run against the `eshmargunov` EAS account, installed and
+   confirmed working on a physical OnePlus 11), history-first weight
+   prefill, and set-undo. **No open caveats remain — closed testing can
+   start.**
 3. Target: production release **late September – October 2026**.
 
 ## Stage 7 — Post-launch — not started
