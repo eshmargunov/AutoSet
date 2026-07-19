@@ -22,7 +22,7 @@ import { useExercisePreference } from '@/features/workout/hooks/useExercisePrefe
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 import { tCount } from '@/i18n';
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 export default function ExerciseDetailScreen() {
   const { t, i18n } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
@@ -109,7 +109,10 @@ export default function ExerciseDetailScreen() {
         </Text>
 
         {exerciseImageFrames && (
-          <ExerciseAnimatedImage frames={exerciseImageFrames} className="mb-4 h-56 w-full rounded-xl" />
+          <ExerciseAnimatedImage
+            frames={exerciseImageFrames}
+            style={{ marginBottom: spacing.lg, height: 224, width: '100%', borderRadius: radii.card }}
+          />
         )}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
