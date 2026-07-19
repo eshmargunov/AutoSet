@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "seed:fetch": "node scripts/generate-exercise-seed.mjs",
+    "upload:remote-images": "node scripts/upload-remote-images.mjs",
     "eas-build-post-install": "node scripts/generate-exercise-seed.mjs"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "expo": "~57.0.0",
     "expo-application": "~57.0.2",
     "expo-haptics": "~57.0.0",
+    "expo-image": "~57.0.1",
     "expo-linear-gradient": "~57.0.0",
     "expo-localization": "~57.0.0",
     "expo-notifications": "~57.0.6",
@@ -40,6 +42,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1090.0",
     "@testing-library/react-native": "^14.0.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/jest": "^29.5.14",
