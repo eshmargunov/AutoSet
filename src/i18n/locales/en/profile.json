@@ -3,6 +3,7 @@
   "noProfile": "No profile found",
   "editProfile": "Edit profile",
   "workouts": "Workouts",
+  "workoutsDone": "workouts done",
   "language": "Language",
   "equipment": "Equipment",
   "equipmentHint": "Used to filter which exercises can be suggested. Leave everything checked if you're not sure.",

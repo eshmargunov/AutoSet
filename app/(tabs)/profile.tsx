@@ -3,14 +3,15 @@ import { useRouter } from 'expo-router';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
+import { Pill } from '@/components/ui/Pill';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
-import { Tile } from '@/components/ui/Tile';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
@@ -170,10 +171,11 @@ export default function ProfileScreen() {
     );
   }
 
+  // Gender is the only remaining plain attribute — fitness level and goal
+  // moved up to the identity pills under the name (see below), so they're no
+  // longer duplicated here.
   const detailRows: { label: string; value: string }[] = [
     { label: t('common:gender'), value: t(`enums:gender.${user.gender}`) },
-    { label: t('common:fitnessLevel'), value: t(`enums:fitnessLevel.${user.fitnessLevel}`) },
-    { label: t('common:goal'), value: t(`enums:goal.${user.goal}`) },
   ];
 
   return (
@@ -200,21 +202,51 @@ export default function ProfileScreen() {
           <Text variant="title">
             {user.firstName} {user.lastName}
           </Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+            <Pill tone="primary" label={t(`enums:fitnessLevel.${user.fitnessLevel}`)} />
+            <Pill tone="neutral" label={t(`enums:goal.${user.goal}`)} />
+          </View>
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 14,
+            padding: spacing.md,
+            marginBottom: spacing.sm,
+          }}
+        >
+          <View>
+            <Text variant="numeric" style={{ fontSize: 40, lineHeight: 44 }}>
+              {totalWorkouts}
+            </Text>
+            <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+              {t('profile:workoutsDone')}
+            </Text>
+          </View>
+          <View
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: radii.card,
+              backgroundColor: colors.primaryMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BarbellIcon size={24} color={colors.primary} />
+          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
-          <Tile label={t('profile:workouts')}>
-            <Text variant="numeric">{totalWorkouts}</Text>
-          </Tile>
-          <Tile label={t('common:heightCm')}>
-            <Text variant="numeric">{user.heightCm}</Text>
-          </Tile>
-          <Tile label={t('common:weightKg')}>
-            <Text variant="numeric">{user.weightKg}</Text>
-          </Tile>
-          <Tile label={t('common:age')}>
-            <Text variant="numeric">{calculateAge(user.birthDate)}</Text>
-          </Tile>
+          <BioCell label={t('common:heightCm')} value={user.heightCm} />
+          <BioCell label={t('common:weightKg')} value={user.weightKg} />
+          <BioCell label={t('common:age')} value={calculateAge(user.birthDate)} />
         </View>
 
         <Card padded={false} style={{ marginBottom: spacing.xl }}>
@@ -279,13 +311,56 @@ export default function ProfileScreen() {
           </Text>
         )}
 
-        <Button
-          label={deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-          variant="danger"
+        <Pressable
           onPress={confirmDelete}
           disabled={deletion.isDeleting}
-        />
+          style={{
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 44,
+            marginTop: spacing.md,
+            opacity: deletion.isDeleting ? 0.5 : 1,
+          }}
+        >
+          <Text variant="caption" style={{ color: colors.danger }}>
+            {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+          </Text>
+        </Pressable>
       </ScrollView>
+    </View>
+  );
+}
+
+// Quiet secondary readout for the static bio fields (height/weight/age) — a
+// notch dimmer than the "Workouts" hero card above, so it reads as reference
+// data rather than competing with the one earned/motivating metric.
+function BioCell({ label, value }: { label: string; value: number }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        borderRadius: radii.card,
+        borderWidth: 1,
+        borderColor: colors.surfaceRaised,
+        backgroundColor: colors.background,
+        paddingVertical: spacing.sm,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 20,
+          lineHeight: 24,
+          fontWeight: '600',
+          color: colors.textSecondary,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {value}
+      </Text>
+      <Text variant="caption" color="textTertiary" style={{ marginTop: 2 }}>
+        {label}
+      </Text>
     </View>
   );
 }
