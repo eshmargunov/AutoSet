@@ -23,6 +23,7 @@ Platforms: Android (priority), iOS (later). Single codebase.
 - **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). First real usage: `src/store/restTimerStore.ts` (rest-timer countdown, ephemeral — needs to survive navigating from the workout screen to the exercise detail screen and back, which local component state can't do). Add further stores only when a screen has a similar cross-component/cross-navigation UI-state need, not preemptively.
 - **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
 - **Charts**: react-native-gifted-charts (used for the per-exercise weight-trend line chart, see `src/features/progress`)
+- **Images**: expo-image (`src/components/ExerciseAnimatedImage.tsx`), disk-cached (`cachePolicy="memory-disk"`) — needed because most exercise photos are loaded remotely, not bundled; see "Exercise images (Cloudflare R2)" below. Note `className` does **not** work on it (NativeWind only patches core RN host components) — use `style` with theme tokens.
 - **Testing**: Jest + React Native Testing Library
 - **Linting/formatting**: ESLint + Prettier
 
@@ -59,8 +60,11 @@ gym-app/
 │   ├── i18n/                 # i18next setup + locales/en, locales/ru translation JSON
 │   └── utils/                 # General-purpose utilities (e.g. notifications.ts)
 ├── drizzle/                    # Generated SQL migrations + snapshots (drizzle-kit)
-├── scripts/                     # One-off/build-time scripts (e.g. generate-exercise-seed.mjs)
-├── assets/                    # Icons, images, fonts
+├── scripts/                     # One-off/build-time scripts (generate-exercise-seed.mjs,
+│                                 # upload-remote-images.mjs — see "Exercise images" below)
+├── assets/                    # Icons, images, fonts. exercises/ holds all 1457 photos on disk,
+│                                 # but only the priority-3 staples are actually require()'d into
+│                                 # the app bundle — see "Exercise images" below
 ├── __tests__/                  # Tests
 ├── app.json                    # Expo config
 ├── package.json
@@ -77,6 +81,39 @@ gym-app/
 - DB access only through the `api.ts` layer inside a feature — components must not call drizzle directly
 - Any new DB table requires a migration — never edit `schema.ts` without one
 - Comments and commits — in English (keep a consistent style within a single PR)
+
+## Exercise images (Cloudflare R2)
+
+Exercise photos are split between the app bundle and remote hosting to keep
+APK size down (see ROADMAP.md's 2026-07-19 entry for the full investigation
+— went from 146MB to ~40MB real per-device download):
+
+- **Bundled locally** (`require()`, always offline): only the 45 curated
+  "staple" exercises — `STAPLES` in `src/db/seed/enrichment.ts`, priority 3.
+- **Hosted remotely** (Cloudflare R2, `{ uri }`): the other ~828 exercises
+  (priority 1-2, the long tail). Loaded via `expo-image` with
+  `cachePolicy="memory-disk"` (`src/components/ExerciseAnimatedImage.tsx`) —
+  fetched over the network on first view, then cached to disk. This is a
+  deliberate, scoped exception to the "must work fully offline" rule below,
+  not an oversight — see that rule for what it means in practice.
+- `scripts/generate-exercise-seed.mjs` decides the local/remote split at
+  seed-generation time (duplicates `classifyPriority`/`STAPLES` from
+  `enrichment.ts` — same pattern as its pre-existing `isPooled` duplication,
+  kept in sync manually) and bakes the public R2 base URL into the committed
+  `src/db/seed/imageMap.generated.ts`. Regenerating the seed
+  (`npm run seed:fetch`) needs `R2_PUBLIC_BASE_URL` in `.env.local`
+  (gitignored) to produce the remote split — without it, everything falls
+  back to bundling locally (safe default, just a larger APK).
+- `npm run upload:remote-images` (`scripts/upload-remote-images.mjs`) uploads
+  the priority 1-2 files to the R2 bucket. It reads filenames straight out of
+  the already-generated `imageMap.generated.ts` rather than re-deriving
+  priority, so it's always in sync with what the app actually references.
+  Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` in `.env.local`.
+- EAS cloud builds get `R2_PUBLIC_BASE_URL` from an EAS project environment
+  variable (plaintext, set across production/preview/development) rather
+  than `.env.local`, since `eas-build-post-install` re-runs
+  `generate-exercise-seed.mjs` on every cloud build.
 
 ## How to run the project
 
@@ -98,7 +135,7 @@ npm run typecheck    # type check
 
 1. Before adding a new library — check whether something similar already exists in the project
 2. Do not use native modules that require manual changes to the `android/` or `ios/` folders (the project uses the managed Expo workflow) — if unavoidable, explicitly warn the user
-3. The app must work fully offline — do not make core functionality (workouts/history) dependent on network access
+3. The app must work fully offline — do not make core functionality (workouts/history) dependent on network access. **Scoped exception**: exercise photos for priority 1-2 exercises load from Cloudflare R2 over the network on first view (see "Exercise images" above) — this was a deliberate trade-off for APK size, not a violation to "fix". Don't extend the exception to anything else (workout logging, history, rest timer, etc. all stay fully offline)
 4. When adding a screen — immediately wire it into navigation and verify route types
 5. DB schema changes — always accompany with a migration, never break existing user data
 6. Follow the folder structure above — do not create arbitrary new top-level directories without good reason

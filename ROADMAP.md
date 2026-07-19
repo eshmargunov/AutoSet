@@ -197,6 +197,43 @@ targets (competitor lesson — hard targets demotivate users when missed).
       and avoiding a regression for existing installs — see ALGORITHM.md §6
       item 3.
 
+- [x] **Exercise image hosting split — Cloudflare R2** (2026-07-19) —
+      investigated release APK size (146MB, universal 4-ABI build, no
+      minify) and found two independent levers. First: R8 code shrinking and
+      resource shrinking were both silently off (`android.enableMinifyInReleaseBuilds`
+      / `...ShrinkResourcesInReleaseBuilds` unset in `android/gradle.properties`,
+      defaulting to `false`) — enabling both. Second: all 1457 exercise
+      photos (~38MB) were bundled locally regardless of how often they're
+      actually used by the selection algorithm. Split by `enrichment.ts`
+      priority: only the 45 priority-3 "staple" exercises still ship
+      bundled (`require()`); the other ~828 (priority 1-2) are hosted on
+      Cloudflare R2 and loaded via `expo-image` with disk caching
+      (`cachePolicy="memory-disk"`) — see CLAUDE.md's "Exercise images
+      (Cloudflare R2)" section for how the generation/upload pipeline works
+      (`scripts/generate-exercise-seed.mjs`, `scripts/upload-remote-images.mjs`).
+      `R2_PUBLIC_BASE_URL` is also set as an EAS project environment variable
+      (all three environments) so cloud builds produce the same split.
+      Net result, measured end-to-end on a release build: 146MB → **~40MB**
+      real per-device download (single-ABI arm64 APK), `.aab` 32.6MB.
+      On-emulator verification (not just typecheck/lint) surfaced three real
+      bugs that would otherwise have shipped silently: (1) adding
+      `expo-image` — a native module — needs a full `expo run:android`
+      rebuild, not just a Metro reload; a stale native binary crashed with
+      "Cannot find native module 'ExpoImage'"; (2) `expo-image`'s `Image`
+      silently ignores NativeWind's `className` (NativeWind's
+      `jsxImportSource` patching only covers core RN host components, not
+      third-party exports), so the image rendered at 0×0 — fixed by using an
+      explicit `style` prop with theme tokens instead
+      (`ExerciseAnimatedImage.tsx`); (3) Gradle/Metro's generated resource
+      directory (`android/app/build/generated/res/react/release`) is purely
+      additive — it never removes files for images that stopped being
+      `require()`'d, so the first post-split release rebuild still packaged
+      all 1457 old images until that directory was manually cleared. (3) is
+      a local build-cache quirk, not a code bug — worth remembering if a
+      release build's asset size looks wrong after removing/renaming bundled
+      assets in the future; a `./gradlew clean` (or deleting that directory)
+      resolves it.
+
 ### P2
 
 Not detailed in the handoff summary available to this conversation — no
