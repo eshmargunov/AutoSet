@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
 import { DateField } from '@/components/ui/DateField';
 import { InfoIcon } from '@/components/ui/InfoIcon';
 import { Input } from '@/components/ui/Input';
@@ -20,6 +21,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { ONBOARDING_FORM_STEPS, useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
+import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
 import { MAX_HEIGHT_CM, MAX_WEIGHT_KG } from '@/features/profile/validation';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -43,8 +45,12 @@ export default function OnboardingScreen() {
     return <WelcomeScreen onBegin={wizard.beginForm} />;
   }
 
-  if (wizard.step >= 3) {
+  if (wizard.step >= 4) {
     return <ExplainerCarousel onFinish={wizard.finishOnboarding} />;
+  }
+
+  if (wizard.step === 3) {
+    return <EquipmentStep userId={wizard.user?.id} onNext={wizard.finishEquipmentStep} />;
   }
 
   return (
@@ -181,6 +187,50 @@ function HintRow({ text }: { text: string }) {
       <Text variant="caption" color="textTertiary" style={{ flex: 1 }}>
         {text}
       </Text>
+    </View>
+  );
+}
+
+// Third onboarding step, shown right after the profile is saved — needs a
+// real userId (equipment rows key off it), so it can only run once step 2's
+// submit has created the user. Reuses the same useEquipmentSelection hook
+// as the profile screen's standalone equipment picker (app/profile/
+// equipment.tsx): a user who hasn't touched anything yet has no
+// user_equipment rows, which buildWorkoutContext treats as "everything
+// available," so this starts fully checked to match, and doubles as an
+// implicit "skip" if the user just taps Next.
+function EquipmentStep({ userId, onNext }: { userId: number | undefined; onNext: () => void }) {
+  const { t } = useTranslation(['onboarding', 'common', 'equipment']);
+  const equipment = useEquipmentSelection(userId);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
+        <StepDots step={3} total={ONBOARDING_FORM_STEPS} />
+
+        <Text variant="display" style={{ marginBottom: spacing.xs }}>
+          {t('onboarding:step3Title')}
+        </Text>
+        <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+          {t('onboarding:step3Subtitle')}
+        </Text>
+
+        {!equipment.isLoading && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl }}>
+            {equipment.options.map((value) => (
+              <Chip
+                key={value}
+                label={t(`equipment:${value}`, { defaultValue: value })}
+                selected={equipment.selected.has(value)}
+                onPress={() => equipment.toggle(value)}
+              />
+            ))}
+          </View>
+        )}
+
+        <Button label={t('onboarding:next')} onPress={onNext} />
+      </ScrollView>
     </View>
   );
 }

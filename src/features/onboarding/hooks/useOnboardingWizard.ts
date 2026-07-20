@@ -3,20 +3,23 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createUser } from '@/features/profile/api';
-import type { FitnessLevel, Gender, Goal } from '@/features/profile/types';
+import type { FitnessLevel, Gender, Goal, User } from '@/features/profile/types';
 import { sanitizeNumericInput, validateProfileForm, type ProfileFieldErrors } from '@/features/profile/validation';
 
-// 1-2 are the profile form; 3 is the "how it works" explainer carousel shown
-// once, right after the profile is saved — explaining the rotation/
-// selection/weight-estimate/swap mechanics up front so the automatic session
-// generation doesn't feel unexplained the first time it happens (see
-// PRODUCT.md's onboarding section and ROADMAP.md's Backlog for the "feels
-// like magic" feedback this addresses). The carousel's own slide index is
-// local UI state (see ExplainerCarousel in app/onboarding.tsx) — this step
-// value is just the form/carousel switch, not a per-slide position.
-export type OnboardingStep = 1 | 2 | 3;
-export const ONBOARDING_FORM_STEPS = 2;
-const CAROUSEL_STEP: OnboardingStep = 3;
+// 1-2 are the profile form, 3 is the equipment picker (needs a real userId,
+// so it only becomes reachable once step 2's submit has created the user);
+// 4 is the "how it works" explainer carousel shown once, right after —
+// explaining the rotation/selection/weight-estimate/swap mechanics up front
+// so the automatic session generation doesn't feel unexplained the first
+// time it happens (see PRODUCT.md's onboarding section and ROADMAP.md's
+// Backlog for the "feels like magic" feedback this addresses). The
+// carousel's own slide index is local UI state (see ExplainerCarousel in
+// app/onboarding.tsx) — this step value is just the form/equipment/carousel
+// switch, not a per-slide position.
+export type OnboardingStep = 1 | 2 | 3 | 4;
+export const ONBOARDING_FORM_STEPS = 3;
+const EQUIPMENT_STEP: OnboardingStep = 3;
+const CAROUSEL_STEP: OnboardingStep = 4;
 
 export function useOnboardingWizard() {
   const { t } = useTranslation('common');
@@ -40,6 +43,9 @@ export function useOnboardingWizard() {
   const [goal, setGoal] = useState<Goal>('hypertrophy');
   const [profileErrors, setProfileErrors] = useState<ProfileFieldErrors>({});
   const [step, setStep] = useState<OnboardingStep>(1);
+  // Set once step 2's submit succeeds — the equipment step (3) needs a real
+  // userId to read/write user_equipment rows against.
+  const [user, setUser] = useState<User | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -79,7 +85,7 @@ export function useOnboardingWizard() {
     setSubmitError(null);
     setIsSubmitting(true);
     try {
-      await createUser({
+      const created = await createUser({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         heightCm: Number(heightCm),
@@ -89,14 +95,22 @@ export function useOnboardingWizard() {
         fitnessLevel,
         goal,
       });
-      // Profile is saved — hand off to the "how it works" explainer carousel
-      // rather than navigating to Home immediately.
-      setStep(CAROUSEL_STEP);
+      // Profile is saved — hand off to the equipment step next, then the
+      // "how it works" explainer carousel, rather than navigating to Home
+      // immediately.
+      setUser(created);
+      setStep(EQUIPMENT_STEP);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : t('genericError'));
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  // Called once the equipment step's "Next" is pressed — hands off to the
+  // explainer carousel.
+  function finishEquipmentStep() {
+    setStep(CAROUSEL_STEP);
   }
 
   // Called once, when the explainer carousel's own slide index reaches its
@@ -112,6 +126,7 @@ export function useOnboardingWizard() {
     profile: { firstName, lastName, heightCm, weightKg, gender, birthDate, fitnessLevel, goal },
     profileErrors,
     step,
+    user,
     setFirstName,
     setLastName,
     setHeightCm,
@@ -125,6 +140,7 @@ export function useOnboardingWizard() {
     isSubmitting,
     submitError,
     submit,
+    finishEquipmentStep,
     finishOnboarding,
   };
 }
