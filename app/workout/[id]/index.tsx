@@ -212,8 +212,11 @@ export default function WorkoutScreen() {
             ) : (
               <ExerciseRow
                 workoutExercise={workoutExercise}
-                selectable={!isReadOnly}
-                onPress={() => setManualActiveId(workoutExercise.id)}
+                onPress={
+                  isReadOnly
+                    ? () => router.push(`/workout/${sessionId}/exercise/${workoutExercise.exerciseId}`)
+                    : () => setManualActiveId(workoutExercise.id)
+                }
               />
             )}
           </Animated.View>
@@ -749,11 +752,10 @@ function PendingSetPip({ number }: { number: number }) {
 
 type ExerciseRowProps = {
   workoutExercise: WorkoutExerciseWithDetails;
-  selectable: boolean;
   onPress: () => void;
 };
 
-function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps) {
+function ExerciseRow({ workoutExercise, onPress }: ExerciseRowProps) {
   const { t, i18n } = useTranslation(['workout', 'exercises']);
   const [pressed, setPressed] = useState(false);
 
@@ -785,7 +787,6 @@ function ExerciseRow({ workoutExercise, selectable, onPress }: ExerciseRowProps)
     </Card>
   );
 
-  if (!selectable) return row;
   return (
     <Pressable
       onPress={onPress}
