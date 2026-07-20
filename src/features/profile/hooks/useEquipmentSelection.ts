@@ -8,6 +8,7 @@ export type UseEquipmentSelection = {
   selected: Set<string>;
   isLoading: boolean;
   toggle: (equipment: string) => void;
+  setAll: (next: Set<string>) => void;
 };
 
 // A user who's never opened this section has no user_equipment rows —
@@ -55,5 +56,17 @@ export function useEquipmentSelection(userId: number | undefined): UseEquipmentS
     [userId],
   );
 
-  return { options, selected, isLoading, toggle };
+  // Bulk sibling to toggle() for "select all / clear all" — same
+  // write-through-setUserEquipment pattern, just applied to the whole set in
+  // one call instead of one item at a time.
+  const setAll = useCallback(
+    (next: Set<string>) => {
+      if (!userId) return;
+      setSelected(next);
+      void setUserEquipment(userId, Array.from(next));
+    },
+    [userId],
+  );
+
+  return { options, selected, isLoading, toggle, setAll };
 }

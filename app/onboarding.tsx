@@ -12,7 +12,6 @@ import { useTranslation } from 'react-i18next';
 
 import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { DateField } from '@/components/ui/DateField';
 import { InfoIcon } from '@/components/ui/InfoIcon';
 import { Input } from '@/components/ui/Input';
@@ -21,7 +20,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { ONBOARDING_FORM_STEPS, useOnboardingWizard } from '@/features/onboarding/hooks/useOnboardingWizard';
-import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
+import { EquipmentPicker } from '@/features/profile/components/EquipmentPicker';
 import { MAX_HEIGHT_CM, MAX_WEIGHT_KG } from '@/features/profile/validation';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -201,7 +200,6 @@ function HintRow({ text }: { text: string }) {
 // implicit "skip" if the user just taps Next.
 function EquipmentStep({ userId, onNext }: { userId: number | undefined; onNext: () => void }) {
   const { t } = useTranslation(['onboarding', 'common', 'equipment']);
-  const equipment = useEquipmentSelection(userId);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -216,18 +214,9 @@ function EquipmentStep({ userId, onNext }: { userId: number | undefined; onNext:
           {t('onboarding:step3Subtitle')}
         </Text>
 
-        {!equipment.isLoading && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl }}>
-            {equipment.options.map((value) => (
-              <Chip
-                key={value}
-                label={t(`equipment:${value}`, { defaultValue: value })}
-                selected={equipment.selected.has(value)}
-                onPress={() => equipment.toggle(value)}
-              />
-            ))}
-          </View>
-        )}
+        <View style={{ marginBottom: spacing.xl }}>
+          <EquipmentPicker userId={userId} />
+        </View>
 
         <Button label={t('onboarding:next')} onPress={onNext} />
       </ScrollView>

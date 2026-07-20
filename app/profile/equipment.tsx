@@ -4,10 +4,9 @@ import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { Text } from '@/components/ui/Text';
+import { EquipmentPicker } from '@/features/profile/components/EquipmentPicker';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
-import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
 import { colors, spacing } from '@/theme/tokens';
 
 // Pushed from the profile screen's "Equipment" summary row rather than
@@ -18,7 +17,6 @@ export default function EquipmentScreen() {
   const { t } = useTranslation(['common', 'profile', 'equipment']);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const equipment = useEquipmentSelection(user?.id);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -31,18 +29,9 @@ export default function EquipmentScreen() {
           {t('profile:equipmentHint')}
         </Text>
 
-        {!equipment.isLoading && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl }}>
-            {equipment.options.map((value) => (
-              <Chip
-                key={value}
-                label={t(`equipment:${value}`, { defaultValue: value })}
-                selected={equipment.selected.has(value)}
-                onPress={() => equipment.toggle(value)}
-              />
-            ))}
-          </View>
-        )}
+        <View style={{ marginBottom: spacing.xl }}>
+          <EquipmentPicker userId={user?.id} />
+        </View>
 
         <Button label={t('common:back')} variant="secondary" onPress={() => router.back()} />
       </ScrollView>
