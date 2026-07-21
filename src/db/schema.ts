@@ -5,7 +5,6 @@ import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   firstName: text('first_name').notNull(),
-  lastName: text('last_name').notNull(),
   heightCm: real('height_cm').notNull(),
   weightKg: real('weight_kg').notNull(),
   gender: text('gender', { enum: ['male', 'female'] }).notNull(),

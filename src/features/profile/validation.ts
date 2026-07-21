@@ -11,14 +11,13 @@ export const MAX_AGE_YEARS = 100;
 
 export type ProfileFormValues = {
   firstName: string;
-  lastName: string;
   heightCm: string;
   weightKg: string;
   birthDate: Date | null;
 };
 
 export type ProfileFieldErrors = Partial<
-  Record<'firstName' | 'lastName' | 'heightCm' | 'weightKg' | 'birthDate', string>
+  Record<'firstName' | 'heightCm' | 'weightKg' | 'birthDate', string>
 >;
 
 // Strips anything but digits and a decimal point, keeping only the first
@@ -41,13 +40,6 @@ export function validateProfileForm(values: ProfileFormValues, t: TFunction): Pr
     errors.firstName = t('required');
   } else if (firstName.length > MAX_NAME_LENGTH) {
     errors.firstName = t('nameTooLong', { count: MAX_NAME_LENGTH });
-  }
-
-  const lastName = values.lastName.trim();
-  if (!lastName) {
-    errors.lastName = t('required');
-  } else if (lastName.length > MAX_NAME_LENGTH) {
-    errors.lastName = t('nameTooLong', { count: MAX_NAME_LENGTH });
   }
 
   const height = Number(values.heightCm);

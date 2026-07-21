@@ -11,7 +11,6 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 |---|---|---|
 | id | id | |
 | first_name | string | |
-| last_name | string | |
 | height_cm | number | |
 | weight_kg | number | |
 | gender | enum(male, female) | collected at onboarding, shown on the profile screen; feeds `weightEstimation.ts`'s starting-weight estimate (absolute-strength difference by sex) — see ALGORITHM.md §1d. Deliberately **not** read by the exercise-selection algorithm itself (no evidence-based reason to bias which exercises get picked by sex) |

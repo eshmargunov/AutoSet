@@ -109,12 +109,6 @@ export default function ProfileScreen() {
                 onChangeText={editor.setFirstName}
                 error={editor.fieldErrors.firstName}
               />
-              <Input
-                label={t('common:lastName')}
-                value={editor.lastName}
-                onChangeText={editor.setLastName}
-                error={editor.fieldErrors.lastName}
-              />
               <DateField
                 label={t('common:birthDate')}
                 value={editor.birthDate}
@@ -247,12 +241,9 @@ export default function ProfileScreen() {
           >
             <Text variant="title" color="onPrimary">
               {user.firstName.charAt(0).toUpperCase()}
-              {user.lastName.charAt(0).toUpperCase()}
             </Text>
           </View>
-          <Text variant="title">
-            {user.firstName} {user.lastName}
-          </Text>
+          <Text variant="title">{user.firstName}</Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
             <Pill tone="primary" label={t(`enums:fitnessLevel.${user.fitnessLevel}`)} />
             <Pill tone="neutral" label={t(`enums:goal.${user.goal}`)} />

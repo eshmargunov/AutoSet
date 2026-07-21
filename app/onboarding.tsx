@@ -73,12 +73,6 @@ export default function OnboardingScreen() {
               onChangeText={wizard.setFirstName}
               error={wizard.profileErrors.firstName}
             />
-            <Input
-              label={t('common:lastName')}
-              value={wizard.profile.lastName}
-              onChangeText={wizard.setLastName}
-              error={wizard.profileErrors.lastName}
-            />
             <View style={{ marginBottom: spacing.lg }}>
               <NumericStepper
                 label={t('common:heightCm')}

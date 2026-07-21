@@ -8,7 +8,6 @@ export type Gender = User['gender'];
 
 export type NewProfile = {
   firstName: string;
-  lastName: string;
   heightCm: number;
   weightKg: number;
   gender: Gender;

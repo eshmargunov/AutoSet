@@ -13,7 +13,6 @@ export async function insertUser(
     .insert(users)
     .values({
       firstName: 'Test',
-      lastName: 'User',
       heightCm: 180,
       weightKg: 80,
       gender: 'male',

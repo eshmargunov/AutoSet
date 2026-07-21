@@ -10,7 +10,6 @@ export type UseProfileEditor = {
   startEditing: () => void;
   cancelEditing: () => void;
   firstName: string;
-  lastName: string;
   heightCm: string;
   weightKg: string;
   gender: Gender;
@@ -18,7 +17,6 @@ export type UseProfileEditor = {
   fitnessLevel: FitnessLevel;
   goal: Goal;
   setFirstName: (value: string) => void;
-  setLastName: (value: string) => void;
   setHeightCm: (value: string) => void;
   setWeightKg: (value: string) => void;
   setGender: (value: Gender) => void;
@@ -34,7 +32,6 @@ export type UseProfileEditor = {
 function toFormState(user: User | null) {
   return {
     firstName: user?.firstName ?? '',
-    lastName: user?.lastName ?? '',
     heightCm: user ? String(user.heightCm) : '',
     weightKg: user ? String(user.weightKg) : '',
     gender: user?.gender ?? ('male' as Gender),
@@ -85,7 +82,6 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     try {
       await updateUser(user.id, {
         firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
         heightCm: Number(form.heightCm),
         weightKg: Number(form.weightKg),
         gender: form.gender,
@@ -108,7 +104,6 @@ export function useProfileEditor(user: User | null, onSaved: () => void): UsePro
     cancelEditing,
     ...displayedForm,
     setFirstName: (value) => setForm((f) => ({ ...f, firstName: value })),
-    setLastName: (value) => setForm((f) => ({ ...f, lastName: value })),
     setHeightCm: (value) => setForm((f) => ({ ...f, heightCm: sanitizeNumericInput(value) })),
     setWeightKg: (value) => setForm((f) => ({ ...f, weightKg: sanitizeNumericInput(value) })),
     setGender: (value) => setForm((f) => ({ ...f, gender: value })),

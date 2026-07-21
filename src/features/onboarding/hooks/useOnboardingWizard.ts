@@ -31,7 +31,6 @@ export function useOnboardingWizard() {
   const [phase, setPhase] = useState<'welcome' | 'form'>('welcome');
 
   const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
   // Median-ish defaults (rather than '') so the height/weight steppers start
   // on a valid, in-range value instead of surfacing "enter a valid height"
   // before the user has touched anything.
@@ -55,7 +54,7 @@ export function useOnboardingWizard() {
   }
 
   function validateProfile(): boolean {
-    const errors = validateProfileForm({ firstName, lastName, heightCm, weightKg, birthDate }, t);
+    const errors = validateProfileForm({ firstName, heightCm, weightKg, birthDate }, t);
     setProfileErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -87,7 +86,6 @@ export function useOnboardingWizard() {
     try {
       const created = await createUser({
         firstName: firstName.trim(),
-        lastName: lastName.trim(),
         heightCm: Number(heightCm),
         weightKg: Number(weightKg),
         gender,
@@ -123,12 +121,11 @@ export function useOnboardingWizard() {
   return {
     phase,
     beginForm,
-    profile: { firstName, lastName, heightCm, weightKg, gender, birthDate, fitnessLevel, goal },
+    profile: { firstName, heightCm, weightKg, gender, birthDate, fitnessLevel, goal },
     profileErrors,
     step,
     user,
     setFirstName,
-    setLastName,
     setHeightCm,
     setWeightKg,
     setGender,

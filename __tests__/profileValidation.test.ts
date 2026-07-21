@@ -16,7 +16,6 @@ const t = ((key: string, options?: { count?: number }) =>
 function makeValues(o: Partial<ProfileFormValues> = {}): ProfileFormValues {
   return {
     firstName: 'John',
-    lastName: 'Doe',
     heightCm: '180',
     weightKg: '80',
     birthDate: new Date(2000, 0, 1),
@@ -31,13 +30,12 @@ describe('validateProfileForm', () => {
 
   test('rejects empty or whitespace-only names', () => {
     expect(validateProfileForm(makeValues({ firstName: '' }), t).firstName).toBe('required');
-    expect(validateProfileForm(makeValues({ lastName: '   ' }), t).lastName).toBe('required');
+    expect(validateProfileForm(makeValues({ firstName: '   ' }), t).firstName).toBe('required');
   });
 
   test('rejects names longer than the max length', () => {
     const tooLong = 'a'.repeat(MAX_NAME_LENGTH + 1);
     expect(validateProfileForm(makeValues({ firstName: tooLong }), t).firstName).toBe('nameTooLong');
-    expect(validateProfileForm(makeValues({ lastName: tooLong }), t).lastName).toBe('nameTooLong');
     expect(
       validateProfileForm(makeValues({ firstName: 'a'.repeat(MAX_NAME_LENGTH) }), t).firstName,
     ).toBeUndefined();
