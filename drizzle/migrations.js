@@ -11,6 +11,7 @@ import m0006 from './0006_grey_mephistopheles.sql';
 import m0007 from './0007_wandering_hex.sql';
 import m0008 from './0008_regular_joseph.sql';
 import m0009 from './0009_romantic_turbo.sql';
+import m0010 from './0010_same_shen.sql';
 
   export default {
     journal,
@@ -24,7 +25,8 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009
+m0009,
+m0010
     }
   }
   

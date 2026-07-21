@@ -1,6 +1,7 @@
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type AlertButton } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BarbellIcon } from '@/components/ui/BarbellIcon';
@@ -16,6 +17,7 @@ import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
+import { useProfileAvatar } from '@/features/profile/hooks/useProfileAvatar';
 import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
@@ -45,8 +47,9 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, isLoading, refetch } = useCurrentUser();
   const editor = useProfileEditor(user, refetch);
+  const avatar = useProfileAvatar(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
-  const deletion = useProfileDeletion(user?.id);
+  const deletion = useProfileDeletion(user?.id, user?.avatarPath);
   const equipment = useEquipmentSelection(user?.id);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
@@ -57,6 +60,21 @@ export default function ProfileScreen() {
       { text: t('common:cancel'), style: 'cancel' },
       { text: t('profile:deleteConfirmConfirm'), style: 'destructive', onPress: deletion.deleteProfile },
     ]);
+  }
+
+  function chooseAvatarAction() {
+    const buttons: AlertButton[] = [
+      { text: t('common:cancel'), style: 'cancel' },
+      { text: t('profile:changePhoto'), onPress: avatar.pickAvatar },
+    ];
+    if (user?.avatarPath) {
+      buttons.push({
+        text: t('profile:removePhoto'),
+        style: 'destructive' as const,
+        onPress: avatar.removeAvatar,
+      });
+    }
+    Alert.alert(t('profile:changePhotoTitle'), undefined, buttons);
   }
 
   if (isLoading) {
@@ -228,21 +246,34 @@ export default function ProfileScreen() {
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
         <View style={{ alignItems: 'center', marginBottom: spacing.xl }}>
-          <View
-            style={{
-              width: 80,
-              height: 80,
-              borderRadius: radii.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.primary,
-              marginBottom: spacing.md,
-            }}
-          >
-            <Text variant="title" color="onPrimary">
-              {user.firstName.charAt(0).toUpperCase()}
+          <Pressable onPress={chooseAvatarAction} disabled={avatar.isUpdating}>
+            <View
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: radii.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.primary,
+                marginBottom: spacing.md,
+                overflow: 'hidden',
+                opacity: avatar.isUpdating ? 0.5 : 1,
+              }}
+            >
+              {user.avatarPath ? (
+                <Image source={{ uri: user.avatarPath }} style={{ width: 80, height: 80 }} contentFit="cover" />
+              ) : (
+                <Text variant="title" color="onPrimary">
+                  {user.firstName.charAt(0).toUpperCase()}
+                </Text>
+              )}
+            </View>
+          </Pressable>
+          {avatar.avatarError && (
+            <Text variant="caption" color="danger" style={{ marginBottom: spacing.sm }}>
+              {avatar.avatarError}
             </Text>
-          </View>
+          )}
           <Text variant="title">{user.firstName}</Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
             <Pill tone="primary" label={t(`enums:fitnessLevel.${user.fitnessLevel}`)} />

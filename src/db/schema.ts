@@ -5,6 +5,11 @@ import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   firstName: text('first_name').notNull(),
+  // Local file:// URI under the app's document directory (see
+  // src/features/profile/avatarStorage.ts) — never a remote URL. Profile
+  // photos are user-chosen personal data, unlike the exercise-image R2
+  // exception, so they stay fully on-device.
+  avatarPath: text('avatar_path'),
   heightCm: real('height_cm').notNull(),
   weightKg: real('weight_kg').notNull(),
   gender: text('gender', { enum: ['male', 'female'] }).notNull(),

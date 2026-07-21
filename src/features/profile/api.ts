@@ -23,6 +23,11 @@ export async function updateUser(id: number, input: NewProfile): Promise<User> {
   return user;
 }
 
+export async function updateUserAvatar(id: number, avatarPath: string | null): Promise<User> {
+  const [user] = await db.update(users).set({ avatarPath }).where(eq(users.id, id)).returning();
+  return user;
+}
+
 // Deletes the user and their direct exercise preferences only. Workout
 // history (sessions/workoutExercises/sets/workoutSessionMuscleGroups) is
 // intentionally left in place — this is a "reset my profile" action, not a

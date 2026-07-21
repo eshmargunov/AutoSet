@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { deleteUser } from '../api';
+import { deleteAvatarFile } from '../avatarStorage';
 
 export type UseProfileDeletion = {
   isDeleting: boolean;
@@ -10,7 +11,10 @@ export type UseProfileDeletion = {
   deleteProfile: () => Promise<void>;
 };
 
-export function useProfileDeletion(userId: number | undefined): UseProfileDeletion {
+export function useProfileDeletion(
+  userId: number | undefined,
+  avatarPath?: string | null,
+): UseProfileDeletion {
   const { t } = useTranslation('common');
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -23,6 +27,7 @@ export function useProfileDeletion(userId: number | undefined): UseProfileDeleti
     setIsDeleting(true);
     try {
       await deleteUser(userId);
+      if (avatarPath) deleteAvatarFile(avatarPath);
       router.replace('/onboarding');
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : t('genericError'));
