@@ -1,27 +1,36 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
+import { NumericStepper } from '@/components/ui/NumericStepper';
+import { Pill } from '@/components/ui/Pill';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
-import { Tile } from '@/components/ui/Tile';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
 import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
+import { MAX_HEIGHT_CM, MAX_WEIGHT_KG } from '@/features/profile/validation';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 import { calculateAge } from '@/utils/date';
 
 const MIN_BIRTH_DATE = new Date(new Date().getFullYear() - 100, 0, 1);
+const MIN_HEIGHT_CM = 120;
+const MIN_WEIGHT_KG = 30;
+const HEIGHT_STEP = 1;
+const WEIGHT_STEP = 0.5;
+const DEFAULT_HEIGHT_CM = 175;
+const DEFAULT_WEIGHT_KG = 75;
 
 // Language names are shown in their own language (endonym), not translated —
 // that's how a reader who doesn't yet understand the active language can
@@ -80,100 +89,144 @@ export default function ProfileScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <StatusBar style="light" />
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-          <Text variant="display" style={{ marginBottom: spacing.xl }}>
-            {t('profile:editProfile')}
-          </Text>
-
-          <Input
-            label={t('common:firstName')}
-            value={editor.firstName}
-            onChangeText={editor.setFirstName}
-            error={editor.fieldErrors.firstName}
-          />
-          <Input
-            label={t('common:lastName')}
-            value={editor.lastName}
-            onChangeText={editor.setLastName}
-            error={editor.fieldErrors.lastName}
-          />
-          <Input
-            label={t('common:heightCm')}
-            value={editor.heightCm}
-            onChangeText={editor.setHeightCm}
-            error={editor.fieldErrors.heightCm}
-            keyboardType="decimal-pad"
-          />
-          <Input
-            label={t('common:weightKg')}
-            value={editor.weightKg}
-            onChangeText={editor.setWeightKg}
-            error={editor.fieldErrors.weightKg}
-            keyboardType="decimal-pad"
-          />
-          <DateField
-            label={t('common:birthDate')}
-            value={editor.birthDate}
-            onChange={editor.setBirthDate}
-            error={editor.fieldErrors.birthDate}
-            maximumDate={new Date()}
-            minimumDate={MIN_BIRTH_DATE}
-            formatValue={(date) => date.toLocaleDateString(i18n.language)}
-          />
-
-          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-            {t('common:gender')}
-          </Text>
-          <View style={{ marginBottom: spacing.lg }}>
-            <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
-          </View>
-
-          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-            {t('common:fitnessLevel')}
-          </Text>
-          <View style={{ marginBottom: spacing.lg }}>
-            <SegmentedControl
-              options={fitnessLevelOptions}
-              value={editor.fitnessLevel}
-              onChange={editor.setFitnessLevel}
-            />
-          </View>
-
-          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-            {t('common:goal')}
-          </Text>
-          <View style={{ marginBottom: spacing.xl }}>
-            <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
-          </View>
-
-          {editor.saveError && (
-            <Text color="danger" style={{ marginBottom: spacing.lg }}>
-              {editor.saveError}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xl }}
+          >
+            <Text variant="display" style={{ marginBottom: spacing.xl }}>
+              {t('profile:editProfile')}
             </Text>
-          )}
 
-          <View style={{ marginBottom: spacing.sm }}>
+            <View style={{ marginBottom: spacing.xl }}>
+              <SectionLabel text={t('profile:sectionPersonal')} />
+              <Input
+                label={t('common:firstName')}
+                value={editor.firstName}
+                onChangeText={editor.setFirstName}
+                error={editor.fieldErrors.firstName}
+              />
+              <Input
+                label={t('common:lastName')}
+                value={editor.lastName}
+                onChangeText={editor.setLastName}
+                error={editor.fieldErrors.lastName}
+              />
+              <DateField
+                label={t('common:birthDate')}
+                value={editor.birthDate}
+                onChange={editor.setBirthDate}
+                error={editor.fieldErrors.birthDate}
+                maximumDate={new Date()}
+                minimumDate={MIN_BIRTH_DATE}
+                formatValue={(date) => date.toLocaleDateString(i18n.language)}
+              />
+            </View>
+
+            <View style={{ marginBottom: spacing.xl }}>
+              <SectionLabel text={t('profile:sectionBody')} />
+              <View style={{ marginBottom: spacing.lg }}>
+                <NumericStepper
+                  label={t('common:heightCm')}
+                  value={Number(editor.heightCm) || DEFAULT_HEIGHT_CM}
+                  min={MIN_HEIGHT_CM}
+                  max={MAX_HEIGHT_CM}
+                  step={HEIGHT_STEP}
+                  onChange={(n) => editor.setHeightCm(String(n))}
+                />
+                {editor.fieldErrors.heightCm && (
+                  <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+                    {editor.fieldErrors.heightCm}
+                  </Text>
+                )}
+              </View>
+              <View style={{ marginBottom: spacing.lg }}>
+                <NumericStepper
+                  label={t('common:weightKg')}
+                  value={Number(editor.weightKg) || DEFAULT_WEIGHT_KG}
+                  min={MIN_WEIGHT_KG}
+                  max={MAX_WEIGHT_KG}
+                  step={WEIGHT_STEP}
+                  onChange={(n) => editor.setWeightKg(String(n))}
+                />
+                {editor.fieldErrors.weightKg && (
+                  <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+                    {editor.fieldErrors.weightKg}
+                  </Text>
+                )}
+              </View>
+
+              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+                {t('common:gender')}
+              </Text>
+              <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
+            </View>
+
+            <View>
+              <SectionLabel text={t('profile:sectionTraining')} />
+              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+                {t('common:fitnessLevel')}
+              </Text>
+              <View style={{ marginBottom: spacing.lg }}>
+                <SegmentedControl
+                  options={fitnessLevelOptions}
+                  value={editor.fitnessLevel}
+                  onChange={editor.setFitnessLevel}
+                />
+              </View>
+
+              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+                {t('common:goal')}
+              </Text>
+              <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
+            </View>
+
+            {editor.saveError && (
+              <Text color="danger" style={{ marginTop: spacing.xl }}>
+                {editor.saveError}
+              </Text>
+            )}
+          </ScrollView>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.md,
+              padding: spacing.lg,
+              borderTopWidth: 1,
+              borderTopColor: colors.surfaceRaised,
+              backgroundColor: colors.background,
+            }}
+          >
             <Button
-              label={editor.isSaving ? t('common:saving') : t('common:save')}
-              onPress={editor.save}
+              label={t('common:cancel')}
+              variant="ghost"
+              fullWidth={false}
+              onPress={editor.cancelEditing}
               disabled={editor.isSaving}
             />
+            <View style={{ flex: 1 }}>
+              <Button
+                label={editor.isSaving ? t('common:saving') : t('common:save')}
+                onPress={editor.save}
+                disabled={editor.isSaving}
+              />
+            </View>
           </View>
-          <Button
-            label={t('common:cancel')}
-            variant="secondary"
-            onPress={editor.cancelEditing}
-            disabled={editor.isSaving}
-          />
-        </ScrollView>
+        </KeyboardAvoidingView>
       </View>
     );
   }
 
+  // Gender is the only remaining plain attribute — fitness level and goal
+  // moved up to the identity pills under the name (see below), so they're no
+  // longer duplicated here.
   const detailRows: { label: string; value: string }[] = [
     { label: t('common:gender'), value: t(`enums:gender.${user.gender}`) },
-    { label: t('common:fitnessLevel'), value: t(`enums:fitnessLevel.${user.fitnessLevel}`) },
-    { label: t('common:goal'), value: t(`enums:goal.${user.goal}`) },
   ];
 
   return (
@@ -200,21 +253,51 @@ export default function ProfileScreen() {
           <Text variant="title">
             {user.firstName} {user.lastName}
           </Text>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+            <Pill tone="primary" label={t(`enums:fitnessLevel.${user.fitnessLevel}`)} />
+            <Pill tone="neutral" label={t(`enums:goal.${user.goal}`)} />
+          </View>
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 14,
+            padding: spacing.md,
+            marginBottom: spacing.sm,
+          }}
+        >
+          <View>
+            <Text variant="numeric" style={{ fontSize: 40, lineHeight: 44 }}>
+              {totalWorkouts}
+            </Text>
+            <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+              {t('profile:workoutsDone')}
+            </Text>
+          </View>
+          <View
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: radii.card,
+              backgroundColor: colors.primaryMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BarbellIcon size={24} color={colors.primary} />
+          </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
-          <Tile label={t('profile:workouts')}>
-            <Text variant="numeric">{totalWorkouts}</Text>
-          </Tile>
-          <Tile label={t('common:heightCm')}>
-            <Text variant="numeric">{user.heightCm}</Text>
-          </Tile>
-          <Tile label={t('common:weightKg')}>
-            <Text variant="numeric">{user.weightKg}</Text>
-          </Tile>
-          <Tile label={t('common:age')}>
-            <Text variant="numeric">{calculateAge(user.birthDate)}</Text>
-          </Tile>
+          <BioCell label={t('common:heightCm')} value={user.heightCm} />
+          <BioCell label={t('common:weightKg')} value={user.weightKg} />
+          <BioCell label={t('common:age')} value={calculateAge(user.birthDate)} />
         </View>
 
         <Card padded={false} style={{ marginBottom: spacing.xl }}>
@@ -279,13 +362,71 @@ export default function ProfileScreen() {
           </Text>
         )}
 
-        <Button
-          label={deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-          variant="danger"
+        <Pressable
           onPress={confirmDelete}
           disabled={deletion.isDeleting}
-        />
+          style={{
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 44,
+            marginTop: spacing.md,
+            opacity: deletion.isDeleting ? 0.5 : 1,
+          }}
+        >
+          <Text variant="caption" style={{ color: colors.danger }}>
+            {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+          </Text>
+        </Pressable>
       </ScrollView>
+    </View>
+  );
+}
+
+// Uppercase group heading for the edit form's Personal/Body/Training
+// sections — see the design audit's rationale: 9 controls in a row felt like
+// a wall, and this grouping mirrors the view screen's own structure.
+function SectionLabel({ text }: { text: string }) {
+  return (
+    <Text
+      variant="caption"
+      color="textTertiary"
+      style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginBottom: spacing.sm }}
+    >
+      {text}
+    </Text>
+  );
+}
+
+// Quiet secondary readout for the static bio fields (height/weight/age) — a
+// notch dimmer than the "Workouts" hero card above, so it reads as reference
+// data rather than competing with the one earned/motivating metric.
+function BioCell({ label, value }: { label: string; value: number }) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        borderRadius: radii.card,
+        borderWidth: 1,
+        borderColor: colors.surfaceRaised,
+        backgroundColor: colors.background,
+        paddingVertical: spacing.sm,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 20,
+          lineHeight: 24,
+          fontWeight: '600',
+          color: colors.textSecondary,
+          fontVariant: ['tabular-nums'],
+        }}
+      >
+        {value}
+      </Text>
+      <Text variant="caption" color="textTertiary" style={{ marginTop: 2 }}>
+        {label}
+      </Text>
     </View>
   );
 }

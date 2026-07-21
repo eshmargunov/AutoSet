@@ -10,5 +10,12 @@
   "kettlebells": "Kettlebells",
   "machine": "Machine",
   "medicine ball": "Medicine ball",
-  "other": "Other"
+  "other": "Other",
+  "group_free": "Free weights",
+  "group_machines": "Machines",
+  "group_bodyweight": "Bodyweight",
+  "group_accessories": "Accessories",
+  "selectAll": "Select all",
+  "deselectAll": "Clear all",
+  "countSelected": "<b>{{count}}</b> of {{total}} selected"
 }

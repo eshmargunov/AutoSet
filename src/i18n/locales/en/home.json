@@ -5,5 +5,20 @@
   "starting": "Starting...",
   "history": "History",
   "noWorkouts": "No workouts yet",
-  "durationMinutes": "{{minutes}} min"
+  "durationMinutes": "{{minutes}} min",
+  "today": "Today",
+  "exerciseRange": "5–7 exercises",
+  "autoSelected": "auto-selected",
+  "weeklyFrequency": "This week",
+  "weeklyProgress": "{{done}} of {{total}}",
+  "volumeUnit": "kg volume",
+  "weekday": {
+    "mon": "Mo",
+    "tue": "Tu",
+    "wed": "We",
+    "thu": "Th",
+    "fri": "Fr",
+    "sat": "Sa",
+    "sun": "Su"
+  }
 }

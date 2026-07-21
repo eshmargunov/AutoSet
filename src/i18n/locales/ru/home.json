@@ -5,5 +5,20 @@
   "starting": "Запуск...",
   "history": "История",
   "noWorkouts": "Пока нет тренировок",
-  "durationMinutes": "{{minutes}} мин"
+  "durationMinutes": "{{minutes}} мин",
+  "today": "Сегодня",
+  "exerciseRange": "5–7 упражнений",
+  "autoSelected": "подобрано автоматически",
+  "weeklyFrequency": "На этой неделе",
+  "weeklyProgress": "{{done}} из {{total}}",
+  "volumeUnit": "кг объём",
+  "weekday": {
+    "mon": "Пн",
+    "tue": "Вт",
+    "wed": "Ср",
+    "thu": "Чт",
+    "fri": "Пт",
+    "sat": "Сб",
+    "sun": "Вс"
+  }
 }

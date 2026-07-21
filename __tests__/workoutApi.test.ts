@@ -9,6 +9,7 @@ import {
   getWorkoutSession,
   logSet,
   NoReplacementAvailableError,
+  previewNextRotation,
   setExerciseCompleted,
   startWorkoutSession,
   swapWorkoutExercise,
@@ -78,6 +79,28 @@ describe('workout/api', () => {
     const s4 = await startWorkoutSession(userId);
     expect((await getWorkoutSession(s4))!.muscleGroupNames.slice().sort()).toEqual(
       [...MUSCLE_GROUP_ROTATION[0].muscleNames].sort(),
+    );
+  });
+
+  test('previewNextRotation matches the rotation entry startWorkoutSession commits to next', async () => {
+    const userId = await seedDefaultWorld(3);
+
+    const preview1 = await previewNextRotation(userId);
+    expect(preview1.key).toBe(MUSCLE_GROUP_ROTATION[0].key);
+    expect(preview1.muscleNames.slice().sort()).toEqual([...MUSCLE_GROUP_ROTATION[0].muscleNames].sort());
+
+    const s1 = await startWorkoutSession(userId);
+    expect((await getWorkoutSession(s1))!.muscleGroupNames.slice().sort()).toEqual(
+      preview1.muscleNames.slice().sort(),
+    );
+    await finishWorkoutSession(s1);
+
+    const preview2 = await previewNextRotation(userId);
+    expect(preview2.key).toBe(MUSCLE_GROUP_ROTATION[1].key);
+
+    const s2 = await startWorkoutSession(userId);
+    expect((await getWorkoutSession(s2))!.muscleGroupNames.slice().sort()).toEqual(
+      preview2.muscleNames.slice().sort(),
     );
   });
 

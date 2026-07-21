@@ -12,5 +12,15 @@
   "gender": {
     "male": "Male",
     "female": "Female"
+  },
+  "fitnessLevelHint": {
+    "beginner": "We go easy on advanced moves, focus on the basics.",
+    "intermediate": "Standard mix — compounds plus isolation.",
+    "advanced": "We allow more advanced exercise variations."
+  },
+  "goalHint": {
+    "strength": "Fewer reps, more compound lifts.",
+    "hypertrophy": "Compounds + isolation, moderate volume for size.",
+    "endurance": "More reps at lighter weight."
   }
 }

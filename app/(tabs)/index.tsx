@@ -6,22 +6,39 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { ChevronIcon } from '@/components/ui/ChevronIcon';
+import { CheckIcon } from '@/components/ui/CheckIcon';
+import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
-import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
-import { matchRotationKey } from '@/features/workout/rotation';
+import { useHomeWorkout, type NextRotationPreview } from '@/features/workout/hooks/useHomeWorkout';
+import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, rotationAccent, spacing } from '@/theme/tokens';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
+const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+function isSameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+// Monday-start week (ISO 8601), local time — matches the annotation's
+// "current ISO week" framing for the weekly-frequency streak.
+function getWeekStart(date: Date): Date {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const day = start.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  start.setDate(start.getDate() + diffToMonday);
+  return start;
+}
+
 export default function WorkoutsScreen() {
   const { t, i18n } = useTranslation(['home', 'workout', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { inProgressSessionId, history, isStarting, start } = useHomeWorkout(user?.id);
+  const { inProgressSessionId, history, nextRotation, isStarting, start } = useHomeWorkout(user?.id);
 
   async function handlePress() {
     if (inProgressSessionId) {
@@ -45,18 +62,31 @@ export default function WorkoutsScreen() {
             <Text variant="display" style={{ marginBottom: spacing.lg }}>
               {t('home:title')}
             </Text>
-            <Button
-              label={
-                isStarting
-                  ? t('home:starting')
-                  : inProgressSessionId
-                    ? t('home:resumeWorkout')
-                    : t('home:startWorkout')
-              }
-              onPress={handlePress}
-              disabled={isStarting}
-            />
-            <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xl }}>
+
+            {inProgressSessionId ? (
+              <Button
+                label={isStarting ? t('home:starting') : t('home:resumeWorkout')}
+                onPress={handlePress}
+                disabled={isStarting}
+              />
+            ) : nextRotation ? (
+              <TodayPlanCard
+                nextRotation={nextRotation}
+                isStarting={isStarting}
+                onPress={handlePress}
+                t={t}
+              />
+            ) : (
+              <Button
+                label={isStarting ? t('home:starting') : t('home:startWorkout')}
+                onPress={handlePress}
+                disabled={isStarting}
+              />
+            )}
+
+            <WeeklyFrequency history={history} t={t} />
+
+            <Text variant="caption" color="textSecondary">
               {t('home:history')}
             </Text>
           </View>
@@ -77,6 +107,159 @@ export default function WorkoutsScreen() {
           </Card>
         }
       />
+    </View>
+  );
+}
+
+type TodayPlanCardProps = {
+  nextRotation: NextRotationPreview;
+  isStarting: boolean;
+  onPress: () => void;
+  t: TFunc;
+};
+
+// The "what's waiting for me today" preview — see annotation 1 in the design
+// audit: startWorkoutSession already computes the same rotation entry
+// internally, but the user previously only found out which day it was after
+// pressing Start. previewNextRotation surfaces it here read-only.
+function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardProps) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: 14,
+        overflow: 'hidden',
+        marginBottom: spacing.lg,
+      }}
+    >
+      <View style={{ width: 4, backgroundColor: rotationAccent[nextRotation.key] }} />
+      <View style={{ flex: 1, padding: spacing.md }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: spacing.sm,
+          }}
+        >
+          <Text
+            variant="caption"
+            color="textSecondary"
+            style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600' }}
+          >
+            {t('home:today')}
+          </Text>
+          <Pill tone="primary" label={t(`workout:rotationLabel.${nextRotation.key}`)} />
+        </View>
+
+        <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '700', color: colors.textPrimary }}>
+          {t(`workout:rotationLabel.${nextRotation.key}`)}
+        </Text>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: spacing.xs,
+            marginTop: spacing.sm,
+            marginBottom: spacing.sm,
+          }}
+        >
+          {nextRotation.muscleNames.map((name) => (
+            <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+          ))}
+        </View>
+
+        <Text variant="caption" color="textTertiary" style={{ marginBottom: spacing.md }}>
+          {t('home:exerciseRange')} · {t('home:autoSelected')}
+        </Text>
+
+        <Button
+          label={isStarting ? t('home:starting') : t('home:startWorkout')}
+          onPress={onPress}
+          disabled={isStarting}
+        />
+      </View>
+    </View>
+  );
+}
+
+type WeeklyFrequencyProps = {
+  history: CompletedSessionSummary[];
+  t: TFunc;
+};
+
+// Lightweight motivation loop under the 2x/week retention metric the app's
+// training logic already targets (MUSCLE_GROUP_ROTATION.length) — see
+// annotation 2 in the design audit.
+function WeeklyFrequency({ history, t }: WeeklyFrequencyProps) {
+  const now = new Date();
+  const weekStart = getWeekStart(now);
+  const weekDates = Array.from(
+    { length: 7 },
+    (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i),
+  );
+  const goal = MUSCLE_GROUP_ROTATION.length;
+  const sessionsThisWeek = history.filter((session) =>
+    weekDates.some((date) => isSameDay(date, session.startedAt)),
+  ).length;
+
+  return (
+    <View style={{ marginBottom: spacing.xl }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: spacing.sm,
+        }}
+      >
+        <Text variant="caption" color="textSecondary">
+          {t('home:weeklyFrequency')}
+        </Text>
+        <Text variant="caption" style={{ color: colors.success, fontWeight: '600' }}>
+          {t('home:weeklyProgress', { done: sessionsThisWeek, total: goal })}
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+        {weekDates.map((date, index) => {
+          const done = history.some((session) => isSameDay(session.startedAt, date));
+          const isToday = isSameDay(date, now);
+
+          return (
+            <View key={index} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
+              <View
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: done ? colors.success : colors.surfaceRaised,
+                  borderWidth: done ? 0 : isToday ? 2 : 1,
+                  borderColor: done ? undefined : isToday ? colors.primary : colors.border,
+                  borderStyle: !done && isToday ? 'dashed' : 'solid',
+                }}
+              >
+                {done && <CheckIcon size={12} color={colors.background} />}
+              </View>
+              <Text
+                style={{
+                  fontSize: 10,
+                  color: !done && isToday ? colors.primary : colors.textTertiary,
+                  fontWeight: !done && isToday ? '600' : '400',
+                }}
+              >
+                {t(`home:weekday.${WEEKDAY_KEYS[index]}`)}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -103,29 +286,32 @@ function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
       onPressOut={() => setPressed(false)}
       style={{ opacity: pressed ? 0.7 : 1 }}
     >
-      <Card style={{ flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between' }}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {rotationKey && (
           <View
             style={{
               width: 3,
+              height: 38,
               borderRadius: radii.pill,
               backgroundColor: rotationAccent[rotationKey],
               marginRight: spacing.md,
             }}
           />
         )}
-        <View style={{ flex: 1, paddingRight: spacing.sm, justifyContent: 'center' }}>
+        <View style={{ flex: 1, paddingRight: spacing.sm }}>
           <Text variant="body">{title}</Text>
-          <Text variant="caption" color="textTertiary" numberOfLines={1} style={{ marginTop: 2 }}>
-            {translateMuscleGroupNames(t, item.muscleGroupNames)}
-          </Text>
           <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
             {item.startedAt.toLocaleDateString(language)}
             {duration ? ` · ${duration}` : ''}
           </Text>
         </View>
-        <View style={{ justifyContent: 'center' }}>
-          <ChevronIcon color={colors.textTertiary} />
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontSize: 17, lineHeight: 20, fontWeight: '700', color: colors.textPrimary }}>
+            {Math.round(item.totalVolumeKg).toLocaleString(language)}
+          </Text>
+          <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 1 }}>
+            {t('home:volumeUnit')}
+          </Text>
         </View>
       </Card>
     </Pressable>

@@ -12,13 +12,14 @@ type Props = {
   value: number;
   step?: number;
   min?: number;
+  max?: number;
   onChange: (value: number) => void;
 };
 
-export function NumericStepper({ label, value, step = 1, min = 0, onChange }: Props) {
+export function NumericStepper({ label, value, step = 1, min = 0, max, onChange }: Props) {
   function bump(delta: number) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onChange(Math.max(min, roundToStep(value + delta, step)));
+    onChange(Math.min(max ?? Infinity, Math.max(min, roundToStep(value + delta, step))));
   }
 
   return (

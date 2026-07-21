@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -13,6 +14,11 @@ type Props = {
   onSkip: () => void;
 };
 
+const RING_SIZE = 64;
+const RING_STROKE = 5;
+const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
 function formatSeconds(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -25,66 +31,94 @@ function formatSeconds(totalSeconds: number): string {
 export function RestTimerBar({ remainingSeconds, durationSeconds, onAddTime, onSkip }: Props) {
   const { t } = useTranslation('workout');
   const progress = durationSeconds > 0 ? Math.min(1, Math.max(0, 1 - remainingSeconds / durationSeconds)) : 0;
+  const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
 
   return (
     <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
       <Card raised style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Text variant="numeric" style={{ minWidth: 72 }}>
-          {formatSeconds(remainingSeconds)}
-        </Text>
-
-        <View style={{ flex: 1 }}>
-          <Text variant="caption" color="textSecondary">
-            {t('restTimer.label')}
-          </Text>
+        <View style={{ width: RING_SIZE, height: RING_SIZE }}>
+          <Svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}>
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              stroke={colors.border}
+              strokeWidth={RING_STROKE}
+              fill="none"
+            />
+            <Circle
+              cx={RING_SIZE / 2}
+              cy={RING_SIZE / 2}
+              r={RING_RADIUS}
+              stroke={colors.primary}
+              strokeWidth={RING_STROKE}
+              fill="none"
+              strokeLinecap="round"
+              strokeDasharray={`${RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`}
+              strokeDashoffset={dashOffset}
+              transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+            />
+          </Svg>
           <View
             style={{
-              height: 4,
-              borderRadius: radii.pill,
-              backgroundColor: colors.border,
-              marginTop: spacing.xs,
-              overflow: 'hidden',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <View
-              style={{
-                height: 4,
-                borderRadius: radii.pill,
-                backgroundColor: colors.primary,
-                width: `${progress * 100}%`,
-              }}
-            />
+            <Text variant="numeric" style={{ fontSize: 18, lineHeight: 20 }}>
+              {formatSeconds(remainingSeconds)}
+            </Text>
           </View>
         </View>
 
-        <Pressable
-          onPress={onAddTime}
-          accessibilityLabel={t('restTimer.addSecondsAccessibility')}
-          style={{
-            paddingVertical: spacing.sm,
-            paddingHorizontal: spacing.md,
-            borderRadius: radii.card,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text variant="caption">{t('restTimer.addSeconds')}</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onSkip}
-          accessibilityLabel={t('restTimer.skipAccessibility')}
-          style={{
-            paddingVertical: spacing.sm,
-            paddingHorizontal: spacing.md,
-            borderRadius: radii.card,
-            backgroundColor: colors.primaryMuted,
-          }}
-        >
-          <Text variant="caption" color="primary">
-            {t('restTimer.skip')}
+        <View style={{ flex: 1 }}>
+          <Text variant="body" style={{ fontSize: 14, lineHeight: 18, fontWeight: '600' }}>
+            {t('restTimer.label')}
           </Text>
-        </Pressable>
+          <Text variant="caption" color="textTertiary" style={{ marginTop: 2 }}>
+            {t('restTimer.subtitle')}
+          </Text>
+        </View>
+
+        <View style={{ gap: spacing.xs / 2 }}>
+          <Pressable
+            onPress={onAddTime}
+            accessibilityLabel={t('restTimer.addSecondsAccessibility')}
+            style={{
+              paddingVertical: spacing.sm,
+              paddingHorizontal: spacing.md,
+              borderRadius: radii.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+            }}
+          >
+            <Text variant="caption" style={{ fontWeight: '600' }}>
+              {t('restTimer.addSeconds')}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={onSkip}
+            accessibilityLabel={t('restTimer.skipAccessibility')}
+            style={{
+              paddingVertical: spacing.sm,
+              paddingHorizontal: spacing.md,
+              borderRadius: radii.card,
+              backgroundColor: colors.primaryMuted,
+              alignItems: 'center',
+            }}
+          >
+            <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
+              {t('restTimer.skip')}
+            </Text>
+          </Pressable>
+        </View>
       </Card>
     </View>
   );
