@@ -26,8 +26,7 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 ## Stage 2 — Project organization — partially done
 
 - [x] CLAUDE.md, PRODUCT.md, DATABASE.md, README.md, .gitignore written
-- [x] GitHub repository created (`eshmargunov/FitAi`, private)
-- [ ] Files not yet pushed to the repository — still need to be copied in and committed manually (Claude has no push access to the user's GitHub account)
+- [x] GitHub repository created and populated: [eshmargunov/FitAi](https://github.com/eshmargunov/FitAi) — all files committed and pushed, `main` up to date
 - [ ] GitHub Issues / Projects board for MVP feature tracking — not set up yet
 - [ ] CI skeleton (GitHub Actions) — not set up yet
 - [ ] LICENSE file — deferred (repo is private for now)
