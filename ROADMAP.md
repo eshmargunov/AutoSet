@@ -27,15 +27,28 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 
 - [x] CLAUDE.md, PRODUCT.md, DATABASE.md, README.md, .gitignore written
 - [x] GitHub repository created and populated: [eshmargunov/FitAi](https://github.com/eshmargunov/FitAi) — all files committed and pushed, `main` up to date
-- [ ] GitHub Issues / Projects board for MVP feature tracking — not set up yet
-- [ ] CI skeleton (GitHub Actions) — not set up yet
+- [x] Issue tracking — done via GitHub Issues directly (no separate Projects board built or needed)
+- [x] CI skeleton (GitHub Actions) (2026-07-22) — `.github/workflows/ci.yml`
+      runs `npm ci` + lint + typecheck + test on every push/PR to `main`
+      (Node 20, `ubuntu-latest`). Verified all three checks pass locally
+      first (159 tests, 10 suites) before adding the workflow.
 - [ ] LICENSE file — deferred (repo is private for now)
 - [ ] Privacy policy stub — deferred until closer to Google Play submission
 
-## Stage 3 — Design — not started
+## Stage 3 — Design — mostly resolved via decisions, not a Figma pass
 
 - [ ] Figma mockups / sketches — never done; the app was designed directly in code against the theme tokens in `src/theme/tokens.ts` instead. If revisited, scope is the workout flow screens + onboarding + the two tabs (Home, Profile) — not the drawer menu described in the original Stage 0 draft, which wasn't built (see Stage 4 item 6)
-- [ ] Color scheme, typography, icons
+- [x] **Theme: dark-only for MVP** (decided 2026-07-22) — no light theme
+      work planned; `src/theme/tokens.ts` is already dark-first
+      (`background: '#0B0D0C'`), so this confirms current code as the
+      product decision rather than a stopgap. No dual-theme token set,
+      no system-appearance switching to build.
+- [x] **Accent color: keep the current "New design 2" palette** (decided
+      2026-07-22) — blue primary (`colors.primary`, `#3B82F6`) for
+      interactive actions/session progress, green (`colors.success`,
+      `#22C55E`) reserved for progress/delta and logged sets, with a
+      separate `rotationAccent` (blue/amber/violet) for labeling
+      Push/Pull/Legs entries. No further palette work needed for MVP.
 
 ## Stage 4 — MVP development — in progress
 
@@ -129,8 +142,8 @@ backlog" entry for what's still deferred beyond this.
 - [x] `workout/api.ts` coverage (session creation, rotation, swap) against a
       real in-memory DB (2026-07-18) — see the Backlog/P1 entry below and
       ALGORITHM.md §6 item 5.
-- [ ] No CI workflow yet (`.github/workflows/` doesn't exist) — tests/lint/
-      typecheck are only run locally, see Stage 2.
+- [x] CI workflow added (2026-07-22, `.github/workflows/ci.yml`) — lint/
+      typecheck/test now run on every push/PR, not just locally. See Stage 2.
 
 ## Backlog (from the 2026-07-17 competitor-analysis planning session)
 
@@ -326,11 +339,11 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
 - Styling: NativeWind vs. `src/theme/tokens.ts` + inline styles — **resolved**
   (2026-07-17): theme tokens are declared canonical in CLAUDE.md, matching
   what every screen actually does today; NativeWind stays installed but
-  isn't the pattern to write new screens against. Still genuinely open from
-  that same planning session and **not resolved here** (product/design
-  calls, not something to infer from existing code): dark-only vs. dual
-  (light/dark) theme for MVP — recommendation on the table was dark-only —
-  and the accent color choice.
+  isn't the pattern to write new screens against.
+- Dark-only vs. dual (light/dark) theme, and the accent color choice —
+  **resolved** (2026-07-22, see Stage 3 above): dark-only for MVP, keep the
+  current blue/green "New design 2" palette in `src/theme/tokens.ts`. No
+  further design decisions blocking Stage 3.
 - Workout selection algorithm — **resolved, was stale**: the Stage 0 bullet
   above (fixed 3-way rotation Back+Biceps / Chest+Triceps / Legs+Shoulders,
   2-random-exercises-per-group selection) describes the *original* MVP
