@@ -148,16 +148,13 @@ backlog" entry for what's still deferred beyond this.
 ## Backlog (from the 2026-07-17 competitor-analysis planning session)
 
 > Source: a separate planning conversation (competitor analysis + backlog
-> revision + Google Play timeline), handed off via `HANDOFF.md` in the repo
-> root. That handoff describes changes made to a *different* copy of this
-> file that wasn't actually pasted back into this conversation — the items
-> below are reconstructed from its summary and **cross-checked against the
-> current code**, not copied blind. A few of the handoff's P0/P1 items turned
-> out to already be done (or already partly scaffolded) by the time this
-> reconciliation happened; that's noted inline. If the original session's
-> full ROADMAP.md (in particular any P2 items beyond what's listed here) is
-> still available, paste it in and this section can be replaced with the
-> real diff.
+> revision + Google Play timeline), originally handed off via a `HANDOFF.md`
+> that no longer exists in the repo — the items below were reconstructed
+> from its summary and **cross-checked against the current code**, not
+> copied blind. A few of the handoff's P0/P1 items turned out to already be
+> done (or already partly scaffolded) by the time this reconciliation
+> happened; that's noted inline. Its P2 items were never recovered and are
+> not tracked here.
 
 **Competitor analysis** — three Google Play apps: Leap Fitness "Gym Workout
 Tracker" (10M+ installs), Fitness Online (5M+), GymKeeper (500K+). Positioning
@@ -287,12 +284,6 @@ targets (competitor lesson — hard targets demotivate users when missed).
       release build's asset size looks wrong after removing/renaming bundled
       assets in the future; a `./gradlew clean` (or deleting that directory)
       resolves it.
-
-### P2
-
-Not detailed in the handoff summary available to this conversation — no
-items reconstructed here. Revisit once the source session's full backlog is
-available.
 
 ## Stage 6 — Publishing prep — not started
 
