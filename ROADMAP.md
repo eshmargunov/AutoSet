@@ -32,8 +32,20 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
       runs `npm ci` + lint + typecheck + test on every push/PR to `main`
       (Node 20, `ubuntu-latest`). Verified all three checks pass locally
       first (159 tests, 10 suites) before adding the workflow.
-- [ ] LICENSE file — deferred (repo is private for now)
-- [ ] Privacy policy stub — deferred until closer to Google Play submission
+- [x] LICENSE file (2026-07-22) — proprietary/all-rights-reserved, matching
+      the planned paid version (the repo itself stays private regardless).
+      Carves out the free-exercise-db-derived exercise data, which keeps its
+      own Unlicense (public domain) terms.
+- [x] Privacy policy (2026-07-22) — needed sooner than "closer to submission"
+      turned out to be: Google Play requires a privacy policy URL even for
+      closed testing, since the app requests notification and photo-library
+      permissions. Drafted at `docs/privacy-policy.md` (data collected,
+      permissions, no analytics/tracking, no data leaves the device except
+      exercise-photo CDN fetches — see CLAUDE.md's Cloudflare R2 section).
+      Hosting: `FitAi` is private, so free GitHub Pages can't serve it
+      directly — content is ready to publish from a small separate public
+      repo dedicated to the policy page; creating that repo and enabling
+      Pages needs to be done from the user's own GitHub account.
 
 ## Stage 3 — Design — mostly resolved via decisions, not a Figma pass
 
