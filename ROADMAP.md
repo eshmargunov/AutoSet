@@ -66,6 +66,48 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        and a Metro bundle export were used to verify this session; see
        Stage 5.
 
+10. [x] **"New design 2" pass** (2026-07-21, PR #10) — a broad UX/visual pass
+       across onboarding, home, profile, and the active workout screen, on top
+       of the already-shipped functional pieces above:
+       - **Home** — `previewNextRotation` (`workout/api.ts`) gives a read-only
+         preview of the *next* Push/Pull/Legs rotation entry before a session
+         is even started, surfaced as a "today's plan" card on the Home tab
+         (`useHomeWorkout`).
+       - **PR celebration** — `getExercisePr` (heaviest weight ever logged for
+         an exercise across completed sessions) + `useExercisePr` feed a
+         banner (`StarIcon`) on `ActiveExerciseCard` when a logged set beats
+         the existing PR.
+       - **Active workout screen** — logging weight moved to a dedicated
+         `WeightHero` component; `RestTimerBar` gained a circular progress
+         indicator; disliking an exercise now asks for confirmation before
+         triggering the swap (previously immediate).
+       - **Onboarding** — revamped with a new welcome screen, an explainer
+         card carousel, numeric steppers for height/weight, and a new
+         equipment-selection step (`useOnboardingWizard`) — folding
+         equipment setup into first-run instead of leaving it profile-only.
+       - **Profile** — restructured into labeled sections (Personal / Body /
+         Training), fitness level and goal shown as pills, equipment picker
+         reworked with bulk-select (`EquipmentPicker`).
+       - App icon/splash/adaptive-icon assets replaced to match the new
+         theme.
+       Supersedes the standalone onboarding-explainer-cards note from
+       2026-07-19 (`f9a603f`) — that work was folded into and superseded by
+       this pass.
+11. [x] **Avatar upload** (2026-07-22) — `avatarPath` column on `users`
+       (migration `0010_same_shen.sql`), `expo-image-picker` +
+       `expo-file-system` to let the user pick a photo from their library;
+       `saveAvatarFile`/`deleteAvatarFile` (`src/features/profile/avatarStorage.ts`)
+       copy the picked image into a permanent local file (one fixed filename
+       per user, so a new photo overwrites in place — no orphaned files) and
+       clean it up on removal/profile deletion. Local-only `file://` URI,
+       deliberately not hosted on R2 like exercise photos — profile photos
+       are personal data, not shared app content.
+12. [x] **Removed `last_name` from the user profile** (2026-07-22, migration
+       `0009_romantic_turbo.sql`) — the field was never actually used beyond
+       the onboarding/profile forms; the app only ever needed a first name.
+       Cleaned up across onboarding, profile screen, validation, and
+       DATABASE.md.
+
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
 Note: the original onboarding design (item 3) included a weekly schedule step — assigning muscle groups to specific days of the week, backed by a `schedule` DB table. This was removed before Stage 4 item 4 was built: nothing guarantees a user actually trains on the days they picked, so the mapping broke the first time a session was skipped or moved. Replaced with a fully automatic, history-based muscle group rotation (see PRODUCT.md and DATABASE.md) — no schedule table, no onboarding step for it.

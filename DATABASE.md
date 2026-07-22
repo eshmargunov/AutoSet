@@ -10,7 +10,8 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 | Field | Type | Notes |
 |---|---|---|
 | id | id | |
-| first_name | string | |
+| first_name | string | `last_name` was collected in an earlier draft and dropped (migration `0009_romantic_turbo.sql`) — the app only ever asked for/displayed a first name |
+| avatar_path | string, nullable | local `file://` URI under the app's document directory (`src/features/profile/avatarStorage.ts`), migration `0010_same_shen.sql`. Deliberately **not** an R2/remote URL like exercise photos — profile photos are user-chosen personal data, so they stay fully on-device, consistent with the offline-first rule |
 | height_cm | number | |
 | weight_kg | number | |
 | gender | enum(male, female) | collected at onboarding, shown on the profile screen; feeds `weightEstimation.ts`'s starting-weight estimate (absolute-strength difference by sex) — see ALGORITHM.md §1d. Deliberately **not** read by the exercise-selection algorithm itself (no evidence-based reason to bias which exercises get picked by sex) |

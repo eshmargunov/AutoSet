@@ -70,10 +70,13 @@ If muscle-group tagging from free-exercise-db turns out insufficient for the sel
 ## Onboarding (first launch)
 
 Before the main flow is usable, a first-launch onboarding sets up basic profile
-info only (name, height, weight, birth date, gender, fitness level, training
+info (name, height, weight, birth date, gender, fitness level, training
 goal — age is displayed on the profile screen but derived from birth date,
-not collected or stored directly). Editable later from the Profile screen —
-onboarding is just the first-time setup, not a one-time locked choice.
+not collected or stored directly) plus an equipment-selection step. Editable
+later from the Profile screen — onboarding is just the first-time setup, not
+a one-time locked choice. Revamped 2026-07-21 with a welcome screen, an
+explainer card carousel, and numeric steppers for height/weight (see
+ROADMAP.md Stage 4 item 10).
 
 There is deliberately no weekly schedule setup: an earlier design asked the
 user to assign muscle groups to specific days of the week, but nothing
@@ -97,9 +100,12 @@ dropped rather than built.
   duration) — this **is** workout history, there's no separate history
   screen. Tapping a past session opens a read-only detail view (same shape as
   the workout screen, but showing what was actually logged).
-- **Profile** — name, height, weight, birth date (age is derived, not
+- **Profile** — optional avatar photo (local-only, `src/features/profile/avatarStorage.ts`),
+  name, height, weight, birth date (age is derived, not
   stored), gender, fitness level (beginner / intermediate / advanced), and
-  training goal (strength / hypertrophy / endurance). Fitness level and goal
+  training goal (strength / hypertrophy / endurance), laid out in labeled
+  Personal / Body / Training sections with fitness level and goal shown as
+  pills. Fitness level and goal
   feed the selection algorithm directly (level penalizes exercises above the
   user, goal shifts the compound-vs-isolation balance); age also feeds
   selection (extra caution against expert-level movements past a caution-age
@@ -213,9 +219,11 @@ detail screen instead offers two lightweight signals, per exercise, per user
 - **Dislike** ("don't suggest again") — a hard exclusion from *that user's*
   own selection pool, unlike the soft recency penalty above. If the disliked
   exercise is part of the *currently active* workout session, disliking it
-  also immediately swaps it for an equal-tier replacement in that session
-  (see `ALGORITHM.md` §1c) — the future-selection exclusion isn't the only
-  effect, so this is a practical, if narrow, form of exercise substitution.
+  (after a confirmation prompt, added 2026-07-21 so an accidental tap doesn't
+  swap an exercise mid-set) also swaps it for an equal-tier replacement in
+  that session (see `ALGORITHM.md` §1c) — the future-selection exclusion
+  isn't the only effect, so this is a practical, if narrow, form of exercise
+  substitution.
 
 A preference is one or the other, not both (liking something you'd
 previously disliked overwrites the dislike), and both are undoable from the
