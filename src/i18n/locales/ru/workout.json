@@ -52,7 +52,8 @@
     "notificationProgressBody_one": "Осталась {{count}} секунда",
     "notificationProgressBody_few": "Осталось {{count}} секунды",
     "notificationProgressBody_many": "Осталось {{count}} секунд",
-    "notificationProgressBody_other": "Осталось {{count}} секунды"
+    "notificationProgressBody_other": "Осталось {{count}} секунды",
+    "notificationProgressSetInfo": "Подход {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
   },
   "summary": {
     "title": "Тренировка завершена",
