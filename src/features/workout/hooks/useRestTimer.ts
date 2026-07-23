@@ -69,7 +69,13 @@ export function useRestTimer(): UseRestTimer {
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
   function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null) {
-    storeStart(estimateRestSeconds(goal, mechanic), t('restTimer.notificationTitle'), t('restTimer.notificationBody'));
+    storeStart(
+      estimateRestSeconds(goal, mechanic),
+      t('restTimer.notificationTitle'),
+      t('restTimer.notificationBody'),
+      t('restTimer.notificationProgressTitle'),
+      (remainingSeconds) => t('restTimer.notificationProgressBody', { count: remainingSeconds }),
+    );
   }
 
   function addTime() {

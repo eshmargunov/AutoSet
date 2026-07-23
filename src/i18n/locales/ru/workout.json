@@ -47,7 +47,12 @@
     "skip": "Пропустить",
     "skipAccessibility": "Пропустить таймер отдыха",
     "notificationTitle": "Отдых закончен",
-    "notificationBody": "Время для следующего подхода"
+    "notificationBody": "Время для следующего подхода",
+    "notificationProgressTitle": "Отдых",
+    "notificationProgressBody_one": "Осталась {{count}} секунда",
+    "notificationProgressBody_few": "Осталось {{count}} секунды",
+    "notificationProgressBody_many": "Осталось {{count}} секунд",
+    "notificationProgressBody_other": "Осталось {{count}} секунды"
   },
   "summary": {
     "title": "Тренировка завершена",

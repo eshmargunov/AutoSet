@@ -2,6 +2,15 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 const REST_TIMER_CHANNEL_ID = 'rest-timer';
+// Separate, low-importance channel for the in-progress countdown updates
+// below — LOW means it sits quietly in the shade (no heads-up peek, no
+// sound) each time we repost it, unlike the HIGH-importance "rest is over"
+// channel above which is meant to actually get the user's attention.
+const REST_PROGRESS_CHANNEL_ID = 'rest-timer-progress';
+// Fixed identifier reused for every repost of the countdown notification so
+// each update replaces the previous one in the notification tray instead of
+// stacking a new notification per tick.
+const REST_PROGRESS_NOTIFICATION_ID = 'rest-timer-progress';
 
 // Registered once at import time (imported for its side effect from
 // app/_layout.tsx) so it's active before any notification could possibly
@@ -38,6 +47,19 @@ async function ensureChannelAsync(): Promise<void> {
     }).then(() => undefined);
   }
   await channelReady;
+}
+
+let progressChannelReady: Promise<void> | null = null;
+
+async function ensureProgressChannelAsync(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  if (!progressChannelReady) {
+    progressChannelReady = Notifications.setNotificationChannelAsync(REST_PROGRESS_CHANNEL_ID, {
+      name: 'Rest timer countdown',
+      importance: Notifications.AndroidImportance.LOW,
+    }).then(() => undefined);
+  }
+  await progressChannelReady;
 }
 
 async function ensurePermissionAsync(): Promise<boolean> {
@@ -81,4 +103,29 @@ export async function scheduleRestEndNotificationAsync(
 // notification is a no-op, not an error.
 export async function cancelScheduledNotificationAsync(id: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(id);
+}
+
+// Posts (or, on every subsequent call, replaces in place — same fixed
+// identifier/channel) a low-importance notification showing the current rest
+// countdown. This is driven by a JS-side interval (see restTimerStore.ts)
+// rather than pre-scheduled, so it only keeps ticking while the JS engine is
+// alive — reliable while the app is foregrounded, best-effort for a while
+// after backgrounding, and will simply stop updating (not crash or spam)
+// once Android suspends the app. A `trigger: { channelId }` with no
+// date/interval fields fires immediately instead of scheduling for later,
+// which is what lets repeated calls update the same tray notification.
+export async function updateRestProgressNotificationAsync(title: string, body: string): Promise<void> {
+  const granted = await ensurePermissionAsync();
+  if (!granted) return;
+  await ensureProgressChannelAsync();
+  await Notifications.scheduleNotificationAsync({
+    identifier: REST_PROGRESS_NOTIFICATION_ID,
+    content: { title, body, sound: false, sticky: true, autoDismiss: false },
+    trigger: { channelId: REST_PROGRESS_CHANNEL_ID },
+  });
+}
+
+// Safe to call even if no progress notification is currently shown.
+export async function dismissRestProgressNotificationAsync(): Promise<void> {
+  await Notifications.dismissNotificationAsync(REST_PROGRESS_NOTIFICATION_ID);
 }

@@ -43,7 +43,10 @@
     "skip": "Skip",
     "skipAccessibility": "Skip the rest timer",
     "notificationTitle": "Rest is over",
-    "notificationBody": "Time for your next set"
+    "notificationBody": "Time for your next set",
+    "notificationProgressTitle": "Resting",
+    "notificationProgressBody_one": "{{count}} second left",
+    "notificationProgressBody_other": "{{count}} seconds left"
   },
   "summary": {
     "title": "Workout Complete",
