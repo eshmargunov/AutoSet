@@ -42,7 +42,7 @@ import { colors, radii, spacing } from '@/theme/tokens';
 const FEEDBACK_EMOJI: Record<WorkoutFeedback, string> = { poor: '🙁', average: '😐', excellent: '🙂' };
 
 export default function WorkoutScreen() {
-  const { t } = useTranslation(['workout', 'common', 'muscleGroups']);
+  const { t } = useTranslation(['workout', 'common', 'muscleGroups', 'exercises']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
@@ -206,7 +206,29 @@ export default function WorkoutScreen() {
                 }
                 onLogSet={async (weight, reps) => {
                   await logSet(workoutExercise.id, weight, reps);
-                  restTimer.start(user?.goal, workoutExercise.exercise.mechanic);
+                  // workoutExercise here is this render's (pre-log) snapshot, so
+                  // sets.length + 1 is the set that was just logged — the next
+                  // set is one past that. Only known if it's still within this
+                  // same exercise: a following exercise's target weight isn't
+                  // available at this call site, so the countdown notification
+                  // falls back to a plain "resting" label in that case (see
+                  // useRestTimer's start()).
+                  const nextSetNumber = workoutExercise.sets.length + 2;
+                  restTimer.start(
+                    user?.goal,
+                    workoutExercise.exercise.mechanic,
+                    nextSetNumber <= workoutExercise.targetSets
+                      ? {
+                          exerciseName: t(`exercises:${workoutExercise.exercise.id}`, {
+                            defaultValue: workoutExercise.exercise.name,
+                          }),
+                          setNumber: nextSetNumber,
+                          totalSets: workoutExercise.targetSets,
+                          targetReps: workoutExercise.targetReps,
+                          weight,
+                        }
+                      : undefined,
+                  );
                 }}
                 onUndoLastSet={() => undoLastSet(workoutExercise.id)}
                 onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
@@ -217,7 +239,10 @@ export default function WorkoutScreen() {
                 workoutExercise={workoutExercise}
                 onPress={
                   isReadOnly
-                    ? () => router.push(`/workout/${sessionId}/exercise/${workoutExercise.exerciseId}`)
+                    ? () =>
+                        router.push(
+                          `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
+                        )
                     : () => setManualActiveId(workoutExercise.id)
                 }
               />

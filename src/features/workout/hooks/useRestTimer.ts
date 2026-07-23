@@ -15,11 +15,23 @@ const FALLBACK_GOAL: Goal = 'hypertrophy';
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 
+// What to log next, for the notification-tray countdown (see
+// notifications.ts) — the caller only has this when the set just logged
+// wasn't the exercise's last one, since a following exercise's target
+// weight/reps aren't known at the call site (app/workout/[id]/index.tsx).
+export type RestContext = {
+  exerciseName: string;
+  setNumber: number;
+  totalSets: number;
+  targetReps: number;
+  weight: number;
+};
+
 export type UseRestTimer = {
   remainingSeconds: number | null;
   durationSeconds: number;
   isRunning: boolean;
-  start: (goal?: Goal, mechanic?: Exercise['mechanic']) => void;
+  start: (goal?: Goal, mechanic?: Exercise['mechanic'], context?: RestContext) => void;
   addTime: () => void;
   skip: () => void;
 };
@@ -30,7 +42,7 @@ export type UseRestTimer = {
 // scheduled alongside it (src/utils/notifications.ts), not from this timer —
 // this hook may not even be mounted if the user has navigated away.
 export function useRestTimer(): UseRestTimer {
-  const { t } = useTranslation('workout');
+  const { t } = useTranslation(['workout', 'common']);
   const endsAt = useRestTimerStore((state) => state.endsAt);
   const durationSec = useRestTimerStore((state) => state.durationSec);
   const storeStart = useRestTimerStore((state) => state.start);
@@ -68,8 +80,25 @@ export function useRestTimer(): UseRestTimer {
 
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
-  function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null) {
-    storeStart(estimateRestSeconds(goal, mechanic), t('restTimer.notificationTitle'), t('restTimer.notificationBody'));
+  function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null, context?: RestContext) {
+    storeStart(
+      estimateRestSeconds(goal, mechanic),
+      t('restTimer.notificationTitle'),
+      t('restTimer.notificationBody'),
+      context ? context.exerciseName : t('restTimer.notificationProgressTitle'),
+      (remainingSeconds) => {
+        const secondsLeft = t('restTimer.notificationProgressBody', { count: remainingSeconds });
+        if (!context) return secondsLeft;
+        const setInfo = t('restTimer.notificationProgressSetInfo', {
+          current: context.setNumber,
+          total: context.totalSets,
+          reps: context.targetReps,
+          weight: context.weight,
+          unit: t('common:kg'),
+        });
+        return `${setInfo} · ${secondsLeft}`;
+      },
+    );
   }
 
   function addTime() {
