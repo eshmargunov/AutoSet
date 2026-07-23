@@ -20,6 +20,7 @@ import { NoReplacementAvailableError, swapWorkoutExercise } from '@/features/wor
 import { useExerciseDetail } from '@/features/workout/hooks/useExerciseDetail';
 import { useExercisePreference } from '@/features/workout/hooks/useExercisePreference';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
+import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import { estimateTargetSetsReps } from '@/features/workout/weightEstimation';
 import { tCount } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -37,6 +38,10 @@ export default function ExerciseDetailScreen() {
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
   const preference = useExercisePreference(user?.id, exerciseId);
   const lastFeedback = useLastWorkoutFeedback(user?.id);
+  const { session } = useWorkoutSession(sessionId, user?.id);
+  const workoutExercise = session?.exercises.find((e) =>
+    workoutExerciseId ? e.id === Number(workoutExerciseId) : e.exerciseId === exerciseId,
+  );
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [tab, setTab] = useState<'instructions' | 'history'>('instructions');
   const [instructionsExpanded, setInstructionsExpanded] = useState(false);
@@ -52,12 +57,19 @@ export default function ExerciseDetailScreen() {
     );
   }
 
-  // Same personalized estimate used to prefill a session's targets (see
-  // startWorkoutSession) — falls back to the exercise's flat default when no
-  // profile is loaded yet.
-  const { sets: targetSets, reps: targetReps } = user
-    ? estimateTargetSetsReps(exercise, user, lastFeedback)
-    : { sets: exercise.targetSetsDefault, reps: exercise.targetRepsDefault };
+  // Prefer the target actually persisted on this session's exercise (set once
+  // at session-start by startWorkoutSession, see workoutExercises.targetSets/
+  // targetReps) so this screen always agrees with the workout list. Recomputing
+  // live here used to drift from the persisted value — e.g. once a just-finished
+  // session gets rated, useLastWorkoutFeedback starts returning that session's
+  // own rating instead of the prior one used at generation time, shifting the
+  // live estimate by a set. Only fall back to a fresh estimate when there's no
+  // session-exercise to read from (e.g. still loading).
+  const { sets: targetSets, reps: targetReps } = workoutExercise
+    ? { sets: workoutExercise.targetSets, reps: workoutExercise.targetReps }
+    : user
+      ? estimateTargetSetsReps(exercise, user, lastFeedback)
+      : { sets: exercise.targetSetsDefault, reps: exercise.targetRepsDefault };
 
   const instructions = t(`exerciseInstructions:${exercise.id}`, {
     returnObjects: true,

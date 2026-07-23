@@ -239,7 +239,10 @@ export default function WorkoutScreen() {
                 workoutExercise={workoutExercise}
                 onPress={
                   isReadOnly
-                    ? () => router.push(`/workout/${sessionId}/exercise/${workoutExercise.exerciseId}`)
+                    ? () =>
+                        router.push(
+                          `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
+                        )
                     : () => setManualActiveId(workoutExercise.id)
                 }
               />
