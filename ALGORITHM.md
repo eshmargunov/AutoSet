@@ -328,9 +328,7 @@ own outcome data.
 
 ## 1f. Goal-driven rep ranges/rest, and three-tier exercise feedback
 
-Two independent, additive changes — see `ALGORITHM_ADDITIONS.md` for the
-original proposal, kept there in decision-log form rather than duplicated
-here.
+Two independent, additive changes.
 
 **Rep ranges and rest now read `users.goal`.** Previously `users.goal`
 (`strength | hypertrophy | endurance`) fed only `scoring.ts`'s `goalFit`
@@ -380,8 +378,7 @@ blocks, plus `splitPreferences`'s three-way split.
 
 ## 1g. Muscle-group recovery and weekly volume landmarks (MEV/MAV/MRV)
 
-Two related additions — see `ALGORITHM_ADDITIONS.md` items #1/#2 for the
-original proposal (kept there as decision-log context, not duplicated here).
+Two related additions.
 
 **Muscle-group-level recovery.** The pre-existing anti-repetition signals
 both operate below the muscle level: `rotation.ts` cycles at the *session*
@@ -478,8 +475,7 @@ weekly MRV gets a reduced `targetSets` on its next real generated session.
 
 ## 1h. Rule-based deload detection
 
-See `ALGORITHM_ADDITIONS.md` item #3 for the original proposal. Explicitly
-**rule-based, not ML** — this app has nowhere near the data volume (single
+Explicitly **rule-based, not ML** — this app has nowhere near the data volume (single
 local user, MVP-stage) to fit anything, and a transparent rule is something
 the user can understand and override, which matters more for a
 fatigue/injury-adjacent recommendation than raw predictive accuracy would.
@@ -707,7 +703,7 @@ Use `poolExercises(enriched)` to get the selectable set.
   birthday-boundary logic (now load-bearing for all three age-driven
   behaviors, not just profile display).
 - **Goal-driven rep ranges/rest, and three-tier exercise feedback** (see
-  §1f, `ALGORITHM_ADDITIONS.md` items #4/#5) — `weightEstimation.ts`'s
+  §1f) — `weightEstimation.ts`'s
   `BASE_SETS_REPS` and the new `restDuration.ts` now read `users.goal`
   instead of ignoring it; `exercise_preferences.preference` gained a soft
   `less_preferred` ("Recommend Less") tier between `liked` and `disliked`.
@@ -715,26 +711,26 @@ Use `poolExercises(enriched)` to get the selectable set.
   temperature/MMR pipeline. Unit tested: `__tests__/weightEstimation.test.ts`,
   `__tests__/restDuration.test.ts` (new), `__tests__/scoring.test.ts`'s
   `lessPreferred` and `splitPreferences` cases.
-- **Muscle-group recovery and MEV/MAV/MRV volume landmarks** (see §1g,
-  `ALGORITHM_ADDITIONS.md` items #1/#2) — `scoring.ts` gained a `recoveryFit`
+- **Muscle-group recovery and MEV/MAV/MRV volume landmarks** (see §1g) —
+  `scoring.ts` gained a `recoveryFit`
   term (`WorkoutContext.muscleRecovery`, fed by `api.ts`'s new
   `getMuscleGroupRecoveryContext`) biasing exercise *selection* toward
   fresher muscle groups; `weightEstimation.ts`'s `estimateTargetSetsReps`
   gained a `volumeStatus` parameter (fed by the new `volumeLandmarks.ts` +
   `api.ts`'s `getWeeklyVolumeByMuscleGroup`) nudging *target set count*
-  toward each muscle group's weekly MEV/MAV/MRV band. Unlike items #4/#5,
-  these do touch `scoring.ts`'s core scoring path (`recoveryFit` is one more
+  toward each muscle group's weekly MEV/MAV/MRV band. Unlike the goal/
+  feedback-tier item above, this one does touch `scoring.ts`'s core scoring
+  path (`recoveryFit` is one more
   additive term in `scoreExercise`) — re-validated against the existing
   `__tests__/scoring.test.ts` "recency/temperature tuning" dominance
   simulation (unaffected, since `muscleRecovery` is optional and every
-  pre-existing context/test omits it) per `ALGORITHM_ADDITIONS.md`'s own
-  recommended-order guidance. Unit + integration tested:
+  pre-existing context/test omits it). Unit + integration tested:
   `__tests__/volumeLandmarks.test.ts` (new), `__tests__/scoring.test.ts`'s
   `recoveryFit` cases, `__tests__/weightEstimation.test.ts`'s `volumeStatus`
   cases, `__tests__/workoutApi.test.ts`'s direct-DB coverage of both new
   queries plus one full end-to-end generated-session case.
-- **Rule-based deload detection** (see §1h, `ALGORITHM_ADDITIONS.md` item
-  #3) — new `deload.ts` module (`detectDeloadNeed`: volume/feedback/1RM-
+- **Rule-based deload detection** (see §1h) — new `deload.ts` module
+  (`detectDeloadNeed`: volume/feedback/1RM-
   regression rules combined via OR) plus a new `user_deload_state` table
   (migration `0011_ambitious_wrecker.sql`) persisting a `none` /
   `recommended` / `active` state machine, resolved lazily by `api.ts`'s
@@ -979,3 +975,103 @@ with full context, not repeated here). Ordered roughly by product impact.
     accurate at very low reps (1-3) or on a near-failure/highly fatigued set
     — neither of which the estimator detects or corrects for. Same
     "directionally reasonable, uncalibrated" caveat as the rest of this list.
+
+---
+
+## 7. Backlog — proposed additions, not yet built
+
+Two items remain proposed but unimplemented. Unlike §6 (calibration/debt in
+*shipped* code), these are net-new features. Each entry: rationale, DB
+schema impact, and illustrative TypeScript (signatures only, not final
+code) — same format §1f–§1h used before they shipped.
+
+### 7a. Substitution chains for exercise progression
+
+**Rationale.** `swapWorkoutExercise` (§1c) already substitutes one exercise
+for another *within a session*, but it picks a same-priority-tier candidate
+from the whole muscle-group pool — there's no notion of a **progression
+chain** (assisted pull-up → pull-up → weighted pull-up; incline push-up →
+push-up → archer push-up) that would let the app proactively suggest "you've
+hit the rep ceiling on X three sessions running — ready to progress to Y?"
+the way dedicated progression-tracking apps do. Explicitly deferred: it
+needs a curated substitution graph (which exercise progresses to which),
+and that's **human curation work**, not an engineering task — the exact same
+blocker as the still-open "Human review never happened" item in §6 item 1
+(the 45 `STAPLES` and 289 exclusions have never been manually reviewed
+end-to-end either). Building the mechanism before the data exists to back
+it would be premature; the existing `pattern`/`region` taxonomy fields
+(`src/features/workout/taxonomy.ts`) capture movement *similarity* for MMR
+diversity, but not a *difficulty ordering* within a movement family, so
+they can't be reused as-is for this.
+
+**DB schema impact** (sketch only — not committing to this until curation
+work is scoped):
+
+```typescript
+// A new table would be needed — this is a graph, not something derivable
+// from existing exercise fields.
+export const exerciseSubstitutions = sqliteTable('exercise_substitutions', {
+  exerciseId: text('exercise_id').notNull().references(() => exercises.id),
+  substituteExerciseId: text('substitute_exercise_id').notNull().references(() => exercises.id),
+  relationship: text('relationship', { enum: ['progression', 'regression'] }).notNull(),
+}, (table) => [primaryKey({ columns: [table.exerciseId, table.substituteExerciseId] })]);
+```
+
+**Pseudocode** (sketch):
+
+```typescript
+function suggestProgression(
+  exerciseId: string,
+  recentSets: LoggedSet[][], // last few sessions' sets for this exercise
+  chain: { substituteExerciseId: string; relationship: 'progression' | 'regression' }[],
+): string | null {
+  const hitRepCeilingStreak = recentSets
+    .slice(0, PROGRESSION_STREAK_THRESHOLD)
+    .every((sessionSets) => sessionSets.every((s) => s.reps >= REP_CEILING));
+  if (!hitRepCeilingStreak) return null;
+  return chain.find((c) => c.relationship === 'progression')?.substituteExerciseId ?? null;
+}
+```
+
+**Status:** blocked on human curation work, not engineering. Needs either
+concrete exercise pairs supplied for review, or stays in the backlog as-is.
+
+### 7b. Muscle heatmap UI (data ready, UI reverted)
+
+**Rationale.** A body-map visualization (front/back silhouette, color-coded
+by recovery/volume state) is purely presentational — it's a read-only view
+over data §1g's `getMuscleGroupRecoveryContext` and `getWeeklyVolumeByMuscleGroup`
+(vs. landmarks) already produce, not a new algorithm concern. Both of those
+are shipped, so this isn't blocked on missing data — it's deferred on
+**design**, not engineering.
+
+A first attempt shipped and was reverted: a Home-screen card of flat `Pill`
+chips (one per muscle, "Chest · Fresh") read as a visually noisy wall of
+same-colored, same-shaped chips — worst for a fresh/new user, where every
+one of the 13 muscles shows identical "Fresh" status and the card is just
+13 repeated green pills eating vertical space above the history list with
+zero information density. Needs an actual visual form (see the `dataviz`
+skill's "choosing a form" step, skipped the first time around) — a real
+body-map silhouette, a compact grid/matrix, or folding it into an existing
+surface (e.g. a small inline strip on `TodayPlanCard` scoped to just that
+day's 3 muscle groups, not all 13 at once) — before trying again, not just
+a restyle of the same chip-wall.
+
+**DB schema impact:** none — presentational only, reads existing query
+outputs.
+
+**Pseudocode** (sketch — data plumbing only; treat the previous UI attempt
+as what *not* to do):
+
+```typescript
+// src/features/workout/muscleHeatmap.ts — the data-shaping half is fine to
+// reuse as-is if this is revisited; it's the *rendering* that needs a
+// different form, not the underlying entries.
+export type MuscleHeatmapEntry = {
+  muscleName: string;
+  bucket: 'fresh' | 'recovering' | 'fatigued'; // from getMuscleGroupRecoveryContext
+};
+```
+
+**Status:** data dependency satisfied; UI needs a real design pass before
+trying again.

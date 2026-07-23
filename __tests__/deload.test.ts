@@ -1,5 +1,5 @@
 // Unit tests for src/features/workout/deload.ts — rule-based deload
-// detection (ALGORITHM_ADDITIONS.md #3). Pure functions only; api.ts's
+// detection (ALGORITHM.md §1h). Pure functions only; api.ts's
 // integration with real queries/state is covered in workoutApi.test.ts.
 
 import {

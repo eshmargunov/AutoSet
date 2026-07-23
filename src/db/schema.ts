@@ -84,7 +84,7 @@ export const exerciseMuscles = sqliteTable(
 // 'disliked' ("Never Again") hard-excludes the exercise from selection
 // (unless the muscle group's pool would otherwise fall short of its target
 // count) and immediately swaps it out of the active session if it's part of
-// one — see ALGORITHM.md §1c / ALGORITHM_ADDITIONS.md #5. One row per (user,
+// one — see ALGORITHM.md §1c / §1f. One row per (user,
 // exercise) — a preference is exactly one of the three, not a combination,
 // so setting a new one overwrites the row rather than stacking.
 export const exercisePreferences = sqliteTable(
@@ -122,7 +122,7 @@ export const userEquipment = sqliteTable(
 
 // Rule-based deload recommendation state — one row per user (like `users`
 // itself; MVP is single-user, so no composite key needed). See
-// ALGORITHM.md §1h / ALGORITHM_ADDITIONS.md #3: src/features/workout/deload.ts's
+// ALGORITHM.md §1h: src/features/workout/deload.ts's
 // detectDeloadNeed evaluates volume/feedback/1RM-regression rules and, when
 // triggered, flips a 'none' row to 'recommended' — surfaced as a dismissible
 // banner rather than applied silently, so this state has to persist across

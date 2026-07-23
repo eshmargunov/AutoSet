@@ -166,7 +166,7 @@ const TYPICAL_SETS_FOR_FULL_FATIGUE = 3;
 
 // Per-muscle-group fatigue over the last RECOVERY_WINDOW_HOURS, feeding
 // WorkoutContext.muscleRecovery / scoring.ts's recoveryFit (see
-// ALGORITHM_ADDITIONS.md #1). Reuses the same join chain DATABASE.md
+// ALGORITHM.md §1g). Reuses the same join chain DATABASE.md
 // documents for "exercises used in the last N sessions for muscle group X"
 // (sets -> workoutExercises -> workoutSessions -> exercises ->
 // exerciseMuscles), just aggregated in JS rather than SQL — same
@@ -254,7 +254,7 @@ export const WEEKLY_VOLUME_WINDOW_DAYS = 7;
 // (role = 'primary' only — weekly volume landmarks are conventionally
 // primary-mover sets, unlike getMuscleGroupRecoveryContext's fatigue signal
 // above, which deliberately also counts secondary involvement), feeding
-// volumeLandmarks.ts's classifyVolume (ALGORITHM_ADDITIONS.md #2). Same
+// volumeLandmarks.ts's classifyVolume (ALGORITHM.md §1g). Same
 // join chain and flat-rows-then-aggregate-in-JS pattern as
 // getMuscleGroupRecoveryContext, just summed instead of maxed — unlike
 // recovery (a single worst contributor gates fatigue), weekly volume is
@@ -263,18 +263,22 @@ export const WEEKLY_VOLUME_WINDOW_DAYS = 7;
 export async function getWeeklyVolumeByMuscleGroup(
   userId: number,
   since: number,
-  until: number = Date.now(),
+  until?: number,
 ): Promise<Map<string, number>> {
   const conditions = [
     eq(workoutSessions.userId, userId),
     eq(workoutSessions.status, 'completed'),
     gte(workoutSessions.startedAt, new Date(since)),
   ];
-  // Only add an upper bound when the caller actually wants one (see
+  // Only add an upper bound when the caller actually passed one (see
   // getWeeklyVolumeStatusTrend below, which buckets into non-overlapping
-  // weeks) — every other caller wants "since, through now", and Date.now()
-  // as a literal upper bound would exclude a session started this same tick.
-  if (until < Date.now()) conditions.push(lt(workoutSessions.startedAt, new Date(until)));
+  // weeks) — every other caller wants "since, through now". Deliberately
+  // `until?: number` rather than `until = Date.now()`: a default re-evaluated
+  // at call time and then compared against a *second*, later Date.now() call
+  // is a self-referential race (the two can straddle a millisecond boundary),
+  // which spuriously added this filter for callers who never asked for an
+  // upper bound at all and intermittently excluded same-tick sessions.
+  if (until !== undefined) conditions.push(lt(workoutSessions.startedAt, new Date(until)));
 
   const recentSessions = await db
     .select({ id: workoutSessions.id })
@@ -620,7 +624,7 @@ export async function startWorkoutSession(userId: number): Promise<number> {
 
   // One volumeStatus per group (not per exercise) — every exercise selected
   // for a given DB muscle group shares that group's weekly-volume standing,
-  // see ALGORITHM_ADDITIONS.md #2.
+  // see ALGORITHM.md §1g.
   const volumeStatusByGroup: (VolumeStatus | null)[] = muscleGroupRows.map((group) =>
     userBody ? classifyVolume(weeklyVolume.get(group.name) ?? 0, getVolumeLandmark(group.name, userBody.fitnessLevel)) : null,
   );
@@ -1030,7 +1034,7 @@ export async function clearExercisePreference(userId: number, exerciseId: string
     .where(and(eq(exercisePreferences.userId, userId), eq(exercisePreferences.exerciseId, exerciseId)));
 }
 
-// ---------- Deload detection (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md §1h) ----------
+// ---------- Deload detection (ALGORITHM.md §1h) ----------
 
 export type DeloadState = { status: DeloadStatus; activeUntil: Date | null };
 

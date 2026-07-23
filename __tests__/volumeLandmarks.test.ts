@@ -1,5 +1,5 @@
 // Unit tests for src/features/workout/volumeLandmarks.ts — the MEV/MAV/MRV
-// weekly-set landmarks and volume-status classification (ALGORITHM_ADDITIONS.md #2).
+// weekly-set landmarks and volume-status classification (ALGORITHM.md §1g).
 
 import { classifyVolume, getVolumeLandmark } from '../src/features/workout/volumeLandmarks';
 

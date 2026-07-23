@@ -68,7 +68,7 @@ export interface WorkoutContext {
   // api.ts's getMuscleGroupRecoveryContext over the last RECOVERY_WINDOW_HOURS.
   // Optional, like `age` above, so existing contexts/tests built without it
   // keep behaving exactly as before. Feeds recoveryFit below — see
-  // ALGORITHM_ADDITIONS.md #1 for the full rationale.
+  // ALGORITHM.md §1g for the full rationale.
   muscleRecovery?: Map<string, number>;
 }
 
@@ -108,7 +108,7 @@ const SIM_REGION = 0.4;
 const SIM_FORCE = 0.2;
 const SIM_SHARED_MUSCLE = 0.15;
 
-// Muscle-group recovery (see recoveryFit below, ALGORITHM_ADDITIONS.md #1):
+// Muscle-group recovery (see recoveryFit below, ALGORITHM.md §1g):
 // a *muscle*-level fatigue signal that complements the exercise-id-level
 // recencyPenalty above — catches secondary-muscle overlap and out-of-
 // rotation repeats that recencyPenalty's exact-id matching can't see.
@@ -156,7 +156,7 @@ function ageFit(e: Exercise, age: number | null | undefined): number {
   return e.level === 'expert' ? AGE_CAUTION_PENALTY : 0;
 }
 
-// Muscle-group recovery penalty (ALGORITHM_ADDITIONS.md #1) — complements
+// Muscle-group recovery penalty (ALGORITHM.md §1g) — complements
 // recencyPenalty's exact-exercise-id matching with a muscle-level signal, so
 // e.g. Barbell Bench Press right after Dumbbell Bench Press still gets
 // penalized even though they're different exercise ids (same chest fatigue).

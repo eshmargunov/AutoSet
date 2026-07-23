@@ -1,5 +1,5 @@
 // MEV/MAV/MRV weekly-set volume landmarks per muscle group and training
-// level (ALGORITHM_ADDITIONS.md #2) — the standard Renaissance-
+// level (ALGORITHM.md §1g) — the standard Renaissance-
 // Periodization-style framework:
 //   MEV (Minimum Effective Volume) — below this, adaptation barely happens.
 //   MAV (Maximum Adaptive Volume)  — the "sweet spot" range.

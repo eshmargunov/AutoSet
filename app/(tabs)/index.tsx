@@ -208,8 +208,8 @@ type DeloadBannerProps = {
   t: TFunc;
 };
 
-// Rule-based deload recommendation (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md
-// §1h) — deliberately surfaced here rather than applied silently: a
+// Rule-based deload recommendation (ALGORITHM.md §1h) — deliberately
+// surfaced here rather than applied silently: a
 // week-long volume/intensity cut is a big enough change that it needs an
 // explicit opt-in, unlike the light per-session feedback nudges elsewhere in
 // the algorithm. Renders nothing for 'none'.

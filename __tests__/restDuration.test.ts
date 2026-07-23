@@ -1,5 +1,5 @@
 // Unit tests for src/features/workout/restDuration.ts — the goal/mechanic
-// aware rest-timer duration (ALGORITHM_ADDITIONS.md #4), replacing the old
+// aware rest-timer duration (ALGORITHM.md §1f), replacing the old
 // flat 60s regardless of goal or exercise type.
 
 import { estimateRestSeconds } from '../src/features/workout/restDuration';

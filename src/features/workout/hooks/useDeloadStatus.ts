@@ -13,7 +13,7 @@ export type UseDeloadStatus = {
   dismiss: () => Promise<void>;
 };
 
-// Surfaces the rule-based deload recommendation (ALGORITHM_ADDITIONS.md #3)
+// Surfaces the rule-based deload recommendation (ALGORITHM.md §1h)
 // as a dismissible banner rather than applying it silently — see
 // getDeloadState's own doc comment in api.ts for the state machine this
 // wraps. Refetches on every focus (not just mount), same reasoning as

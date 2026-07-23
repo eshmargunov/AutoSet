@@ -320,8 +320,8 @@ type ActiveExerciseCardProps = {
 // weight *this session* if one exists, otherwise fall back to a rough
 // estimate from the user's height/weight/fitness level, autoregulated by how
 // the user's last completed workout felt (see estimateStartingWeightKg) and,
-// if the user has an active deload (ALGORITHM_ADDITIONS.md #3), scaled down
-// further. Always just a starting point — the stepper stays freely adjustable.
+// if the user has an active deload (ALGORITHM.md §1h), scaled down further.
+// Always just a starting point — the stepper stays freely adjustable.
 function initialWeight(
   workoutExercise: WorkoutExerciseWithDetails,
   user: User | null,

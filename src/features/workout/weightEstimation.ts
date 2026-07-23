@@ -95,7 +95,7 @@ const FEEDBACK_WEIGHT_MULTIPLIER: Record<WorkoutFeedback, number> = {
   excellent: 1.05,
 };
 
-// Deload-week multipliers (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md §1h) —
+// Deload-week multipliers (ALGORITHM.md §1h) —
 // applied on top of everything else, same mechanism as
 // FEEDBACK_WEIGHT_MULTIPLIER, when the user has an *active* (accepted, not
 // just recommended) deload in progress. A deliberately bigger cut than any
@@ -161,7 +161,7 @@ export function estimateStartingWeightKg(
 // formula, its inverse (weightForTargetReps) gives one self-consistent
 // round-trip instead of needing a separate %1RM-by-reps lookup table.
 // Exported so deload.ts's regression-detection rule (declining best-1RM
-// across sessions, see ALGORITHM_ADDITIONS.md #3) can reuse the exact same
+// across sessions, see ALGORITHM.md §1h) can reuse the exact same
 // projection this file's own progression estimate is built from, instead of
 // duplicating the formula.
 export function estimateOneRepMax(weight: number, reps: number): number {
@@ -284,7 +284,7 @@ function ageSetAdjustment(age: number): number {
 }
 
 // Nudges the target set count toward the muscle group's weekly MEV/MAV/MRV
-// landmark (see volumeLandmarks.ts, ALGORITHM_ADDITIONS.md #2): push up when
+// landmark (see volumeLandmarks.ts, ALGORITHM.md §1g): push up when
 // this week's logged volume for the group hasn't reached MEV yet, back off
 // once it's past MRV. 'near_mrv' (the MAV..MRV sweet-spot band) is a no-op —
 // still adaptive, nothing to correct for. Same shape/magnitude as

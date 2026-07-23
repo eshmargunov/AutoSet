@@ -1,5 +1,5 @@
-// Rule-based deload detection (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md
-// §1h) — explicitly rule-based, not ML: this app has nowhere near the data
+// Rule-based deload detection (ALGORITHM.md §1h) — explicitly rule-based,
+// not ML: this app has nowhere near the data
 // volume (single local user, MVP-stage) to fit anything, and a transparent
 // rule is something the user can understand and override, which matters
 // more for a fatigue/injury-adjacent recommendation than raw predictive
