@@ -265,11 +265,6 @@ What the algorithm doesn't do yet, in product terms — technical detail and
 the full current list (including pure engineering debt) is in
 `ALGORITHM.md` §6:
 
-- **Equipment availability doesn't actually constrain selection**, even
-  though the algorithm supports it end-to-end. Every user is currently
-  offered exercises using any equipment that exists anywhere in the
-  database, regardless of what their own gym actually has. Not addressed in
-  MVP — assumes all equipment is available to everyone.
 - **The staple/priority curation hasn't been reviewed by a human.** The 45
   "staple movement" exercises and the ~289 excluded ones were assigned by
   keyword rules, not eyeballed by someone with training knowledge — there's
