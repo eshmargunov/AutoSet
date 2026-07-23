@@ -3,22 +3,36 @@
 // '@/db/client' is redirected there for tests. Covers session creation,
 // muscle-group rotation across sessions, and mid-session exercise swap —
 // previously entirely untested (see ALGORITHM.md §6 item 5 / ROADMAP.md P1).
+import { eq } from 'drizzle-orm';
+
+import { userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutSessions } from '@/db/schema';
+
 import { setUserEquipment } from '../src/features/profile/api';
 import {
+  acceptDeload,
+  dismissDeload,
   finishWorkoutSession,
+  getDeloadState,
+  getMuscleGroupRecoveryContext,
+  getWeeklyVolumeByMuscleGroup,
   getWorkoutSession,
   logSet,
   NoReplacementAvailableError,
   previewNextRotation,
   setExerciseCompleted,
+  setWorkoutSessionFeedback,
   startWorkoutSession,
   swapWorkoutExercise,
   undoLastSet,
+  WEEKLY_VOLUME_WINDOW_DAYS,
 } from '../src/features/workout/api';
+import { DELOAD_FEEDBACK_STREAK } from '../src/features/workout/deload';
 import { MUSCLE_GROUP_ROTATION } from '../src/features/workout/rotation';
-import { MAX_SESSION_EXERCISES, MIN_SESSION_EXERCISES } from '../src/features/workout/scoring';
+import { MAX_SESSION_EXERCISES, MIN_SESSION_EXERCISES, RECOVERY_WINDOW_HOURS } from '../src/features/workout/scoring';
+import { estimateTargetSetsReps } from '../src/features/workout/weightEstimation';
+import type { UserBody } from '../src/features/workout/weightEstimation';
 
-import { resetDb } from './testUtils/dbClient';
+import { db, resetDb } from './testUtils/dbClient';
 import { insertExercisesForMuscleGroup, insertMuscleGroups, insertUser } from './testUtils/seed';
 
 const ALL_MUSCLE_NAMES = [...new Set(MUSCLE_GROUP_ROTATION.flatMap((entry) => entry.muscleNames))];
@@ -235,5 +249,283 @@ describe('workout/api', () => {
 
     expect(detail!.exercises.length).toBeGreaterThan(0);
     expect(detail!.exercises.every((e) => e.exercise.equipment === 'machine')).toBe(true);
+  });
+
+  describe('getMuscleGroupRecoveryContext', () => {
+    test('no completed sessions yields an empty map', async () => {
+      const userId = await seedDefaultWorld(3);
+      expect((await getMuscleGroupRecoveryContext(userId, Date.now())).size).toBe(0);
+    });
+
+    test('a just-finished session with logged sets shows up as fatigued for the muscle it trained', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      const target = detail!.exercises[0]; // trains one of MUSCLE_GROUP_ROTATION[0]'s (push) muscles
+
+      // 3+ sets is TYPICAL_SETS_FOR_FULL_FATIGUE, so this maxes the set-volume
+      // weight component, isolating the time-decay component below.
+      await logSet(target.id, 40, 10);
+      await logSet(target.id, 40, 10);
+      await logSet(target.id, 40, 10);
+      await finishWorkoutSession(sessionId);
+
+      const recovery = await getMuscleGroupRecoveryContext(userId, Date.now());
+      const trainedMuscle = target.exercise.name.split(' exercise')[0]; // insertExercisesForMuscleGroup's muscleLabel
+      const fatigue = recovery.get(trainedMuscle) ?? 0;
+      // hoursSince is ~0 (session just finished), so time decay is ~1 — allow
+      // slack for the real (sub-millisecond) elapsed time between finishing
+      // the session and reading it back.
+      expect(fatigue).toBeGreaterThan(0.99);
+      expect(fatigue).toBeLessThanOrEqual(1);
+    });
+
+    test('a session finished beyond RECOVERY_WINDOW_HOURS ago contributes no fatigue', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      const target = detail!.exercises[0];
+      await logSet(target.id, 40, 10);
+      await finishWorkoutSession(sessionId);
+
+      // Backdate endedAt past the recovery window — getMuscleGroupRecoveryContext
+      // filters this out at the query level (gte(endedAt, cutoff)), so it
+      // never even reaches the time-decay math.
+      const longAgo = new Date(Date.now() - (RECOVERY_WINDOW_HOURS + 1) * 60 * 60 * 1000);
+      await db.update(workoutSessions).set({ endedAt: longAgo }).where(eq(workoutSessions.id, sessionId));
+
+      expect((await getMuscleGroupRecoveryContext(userId, Date.now())).size).toBe(0);
+    });
+
+    test('an in-progress (not yet completed) session contributes no fatigue', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      await logSet(detail!.exercises[0].id, 40, 10);
+      // Deliberately not calling finishWorkoutSession.
+
+      expect((await getMuscleGroupRecoveryContext(userId, Date.now())).size).toBe(0);
+    });
+  });
+
+  describe('getWeeklyVolumeByMuscleGroup', () => {
+    function since(): number {
+      return Date.now() - WEEKLY_VOLUME_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+    }
+
+    test('no completed sessions yields an empty map', async () => {
+      const userId = await seedDefaultWorld(3);
+      expect((await getWeeklyVolumeByMuscleGroup(userId, since())).size).toBe(0);
+    });
+
+    test('sums logged sets for the trained muscle group across completed sessions', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      const target = detail!.exercises[0];
+      const trainedMuscle = target.exercise.name.split(' exercise')[0];
+
+      await logSet(target.id, 40, 10);
+      await logSet(target.id, 40, 10);
+      await finishWorkoutSession(sessionId);
+
+      const volume = await getWeeklyVolumeByMuscleGroup(userId, since());
+      expect(volume.get(trainedMuscle)).toBe(2);
+    });
+
+    test('a session started before the window is excluded', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      await logSet(detail!.exercises[0].id, 40, 10);
+      await finishWorkoutSession(sessionId);
+
+      const outsideWindow = Date.now() - (WEEKLY_VOLUME_WINDOW_DAYS + 1) * 24 * 60 * 60 * 1000;
+      await db.update(workoutSessions).set({ startedAt: new Date(outsideWindow) }).where(eq(workoutSessions.id, sessionId));
+
+      expect((await getWeeklyVolumeByMuscleGroup(userId, since())).size).toBe(0);
+    });
+
+    test('an in-progress session does not count toward weekly volume', async () => {
+      const userId = await seedDefaultWorld(3);
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      await logSet(detail!.exercises[0].id, 40, 10);
+      // Deliberately not calling finishWorkoutSession.
+
+      expect((await getWeeklyVolumeByMuscleGroup(userId, since())).size).toBe(0);
+    });
+  });
+
+  test('a muscle group well past its weekly MRV gets a reduced target set count on its next session', async () => {
+    // Matches insertUser's defaults exactly, since estimateTargetSetsReps
+    // needs the same UserBody startWorkoutSession itself would have built
+    // via getUserBody, to compute a same-inputs baseline for comparison.
+    const fixtureUser: UserBody = {
+      heightCm: 180,
+      weightKg: 80,
+      fitnessLevel: 'intermediate',
+      gender: 'male',
+      birthDate: new Date('1995-01-01'),
+      goal: 'hypertrophy',
+    };
+    const userId = await insertUser();
+    const muscleGroupIds = await insertMuscleGroups([
+      ...new Set(MUSCLE_GROUP_ROTATION.flatMap((entry) => entry.muscleNames)),
+    ]);
+    const chestExerciseIds = await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'chest', 3);
+    for (const name of MUSCLE_GROUP_ROTATION.flatMap((entry) => entry.muscleNames)) {
+      if (name === 'chest') continue;
+      await insertExercisesForMuscleGroup(muscleGroupIds.get(name)!, name, 3);
+    }
+
+    // A synthetic prior completed session, entirely direct-DB (not via
+    // startWorkoutSession, so its exercise pick is fully controlled): tagged
+    // as a Legs session so determineNextRotationEntry's real next pick below
+    // lands on Push (chest included) — getWeeklyVolumeByMuscleGroup itself
+    // doesn't care about this tag, only about the actual logged sets.
+    const [priorSession] = await db
+      .insert(workoutSessions)
+      .values({ userId, startedAt: new Date(), status: 'in_progress' })
+      .returning();
+    await db.insert(workoutSessionMuscleGroups).values(
+      MUSCLE_GROUP_ROTATION[2].muscleNames.map((name) => ({
+        sessionId: priorSession.id,
+        muscleGroupId: muscleGroupIds.get(name)!,
+      })),
+    );
+    const [priorWorkoutExercise] = await db
+      .insert(workoutExercises)
+      .values({
+        sessionId: priorSession.id,
+        exerciseId: chestExerciseIds[0],
+        position: 0,
+        targetSets: 3,
+        targetReps: 10,
+        completed: false,
+      })
+      .returning();
+    // 30 sets comfortably clears every fitness level's 'large'-tier MRV
+    // (intermediate: 22 — see volumeLandmarks.ts), so this is robust to
+    // exactly which chest exercise/level is involved.
+    for (let i = 0; i < 30; i++) {
+      await logSet(priorWorkoutExercise.id, 40, 10);
+    }
+    await finishWorkoutSession(priorSession.id);
+
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+    expect(detail!.muscleGroupNames.slice().sort()).toEqual([...MUSCLE_GROUP_ROTATION[0].muscleNames].sort());
+
+    const chestInSession = detail!.exercises.find((e) => e.exercise.name.startsWith('chest'));
+    expect(chestInSession).toBeDefined();
+
+    const baseline = estimateTargetSetsReps(
+      { equipment: chestInSession!.exercise.equipment, mechanic: chestInSession!.exercise.mechanic },
+      fixtureUser,
+      null,
+      null, // no volume adjustment — this is the "no prior volume" baseline
+    );
+    expect(chestInSession!.targetSets).toBe(Math.max(1, baseline.sets - 1));
+    expect(chestInSession!.targetSets).toBeLessThan(baseline.sets);
+  });
+
+  describe('deload detection state machine', () => {
+    async function completeSessionWithFeedback(
+      userId: number,
+      feedback: 'poor' | 'average' | 'excellent',
+    ): Promise<number> {
+      const sessionId = await startWorkoutSession(userId);
+      await finishWorkoutSession(sessionId);
+      await setWorkoutSessionFeedback(sessionId, feedback);
+      return sessionId;
+    }
+
+    test('a fresh user with no history is "none"', async () => {
+      const userId = await seedDefaultWorld(3);
+      expect((await getDeloadState(userId)).status).toBe('none');
+    });
+
+    test(`a streak of ${DELOAD_FEEDBACK_STREAK} consecutive 'poor' sessions flips state to "recommended"`, async () => {
+      const userId = await seedDefaultWorld(3);
+      for (let i = 0; i < DELOAD_FEEDBACK_STREAK; i++) {
+        await completeSessionWithFeedback(userId, 'poor');
+      }
+      expect((await getDeloadState(userId)).status).toBe('recommended');
+    });
+
+    test('a broken streak (one non-poor session) does not trigger', async () => {
+      const userId = await seedDefaultWorld(3);
+      await completeSessionWithFeedback(userId, 'poor');
+      await completeSessionWithFeedback(userId, 'average');
+      expect((await getDeloadState(userId)).status).toBe('none');
+    });
+
+    test('once "recommended", checking again keeps it "recommended" rather than resetting', async () => {
+      const userId = await seedDefaultWorld(3);
+      for (let i = 0; i < DELOAD_FEEDBACK_STREAK; i++) {
+        await completeSessionWithFeedback(userId, 'poor');
+      }
+      await getDeloadState(userId); // first check triggers 'recommended'
+      expect((await getDeloadState(userId)).status).toBe('recommended');
+    });
+
+    test('acceptDeload transitions to "active" with a future activeUntil', async () => {
+      const userId = await seedDefaultWorld(3);
+      await acceptDeload(userId);
+      const state = await getDeloadState(userId);
+      expect(state.status).toBe('active');
+      expect(state.activeUntil).not.toBeNull();
+      expect(state.activeUntil!.getTime()).toBeGreaterThan(Date.now());
+    });
+
+    test('an active deload reduces targetSets on the next generated session', async () => {
+      const userId = await seedDefaultWorld(3);
+      await acceptDeload(userId);
+
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      const target = detail!.exercises[0];
+
+      const fixtureUser: UserBody = {
+        heightCm: 180,
+        weightKg: 80,
+        fitnessLevel: 'intermediate',
+        gender: 'male',
+        birthDate: new Date('1995-01-01'),
+        goal: 'hypertrophy',
+      };
+      // No sets were ever logged in this test, so real weekly volume for
+      // every muscle group is 0 -> 'under_mev' — match that here so the
+      // comparison isolates deloadActive's own effect from volumeStatus's.
+      const withoutDeload = estimateTargetSetsReps(
+        { equipment: target.exercise.equipment, mechanic: target.exercise.mechanic },
+        fixtureUser,
+        null,
+        'under_mev',
+        false,
+      );
+      expect(target.targetSets).toBeLessThan(withoutDeload.sets);
+    });
+
+    test('dismissDeload resets to "none" and snoozes re-detection even though the trigger is still true', async () => {
+      const userId = await seedDefaultWorld(3);
+      for (let i = 0; i < DELOAD_FEEDBACK_STREAK; i++) {
+        await completeSessionWithFeedback(userId, 'poor');
+      }
+      await getDeloadState(userId);
+      await dismissDeload(userId);
+      expect((await getDeloadState(userId)).status).toBe('none');
+    });
+
+    test('an active deload auto-expires back to "none" once activeUntil has passed', async () => {
+      const userId = await seedDefaultWorld(3);
+      await acceptDeload(userId);
+      await db
+        .update(userDeloadState)
+        .set({ activeUntil: new Date(Date.now() - 1000) })
+        .where(eq(userDeloadState.userId, userId));
+      expect((await getDeloadState(userId)).status).toBe('none');
+    });
   });
 });

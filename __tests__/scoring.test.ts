@@ -219,6 +219,45 @@ describe('scoreExercise', () => {
     const withAge = scoreExercise(expertExercise, { ...beginnerCtx, age: 60 });
     expect(withoutAge - withAge).toBeCloseTo(0.4, 5);
   });
+
+  test('recoveryFit is a no-op when muscleRecovery is absent from the context', () => {
+    const e = makeExercise({ id: 'a', primaryMuscles: ['chest'] });
+    const withoutField = scoreExercise(e, makeContext());
+    const withEmptyMap = scoreExercise(e, makeContext({ muscleRecovery: new Map() }));
+    expect(withoutField).toBe(withEmptyMap);
+  });
+
+  test('recoveryFit penalizes proportionally to the worst-recovered primary muscle, weighted by RECOVERY_PENALTY_WEIGHT (0.6)', () => {
+    const e = makeExercise({ id: 'a', primaryMuscles: ['chest'] });
+    const fresh = scoreExercise(e, makeContext({ muscleRecovery: new Map([['chest', 0]]) }));
+    const halfFatigued = scoreExercise(e, makeContext({ muscleRecovery: new Map([['chest', 0.5]]) }));
+    const fullyFatigued = scoreExercise(e, makeContext({ muscleRecovery: new Map([['chest', 1]]) }));
+    expect(fresh - halfFatigued).toBeCloseTo(0.3, 5);
+    expect(fresh - fullyFatigued).toBeCloseTo(0.6, 5);
+  });
+
+  test('recoveryFit is a bottleneck (max), not a sum, across an exercise\'s primary muscles', () => {
+    const e = makeExercise({ id: 'a', primaryMuscles: ['chest', 'triceps'] });
+    const oneFresh = scoreExercise(
+      e,
+      makeContext({ muscleRecovery: new Map([['chest', 1], ['triceps', 0]]) }),
+    );
+    const bothFatigued = scoreExercise(
+      e,
+      makeContext({ muscleRecovery: new Map([['chest', 1], ['triceps', 1]]) }),
+    );
+    // Same penalty either way — a fresh secondary-listed primary muscle
+    // doesn't dilute the fatigued one's penalty, and a second fatigued
+    // muscle doesn't stack an additional penalty on top.
+    expect(oneFresh).toBe(bothFatigued);
+  });
+
+  test('recoveryFit ignores muscles the exercise does not train', () => {
+    const e = makeExercise({ id: 'a', primaryMuscles: ['chest'] });
+    const neutral = scoreExercise(e, makeContext());
+    const irrelevantFatigue = scoreExercise(e, makeContext({ muscleRecovery: new Map([['legs', 1]]) }));
+    expect(neutral).toBe(irrelevantFatigue);
+  });
 });
 
 describe('softmaxSample', () => {
@@ -317,6 +356,16 @@ describe('pickForGroup', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const picked = pickForGroup([liked, plain], ctx, 1, { temperature: 0.001, rng: mulberry32(seed) });
       expect(picked.map((e) => e.id)).toEqual(['liked']);
+    }
+  });
+
+  test('a freshly-recovered exercise wins over an otherwise-identical fatigued one', () => {
+    const legDay = makeExercise({ id: 'legs', priority: 2, primaryMuscles: ['quadriceps'] });
+    const chestDay = makeExercise({ id: 'chest', priority: 2, primaryMuscles: ['chest'] });
+    const ctx = makeContext({ muscleRecovery: new Map([['chest', 1]]) }); // chest just trained, legs untouched
+    for (let seed = 1; seed <= 10; seed++) {
+      const picked = pickForGroup([legDay, chestDay], ctx, 1, { temperature: 0.001, rng: mulberry32(seed) });
+      expect(picked.map((e) => e.id)).toEqual(['legs']);
     }
   });
 

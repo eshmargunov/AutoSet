@@ -120,6 +120,34 @@ export const userEquipment = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.equipment] })],
 );
 
+// Rule-based deload recommendation state — one row per user (like `users`
+// itself; MVP is single-user, so no composite key needed). See
+// ALGORITHM.md §1h / ALGORITHM_ADDITIONS.md #3: src/features/workout/deload.ts's
+// detectDeloadNeed evaluates volume/feedback/1RM-regression rules and, when
+// triggered, flips a 'none' row to 'recommended' — surfaced as a dismissible
+// banner rather than applied silently, so this state has to persist across
+// app opens/session-generation calls (unlike everything else in this file
+// that's derived at read time, "did the user already act on this" is real
+// user state, not something re-derivable from workout history alone).
+export const userDeloadState = sqliteTable('user_deload_state', {
+  userId: integer('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  status: text('status', { enum: ['none', 'recommended', 'active'] }).notNull().default('none'),
+  recommendedAt: integer('recommended_at', { mode: 'timestamp' }),
+  // Set when the user accepts the recommendation; deload multipliers
+  // (DELOAD_SET_MULTIPLIER / DELOAD_WEIGHT_MULTIPLIER in weightEstimation.ts)
+  // apply while status is 'active' and this is in the future. Once it
+  // passes, the next read resets status back to 'none' — checked lazily,
+  // same "no cron needed" pattern the rest of this app already uses.
+  activeUntil: integer('active_until', { mode: 'timestamp' }),
+  // Set when the user dismisses a 'recommended' row instead of accepting it,
+  // so detection doesn't immediately re-flag the exact same still-true rule
+  // on the very next check — a dismiss should mean "not now", not "ask me
+  // again in five seconds".
+  dismissedUntil: integer('dismissed_until', { mode: 'timestamp' }),
+});
+
 // One row per gym visit — this is "workout history"; history is just a query
 // over completed sessions, not a separate table.
 export const workoutSessions = sqliteTable('workout_sessions', {
@@ -179,14 +207,19 @@ export const sets = sqliteTable('sets', {
   completedAt: integer('completed_at', { mode: 'timestamp' }),
 });
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   workoutSessions: many(workoutSessions),
   exercisePreferences: many(exercisePreferences),
   equipment: many(userEquipment),
+  deloadState: one(userDeloadState, { fields: [users.id], references: [userDeloadState.userId] }),
 }));
 
 export const userEquipmentRelations = relations(userEquipment, ({ one }) => ({
   user: one(users, { fields: [userEquipment.userId], references: [users.id] }),
+}));
+
+export const userDeloadStateRelations = relations(userDeloadState, ({ one }) => ({
+  user: one(users, { fields: [userDeloadState.userId], references: [users.id] }),
 }));
 
 export const exercisePreferencesRelations = relations(exercisePreferences, ({ one }) => ({

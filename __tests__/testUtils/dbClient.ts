@@ -31,6 +31,7 @@ export function resetDb(): void {
     DELETE FROM workout_sessions;
     DELETE FROM exercise_preferences;
     DELETE FROM user_equipment;
+    DELETE FROM user_deload_state;
     DELETE FROM exercise_muscles;
     DELETE FROM exercises;
     DELETE FROM muscle_groups;

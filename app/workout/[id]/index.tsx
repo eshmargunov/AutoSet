@@ -23,6 +23,7 @@ import { Tile } from '@/components/ui/Tile';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { User } from '@/features/profile/types';
 import type { WorkoutFeedback } from '@/features/workout/api';
+import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useExercisePr } from '@/features/workout/hooks/useExercisePr';
 import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance';
 import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets';
@@ -51,6 +52,7 @@ export default function WorkoutScreen() {
     user?.id,
   );
   const lastFeedback = useLastWorkoutFeedback(user?.id);
+  const deload = useDeloadStatus(user?.id);
   const restTimer = useRestTimer();
   const [manualActiveId, setManualActiveId] = useState<number | null>(null);
   // Local-only: which workoutExercise ids the user swapped this session, so
@@ -195,6 +197,7 @@ export default function WorkoutScreen() {
                 workoutExercise={workoutExercise}
                 user={user}
                 lastFeedback={lastFeedback}
+                deloadActive={deload.status === 'active'}
                 wasSwapped={swappedIds.has(workoutExercise.id)}
                 onOpenDetail={() =>
                   router.push(
@@ -302,6 +305,7 @@ type ActiveExerciseCardProps = {
   workoutExercise: WorkoutExerciseWithDetails;
   user: User | null;
   lastFeedback: WorkoutFeedback | null;
+  deloadActive: boolean;
   wasSwapped: boolean;
   onOpenDetail: () => void;
   onLogSet: (weight: number, reps: number) => Promise<void>;
@@ -315,17 +319,19 @@ type ActiveExerciseCardProps = {
 // real history the moment it's available): repeat the last logged set's
 // weight *this session* if one exists, otherwise fall back to a rough
 // estimate from the user's height/weight/fitness level, autoregulated by how
-// the user's last completed workout felt (see estimateStartingWeightKg).
-// Always just a starting point — the stepper stays freely adjustable.
+// the user's last completed workout felt (see estimateStartingWeightKg) and,
+// if the user has an active deload (ALGORITHM_ADDITIONS.md #3), scaled down
+// further. Always just a starting point — the stepper stays freely adjustable.
 function initialWeight(
   workoutExercise: WorkoutExerciseWithDetails,
   user: User | null,
   lastFeedback: WorkoutFeedback | null,
+  deloadActive: boolean,
 ): number {
   const lastSet = workoutExercise.sets[workoutExercise.sets.length - 1];
   if (lastSet) return lastSet.weight;
   if (!user) return 0;
-  return estimateStartingWeightKg(workoutExercise.exercise, user, lastFeedback);
+  return estimateStartingWeightKg(workoutExercise.exercise, user, lastFeedback, deloadActive);
 }
 
 function formatDelta(delta: number): string {
@@ -337,6 +343,7 @@ function ActiveExerciseCard({
   workoutExercise,
   user,
   lastFeedback,
+  deloadActive,
   wasSwapped,
   onOpenDetail,
   onLogSet,
@@ -345,7 +352,7 @@ function ActiveExerciseCard({
   onSwap,
 }: ActiveExerciseCardProps) {
   const { t } = useTranslation(['workout', 'common', 'exercises']);
-  const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback));
+  const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback, deloadActive));
   const [reps, setReps] = useState(workoutExercise.targetReps);
   const [isSwapping, setIsSwapping] = useState(false);
   const [isLogging, setIsLogging] = useState(false);
@@ -387,7 +394,7 @@ function ActiveExerciseCard({
   if (lastSessionSets !== prevLastSessionSets) {
     setPrevLastSessionSets(lastSessionSets);
     const progressed = lastSessionSets
-      ? estimateProgressedWeightKg(lastSessionSets, workoutExercise.targetReps, lastFeedback)
+      ? estimateProgressedWeightKg(lastSessionSets, workoutExercise.targetReps, lastFeedback, deloadActive)
       : null;
     if (!hasEditedWeight && workoutExercise.sets.length === 0 && progressed !== null) {
       setWeight(progressed);

@@ -12,6 +12,14 @@
   "weeklyFrequency": "This week",
   "weeklyProgress": "{{done}} of {{total}}",
   "volumeUnit": "kg volume",
+  "deload": {
+    "title": "Consider a deload week",
+    "message": "Your recent sessions suggest backing off — lower volume and lighter weights for the next 7 days.",
+    "accept": "Start deload week",
+    "dismiss": "Not now",
+    "active": "Deload week active",
+    "activeMessage": "Sets and suggested weights are reduced through {{date}}."
+  },
   "weekday": {
     "mon": "Mo",
     "tue": "Tu",

@@ -9,7 +9,9 @@ import { Card } from '@/components/ui/Card';
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
+import type { DeloadStatus } from '@/features/workout/deload';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useHomeWorkout, type NextRotationPreview } from '@/features/workout/hooks/useHomeWorkout';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
@@ -39,6 +41,7 @@ export default function WorkoutsScreen() {
   const router = useRouter();
   const { user } = useCurrentUser();
   const { inProgressSessionId, history, nextRotation, isStarting, start } = useHomeWorkout(user?.id);
+  const deload = useDeloadStatus(user?.id);
 
   async function handlePress() {
     if (inProgressSessionId) {
@@ -83,6 +86,15 @@ export default function WorkoutsScreen() {
                 disabled={isStarting}
               />
             )}
+
+            <DeloadBanner
+              status={deload.status}
+              activeUntil={deload.activeUntil}
+              onAccept={deload.accept}
+              onDismiss={deload.dismiss}
+              language={i18n.language}
+              t={t}
+            />
 
             <WeeklyFrequency history={history} t={t} />
 
@@ -184,6 +196,58 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardPr
         />
       </View>
     </View>
+  );
+}
+
+type DeloadBannerProps = {
+  status: DeloadStatus;
+  activeUntil: Date | null;
+  onAccept: () => void;
+  onDismiss: () => void;
+  language: string;
+  t: TFunc;
+};
+
+// Rule-based deload recommendation (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md
+// §1h) — deliberately surfaced here rather than applied silently: a
+// week-long volume/intensity cut is a big enough change that it needs an
+// explicit opt-in, unlike the light per-session feedback nudges elsewhere in
+// the algorithm. Renders nothing for 'none'.
+function DeloadBanner({ status, activeUntil, onAccept, onDismiss, language, t }: DeloadBannerProps) {
+  if (status === 'none') return null;
+
+  if (status === 'active') {
+    return (
+      <Card style={{ marginBottom: spacing.lg, borderColor: colors.primary, borderWidth: 1 }}>
+        <Text variant="body" style={{ fontWeight: '600', marginBottom: spacing.xs }}>
+          {t('home:deload.active')}
+        </Text>
+        <Text variant="caption" color="textSecondary">
+          {t('home:deload.activeMessage', {
+            date: activeUntil ? activeUntil.toLocaleDateString(language) : '',
+          })}
+        </Text>
+      </Card>
+    );
+  }
+
+  return (
+    <Card style={{ marginBottom: spacing.lg, borderColor: colors.primary, borderWidth: 1 }}>
+      <Text variant="body" style={{ fontWeight: '600', marginBottom: spacing.xs }}>
+        {t('home:deload.title')}
+      </Text>
+      <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.md }}>
+        {t('home:deload.message')}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <Button label={t('home:deload.accept')} onPress={onAccept} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label={t('home:deload.dismiss')} variant="secondary" onPress={onDismiss} />
+        </View>
+      </View>
+    </Card>
   );
 }
 

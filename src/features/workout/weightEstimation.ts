@@ -8,6 +8,7 @@ import { calculateAge } from '../../utils/date';
 
 import type { WorkoutFeedback } from './scoring';
 import type { Exercise } from './types';
+import type { VolumeStatus } from './volumeLandmarks';
 
 // Rough starting-weight suggestion so a new exercise doesn't start from a
 // blank input — never authoritative, always just a prefill the user edits.
@@ -94,6 +95,15 @@ const FEEDBACK_WEIGHT_MULTIPLIER: Record<WorkoutFeedback, number> = {
   excellent: 1.05,
 };
 
+// Deload-week multipliers (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md §1h) —
+// applied on top of everything else, same mechanism as
+// FEEDBACK_WEIGHT_MULTIPLIER, when the user has an *active* (accepted, not
+// just recommended) deload in progress. A deliberately bigger cut than any
+// single-session nudge in this file: a deload is a planned, week-long
+// backoff, not a light autoregulation nudge.
+const DELOAD_WEIGHT_MULTIPLIER = 0.9;
+export const DELOAD_SET_MULTIPLIER = 0.6;
+
 // Cold-start-only estimate: a demographic/equipment heuristic for an
 // exercise the user has never logged a single set of. The moment real
 // history exists for this exact exercise, estimateProgressedWeightKg below
@@ -104,6 +114,7 @@ export function estimateStartingWeightKg(
   exercise: EstimationInput,
   user: UserBody,
   lastFeedback: WorkoutFeedback | null = null,
+  deloadActive = false,
 ): number {
   // Bodyweight-only movements (push-ups, pull-ups, dips, planks, etc.) and
   // band work aren't loaded in kg by default — start at 0, the user adds a
@@ -127,6 +138,7 @@ export function estimateStartingWeightKg(
   const feedbackAdjustment = FEEDBACK_WEIGHT_MULTIPLIER[lastFeedback ?? 'average'];
   const genderAdjustment = GENDER_MULTIPLIER[user.gender];
   const ageAdjustment = ageMultiplier(calculateAge(user.birthDate));
+  const deloadAdjustment = deloadActive ? DELOAD_WEIGHT_MULTIPLIER : 1;
   const raw =
     user.weightKg *
     baseFraction *
@@ -134,7 +146,8 @@ export function estimateStartingWeightKg(
     buildAdjustment *
     feedbackAdjustment *
     genderAdjustment *
-    ageAdjustment;
+    ageAdjustment *
+    deloadAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
 }
 
@@ -147,7 +160,11 @@ export function estimateStartingWeightKg(
 // in training apps (Strong, Hevy, etc.) and, being a straight linear
 // formula, its inverse (weightForTargetReps) gives one self-consistent
 // round-trip instead of needing a separate %1RM-by-reps lookup table.
-function estimateOneRepMax(weight: number, reps: number): number {
+// Exported so deload.ts's regression-detection rule (declining best-1RM
+// across sessions, see ALGORITHM_ADDITIONS.md #3) can reuse the exact same
+// projection this file's own progression estimate is built from, instead of
+// duplicating the formula.
+export function estimateOneRepMax(weight: number, reps: number): number {
   return weight * (1 + reps / 30);
 }
 
@@ -201,12 +218,14 @@ export function estimateProgressedWeightKg(
   lastSessionSets: LoggedSet[],
   targetReps: number,
   lastFeedback: WorkoutFeedback | null = null,
+  deloadActive = false,
 ): number | null {
   if (lastSessionSets.length === 0) return null;
 
   const bestOneRepMax = Math.max(...lastSessionSets.map((s) => estimateOneRepMax(s.weight, s.reps)));
   const feedbackAdjustment = FEEDBACK_WEIGHT_MULTIPLIER[lastFeedback ?? 'average'];
-  const raw = weightForTargetReps(bestOneRepMax, targetReps) * feedbackAdjustment;
+  const deloadAdjustment = deloadActive ? DELOAD_WEIGHT_MULTIPLIER : 1;
+  const raw = weightForTargetReps(bestOneRepMax, targetReps) * feedbackAdjustment * deloadAdjustment;
   return roundToIncrement(raw, PLATE_INCREMENT_KG);
 }
 
@@ -264,17 +283,38 @@ function ageSetAdjustment(age: number): number {
   return age >= AGE_SET_REDUCTION_THRESHOLD ? -1 : 0;
 }
 
+// Nudges the target set count toward the muscle group's weekly MEV/MAV/MRV
+// landmark (see volumeLandmarks.ts, ALGORITHM_ADDITIONS.md #2): push up when
+// this week's logged volume for the group hasn't reached MEV yet, back off
+// once it's past MRV. 'near_mrv' (the MAV..MRV sweet-spot band) is a no-op —
+// still adaptive, nothing to correct for. Same shape/magnitude as
+// FEEDBACK_SET_ADJUSTMENT and ageSetAdjustment above.
+const VOLUME_SET_ADJUSTMENT: Record<VolumeStatus, number> = {
+  under_mev: 1,
+  in_range: 0,
+  near_mrv: 0,
+  over_mrv: -1,
+};
+
 export function estimateTargetSetsReps(
   exercise: EstimationInput,
   user: UserBody,
   lastFeedback: WorkoutFeedback | null = null,
+  volumeStatus: VolumeStatus | null = null,
+  deloadActive = false,
 ): TargetSetsReps {
   const isIsolation = exercise.mechanic === 'isolation';
   const base = BASE_SETS_REPS[user.goal][user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
-  const sets = Math.max(
-    1,
-    base.sets + FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average'] + ageSetAdjustment(calculateAge(user.birthDate)),
-  );
+  const beforeDeload =
+    base.sets +
+    FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average'] +
+    ageSetAdjustment(calculateAge(user.birthDate)) +
+    VOLUME_SET_ADJUSTMENT[volumeStatus ?? 'in_range'];
+  // Deload is a bigger, planned cut (~40%) on top of the small ±1 nudges
+  // above, so it's multiplicative rather than another additive term — same
+  // reasoning as DELOAD_WEIGHT_MULTIPLIER vs. the additive feedback/age/
+  // volume terms in this file.
+  const sets = Math.max(1, deloadActive ? Math.round(beforeDeload * DELOAD_SET_MULTIPLIER) : beforeDeload);
 
   // Bodyweight-loaded movements (push-ups, pull-ups, dips...) get harder to
   // rep out the heavier a lifter is relative to their height, since there's

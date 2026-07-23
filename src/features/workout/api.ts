@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
@@ -7,6 +7,7 @@ import {
   exercises,
   muscleGroups,
   sets,
+  userDeloadState,
   userEquipment,
   users,
   workoutExercises,
@@ -15,6 +16,15 @@ import {
 } from '@/db/schema';
 import { calculateAge } from '@/utils/date';
 
+import {
+  DELOAD_ACTIVE_DURATION_DAYS,
+  DELOAD_DISMISS_SNOOZE_DAYS,
+  DELOAD_FEEDBACK_STREAK,
+  DELOAD_VOLUME_STREAK_WEEKS,
+  detectDeloadNeed,
+  oneRepMaxTrendsByExercise,
+} from './deload';
+import type { CompoundSetRow, DeloadStatus } from './deload';
 import { MUSCLE_GROUP_ROTATION } from './rotation';
 import type { RotationKey } from './rotation';
 import {
@@ -22,6 +32,8 @@ import {
   orderSession,
   pickForGroup,
   RECENCY_HISTORY_LENGTH,
+  RECOVERY_WINDOW_HOURS,
+  SECONDARY_MUSCLE_WEIGHT,
   smoothFeedback,
   splitPreferences,
 } from './scoring';
@@ -34,6 +46,8 @@ import type {
 } from './scoring';
 import type { Pattern, Region } from './taxonomy';
 import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
+import { classifyVolume, getVolumeLandmark } from './volumeLandmarks';
+import type { VolumeStatus } from './volumeLandmarks';
 import { estimateTargetSetsReps, latestSessionSets } from './weightEstimation';
 import type { LoggedSet, UserBody } from './weightEstimation';
 
@@ -47,6 +61,18 @@ async function getMuscleGroupIdsByNames(names: readonly string[]): Promise<numbe
     .from(muscleGroups)
     .where(inArray(muscleGroups.name, names as string[]));
   return rows.map((r) => r.id);
+}
+
+// Like getMuscleGroupIdsByNames, but keeps each id paired with its name —
+// startWorkoutSession needs the name (not just the id) to look up that
+// group's weekly-volume landmark (volumeLandmarks.ts), and `inArray`'s
+// result order isn't guaranteed to match the input `names` order, so a
+// separate id-only array couldn't safely be zipped back against `names`.
+async function getMuscleGroupsByNames(names: readonly string[]): Promise<{ id: number; name: string }[]> {
+  return db
+    .select({ id: muscleGroups.id, name: muscleGroups.name })
+    .from(muscleGroups)
+    .where(inArray(muscleGroups.name, names as string[]));
 }
 
 async function determineNextRotationEntry(userId: number) {
@@ -122,10 +148,243 @@ function targetsFor(
   exercise: Exercise,
   userBody: UserBody | null,
   lastFeedback: WorkoutFeedback | null,
+  volumeStatus: VolumeStatus | null = null,
+  deloadActive = false,
 ): { targetSets: number; targetReps: number } {
   if (!userBody) return { targetSets: exercise.targetSetsDefault, targetReps: exercise.targetRepsDefault };
-  const { sets, reps } = estimateTargetSetsReps(exercise, userBody, lastFeedback);
+  const { sets, reps } = estimateTargetSetsReps(exercise, userBody, lastFeedback, volumeStatus, deloadActive);
   return { targetSets: sets, targetReps: reps };
+}
+
+// A single exercise's set count on a fatigue scale of [0, 1] — 3+ sets on an
+// exercise counts as "fully" fatiguing that muscle for recovery purposes (a
+// typical working-set count for one exercise), 1-2 sets count proportionally
+// less. Local to this query (not exported from scoring.ts) since it's an
+// implementation detail of turning a raw set count into a weight, not part
+// of the scoring formula itself.
+const TYPICAL_SETS_FOR_FULL_FATIGUE = 3;
+
+// Per-muscle-group fatigue over the last RECOVERY_WINDOW_HOURS, feeding
+// WorkoutContext.muscleRecovery / scoring.ts's recoveryFit (see
+// ALGORITHM_ADDITIONS.md #1). Reuses the same join chain DATABASE.md
+// documents for "exercises used in the last N sessions for muscle group X"
+// (sets -> workoutExercises -> workoutSessions -> exercises ->
+// exerciseMuscles), just aggregated in JS rather than SQL — same
+// flat-rows-then-group-in-JS pattern as getCompletedSessions' volumeRows.
+// Exported (despite being an internal buildWorkoutContext helper) so this
+// query/aggregation logic — session-window filtering, role weighting, time
+// decay — is directly integration-tested against a real DB, same reasoning
+// as getLastSessionSets. See __tests__/workoutApi.test.ts.
+export async function getMuscleGroupRecoveryContext(userId: number, now: number): Promise<Map<string, number>> {
+  const cutoff = new Date(now - RECOVERY_WINDOW_HOURS * 60 * 60 * 1000);
+  const recentSessions = await db
+    .select({ id: workoutSessions.id, endedAt: workoutSessions.endedAt })
+    .from(workoutSessions)
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        gte(workoutSessions.endedAt, cutoff),
+      ),
+    );
+  if (recentSessions.length === 0) return new Map();
+
+  const sessionIds = recentSessions.map((s) => s.id);
+  const sessionEndedAtById = new Map(recentSessions.map((s) => [s.id, s.endedAt!.getTime()]));
+
+  const exerciseRows = await db
+    .select({ id: workoutExercises.id, sessionId: workoutExercises.sessionId, exerciseId: workoutExercises.exerciseId })
+    .from(workoutExercises)
+    .where(inArray(workoutExercises.sessionId, sessionIds));
+  if (exerciseRows.length === 0) return new Map();
+
+  const setRows = await db
+    .select({ workoutExerciseId: sets.workoutExerciseId })
+    .from(sets)
+    .where(
+      inArray(
+        sets.workoutExerciseId,
+        exerciseRows.map((r) => r.id),
+      ),
+    );
+  const setCountByWorkoutExerciseId = new Map<number, number>();
+  for (const row of setRows) {
+    setCountByWorkoutExerciseId.set(row.workoutExerciseId, (setCountByWorkoutExerciseId.get(row.workoutExerciseId) ?? 0) + 1);
+  }
+
+  const muscleRows = await db
+    .select({ exerciseId: exerciseMuscles.exerciseId, name: muscleGroups.name, role: exerciseMuscles.role })
+    .from(exerciseMuscles)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(
+      inArray(
+        exerciseMuscles.exerciseId,
+        exerciseRows.map((r) => r.exerciseId),
+      ),
+    );
+  const musclesByExerciseId = new Map<string, { name: string; role: 'primary' | 'secondary' }[]>();
+  for (const row of muscleRows) {
+    const list = musclesByExerciseId.get(row.exerciseId) ?? [];
+    list.push({ name: row.name, role: row.role });
+    musclesByExerciseId.set(row.exerciseId, list);
+  }
+
+  const fatigueByMuscle = new Map<string, number>();
+  for (const we of exerciseRows) {
+    const setCount = setCountByWorkoutExerciseId.get(we.id) ?? 0;
+    if (setCount === 0) continue;
+    const sessionEndedAt = sessionEndedAtById.get(we.sessionId)!;
+    const hoursSince = (now - sessionEndedAt) / (1000 * 60 * 60);
+    const timeDecay = Math.max(0, 1 - hoursSince / RECOVERY_WINDOW_HOURS);
+    if (timeDecay === 0) continue;
+    const setVolumeWeight = Math.min(1, setCount / TYPICAL_SETS_FOR_FULL_FATIGUE);
+
+    for (const { name, role } of musclesByExerciseId.get(we.exerciseId) ?? []) {
+      const roleWeight = role === 'primary' ? 1 : SECONDARY_MUSCLE_WEIGHT;
+      const contribution = timeDecay * roleWeight * setVolumeWeight;
+      fatigueByMuscle.set(name, Math.max(fatigueByMuscle.get(name) ?? 0, contribution));
+    }
+  }
+  return fatigueByMuscle;
+}
+
+export const WEEKLY_VOLUME_WINDOW_DAYS = 7;
+
+// Total logged sets per muscle group over the last WEEKLY_VOLUME_WINDOW_DAYS
+// (role = 'primary' only — weekly volume landmarks are conventionally
+// primary-mover sets, unlike getMuscleGroupRecoveryContext's fatigue signal
+// above, which deliberately also counts secondary involvement), feeding
+// volumeLandmarks.ts's classifyVolume (ALGORITHM_ADDITIONS.md #2). Same
+// join chain and flat-rows-then-aggregate-in-JS pattern as
+// getMuscleGroupRecoveryContext, just summed instead of maxed — unlike
+// recovery (a single worst contributor gates fatigue), weekly volume is
+// genuinely additive across every exercise/session in the window. Exported
+// for the same direct-integration-test reason as getMuscleGroupRecoveryContext.
+export async function getWeeklyVolumeByMuscleGroup(
+  userId: number,
+  since: number,
+  until: number = Date.now(),
+): Promise<Map<string, number>> {
+  const conditions = [
+    eq(workoutSessions.userId, userId),
+    eq(workoutSessions.status, 'completed'),
+    gte(workoutSessions.startedAt, new Date(since)),
+  ];
+  // Only add an upper bound when the caller actually wants one (see
+  // getWeeklyVolumeStatusTrend below, which buckets into non-overlapping
+  // weeks) — every other caller wants "since, through now", and Date.now()
+  // as a literal upper bound would exclude a session started this same tick.
+  if (until < Date.now()) conditions.push(lt(workoutSessions.startedAt, new Date(until)));
+
+  const recentSessions = await db
+    .select({ id: workoutSessions.id })
+    .from(workoutSessions)
+    .where(and(...conditions));
+  if (recentSessions.length === 0) return new Map();
+
+  const sessionIds = recentSessions.map((s) => s.id);
+  const exerciseRows = await db
+    .select({ id: workoutExercises.id, exerciseId: workoutExercises.exerciseId })
+    .from(workoutExercises)
+    .where(inArray(workoutExercises.sessionId, sessionIds));
+  if (exerciseRows.length === 0) return new Map();
+
+  const setRows = await db
+    .select({ workoutExerciseId: sets.workoutExerciseId })
+    .from(sets)
+    .where(
+      inArray(
+        sets.workoutExerciseId,
+        exerciseRows.map((r) => r.id),
+      ),
+    );
+  const setCountByWorkoutExerciseId = new Map<number, number>();
+  for (const row of setRows) {
+    setCountByWorkoutExerciseId.set(row.workoutExerciseId, (setCountByWorkoutExerciseId.get(row.workoutExerciseId) ?? 0) + 1);
+  }
+
+  const primaryMuscleRows = await db
+    .select({ exerciseId: exerciseMuscles.exerciseId, name: muscleGroups.name })
+    .from(exerciseMuscles)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(
+      and(
+        inArray(
+          exerciseMuscles.exerciseId,
+          exerciseRows.map((r) => r.exerciseId),
+        ),
+        eq(exerciseMuscles.role, 'primary'),
+      ),
+    );
+  const primaryMusclesByExerciseId = new Map<string, string[]>();
+  for (const row of primaryMuscleRows) {
+    const list = primaryMusclesByExerciseId.get(row.exerciseId) ?? [];
+    list.push(row.name);
+    primaryMusclesByExerciseId.set(row.exerciseId, list);
+  }
+
+  const volumeByMuscle = new Map<string, number>();
+  for (const we of exerciseRows) {
+    const setCount = setCountByWorkoutExerciseId.get(we.id) ?? 0;
+    if (setCount === 0) continue;
+    for (const name of primaryMusclesByExerciseId.get(we.exerciseId) ?? []) {
+      volumeByMuscle.set(name, (volumeByMuscle.get(name) ?? 0) + setCount);
+    }
+  }
+  return volumeByMuscle;
+}
+
+const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+
+// Per-week VolumeStatus breakdown for deload detection's volume-based rule
+// (deload.ts's detectDeloadNeed) — weekCount non-overlapping 7-day buckets,
+// newest first (index 0 = the current week, matching every other
+// newest-first convention in this file). Each week's array is just that
+// week's statuses (not keyed by muscle name — the majority-over_mrv check
+// doesn't care which muscle, only the distribution), so an untouched muscle
+// group that week correctly doesn't appear and can't dilute the majority.
+export async function getWeeklyVolumeStatusTrend(
+  userId: number,
+  weekCount: number,
+  level: UserBody['fitnessLevel'],
+  now: number = Date.now(),
+): Promise<VolumeStatus[][]> {
+  const trend: VolumeStatus[][] = [];
+  for (let week = 0; week < weekCount; week++) {
+    const until = now - week * MS_PER_WEEK;
+    const since = until - MS_PER_WEEK;
+    const volumeByMuscle = await getWeeklyVolumeByMuscleGroup(userId, since, until);
+    trend.push(
+      [...volumeByMuscle.entries()].map(([name, weeklySets]) => classifyVolume(weeklySets, getVolumeLandmark(name, level))),
+    );
+  }
+  return trend;
+}
+
+// Every logged set for every 'compound' exercise the user has trained
+// across completed sessions, newest-session-first — feeds deload.ts's
+// oneRepMaxTrendsByExercise (regression-based rule). Unlike
+// getLastSessionSets (single exercise, narrowed to its one latest session),
+// this deliberately spans every compound exercise and every session, since
+// the regression rule needs to check all of them for a decline, not just
+// one specific exercise.
+export async function getCompoundOneRepMaxTrends(userId: number): Promise<number[][]> {
+  const rows: CompoundSetRow[] = await db
+    .select({ exerciseId: workoutExercises.exerciseId, sessionId: workoutExercises.sessionId, weight: sets.weight, reps: sets.reps })
+    .from(sets)
+    .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
+    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutExercises.sessionId))
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        eq(exercises.mechanic, 'compound'),
+      ),
+    )
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id));
+
+  return oneRepMaxTrendsByExercise(rows);
 }
 
 // Builds the scoring context shared across all muscle groups in a session:
@@ -188,6 +447,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .from(exercisePreferences)
     .where(eq(exercisePreferences.userId, userId));
   const { likes, lessPreferred, dislikes } = splitPreferences(preferenceRows);
+  const muscleRecovery = await getMuscleGroupRecoveryContext(userId, Date.now());
 
   return {
     goal: user?.goal ?? 'hypertrophy',
@@ -199,6 +459,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     lessPreferred,
     dislikes,
     recentFeedback,
+    muscleRecovery,
   };
 }
 
@@ -334,9 +595,15 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
 
 export async function startWorkoutSession(userId: number): Promise<number> {
   const entry = await determineNextRotationEntry(userId);
-  const muscleGroupIds = await getMuscleGroupIdsByNames(entry.muscleNames);
+  // Paired id+name (not just getMuscleGroupIdsByNames' ids) so each group's
+  // weekly-volume landmark lookup below can key off its name — see
+  // getMuscleGroupsByNames.
+  const muscleGroupRows = await getMuscleGroupsByNames(entry.muscleNames);
+  const muscleGroupIds = muscleGroupRows.map((r) => r.id);
   const ctx = await buildWorkoutContext(userId);
   const userBody = await getUserBody(userId);
+  const weeklyVolume = await getWeeklyVolumeByMuscleGroup(userId, Date.now() - WEEKLY_VOLUME_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const deloadState = await getDeloadState(userId);
   const counts = distributeExerciseCounts(muscleGroupIds.length);
 
   // Selection is read-only (and awaits the pool/preference queries), so it
@@ -350,6 +617,13 @@ export async function startWorkoutSession(userId: number): Promise<number> {
     for (const exercise of selected) usedExerciseIds.add(exercise.id);
     selectedByGroup.push(selected);
   }
+
+  // One volumeStatus per group (not per exercise) — every exercise selected
+  // for a given DB muscle group shares that group's weekly-volume standing,
+  // see ALGORITHM_ADDITIONS.md #2.
+  const volumeStatusByGroup: (VolumeStatus | null)[] = muscleGroupRows.map((group) =>
+    userBody ? classifyVolume(weeklyVolume.get(group.name) ?? 0, getVolumeLandmark(group.name, userBody.fitnessLevel)) : null,
+  );
 
   // Writes are wrapped in a transaction so a crash/kill mid-session-creation
   // can't leave an orphaned in_progress session with a partial exercise
@@ -369,14 +643,14 @@ export async function startWorkoutSession(userId: number): Promise<number> {
       .run();
 
     let position = 0;
-    for (const selected of selectedByGroup) {
-      for (const exercise of selected) {
+    for (let i = 0; i < selectedByGroup.length; i++) {
+      for (const exercise of selectedByGroup[i]) {
         tx.insert(workoutExercises)
           .values({
             sessionId: session.id,
             exerciseId: exercise.id,
             position: position++,
-            ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null),
+            ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[i], deloadState.status === 'active'),
             completed: false,
           })
           .run();
@@ -646,6 +920,12 @@ export async function swapWorkoutExercise(
   const newExercise = poolById.get(replacement.id)!;
   const userBody = await getUserBody(userId);
 
+  const [targetGroup] = await db.select({ name: muscleGroups.name }).from(muscleGroups).where(eq(muscleGroups.id, targetGroupId));
+  const weeklyVolume = await getWeeklyVolumeByMuscleGroup(userId, Date.now() - WEEKLY_VOLUME_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const volumeStatus: VolumeStatus | null =
+    userBody && targetGroup ? classifyVolume(weeklyVolume.get(targetGroup.name) ?? 0, getVolumeLandmark(targetGroup.name, userBody.fitnessLevel)) : null;
+  const deloadState = await getDeloadState(userId);
+
   // Synchronous callback: the expo-sqlite driver runs transactions
   // synchronously (see startWorkoutSession above for the same constraint).
   await db.transaction((tx) => {
@@ -653,7 +933,7 @@ export async function swapWorkoutExercise(
     tx.update(workoutExercises)
       .set({
         exerciseId: newExercise.id,
-        ...targetsFor(newExercise, userBody, ctx.recentFeedback ?? null),
+        ...targetsFor(newExercise, userBody, ctx.recentFeedback ?? null, volumeStatus, deloadState.status === 'active'),
         completed: false,
       })
       .where(eq(workoutExercises.id, workoutExerciseId))
@@ -748,4 +1028,102 @@ export async function clearExercisePreference(userId: number, exerciseId: string
   await db
     .delete(exercisePreferences)
     .where(and(eq(exercisePreferences.userId, userId), eq(exercisePreferences.exerciseId, exerciseId)));
+}
+
+// ---------- Deload detection (ALGORITHM_ADDITIONS.md #3 / ALGORITHM.md §1h) ----------
+
+export type DeloadState = { status: DeloadStatus; activeUntil: Date | null };
+
+// Raw feedback for the last `limit` completed sessions, newest first —
+// unlike getLastWorkoutFeedback (smoothFeedback's recency-weighted trend,
+// §1b), the deload feedback rule wants the literal streak of ratings, not a
+// weighted score, so one non-'poor' session genuinely breaks it.
+async function getRecentRawFeedback(userId: number, limit: number): Promise<(WorkoutFeedback | null)[]> {
+  const rows = await db
+    .select({ feedback: workoutSessions.feedback })
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id))
+    .limit(limit);
+  return rows.map((r) => r.feedback);
+}
+
+/**
+ * Resolves the user's current deload state, running detection lazily rather
+ * than on a schedule — no cron in this app, same pattern as
+ * userDeloadState.activeUntil's own lazy expiry (see schema.ts):
+ *
+ * - 'active' past its activeUntil resets to 'none' first.
+ * - 'active' still within its window, or 'recommended' (already surfaced,
+ *   awaiting the user's accept/dismiss), are returned as-is — detection
+ *   doesn't re-run while there's already something for the user to act on
+ *   or already acted on.
+ * - 'none' with an unexpired dismiss snooze stays 'none' without
+ *   re-running detection — see DELOAD_DISMISS_SNOOZE_DAYS.
+ * - otherwise, runs detectDeloadNeed (deload.ts) against fresh queries and,
+ *   if triggered, upgrades the row to 'recommended'.
+ */
+export async function getDeloadState(userId: number): Promise<DeloadState> {
+  const now = new Date();
+  const [existing] = await db.select().from(userDeloadState).where(eq(userDeloadState.userId, userId));
+
+  if (existing?.status === 'active') {
+    if (existing.activeUntil && existing.activeUntil.getTime() > now.getTime()) {
+      return { status: 'active', activeUntil: existing.activeUntil };
+    }
+    await db.update(userDeloadState).set({ status: 'none', activeUntil: null }).where(eq(userDeloadState.userId, userId));
+    return { status: 'none', activeUntil: null };
+  }
+
+  if (existing?.status === 'recommended') {
+    return { status: 'recommended', activeUntil: null };
+  }
+
+  if (existing?.dismissedUntil && existing.dismissedUntil.getTime() > now.getTime()) {
+    return { status: 'none', activeUntil: null };
+  }
+
+  const userBody = await getUserBody(userId);
+  if (!userBody) return { status: 'none', activeUntil: null };
+
+  const [weeklyVolumeStatusTrend, recentSessionFeedback, compoundOneRepMaxTrends] = await Promise.all([
+    getWeeklyVolumeStatusTrend(userId, DELOAD_VOLUME_STREAK_WEEKS, userBody.fitnessLevel, now.getTime()),
+    getRecentRawFeedback(userId, DELOAD_FEEDBACK_STREAK),
+    getCompoundOneRepMaxTrends(userId),
+  ]);
+
+  const triggered = detectDeloadNeed({ weeklyVolumeStatusTrend, recentSessionFeedback, compoundOneRepMaxTrends });
+  if (!triggered) return { status: 'none', activeUntil: null };
+
+  await db
+    .insert(userDeloadState)
+    .values({ userId, status: 'recommended', recommendedAt: now, dismissedUntil: null })
+    .onConflictDoUpdate({
+      target: userDeloadState.userId,
+      set: { status: 'recommended', recommendedAt: now, dismissedUntil: null },
+    });
+  return { status: 'recommended', activeUntil: null };
+}
+
+// User accepted a 'recommended' deload — goes 'active' for
+// DELOAD_ACTIVE_DURATION_DAYS, during which estimateTargetSetsReps /
+// estimateStartingWeightKg / estimateProgressedWeightKg (weightEstimation.ts)
+// apply their deload multipliers.
+export async function acceptDeload(userId: number): Promise<void> {
+  const activeUntil = new Date(Date.now() + DELOAD_ACTIVE_DURATION_DAYS * 24 * 60 * 60 * 1000);
+  await db
+    .insert(userDeloadState)
+    .values({ userId, status: 'active', activeUntil })
+    .onConflictDoUpdate({ target: userDeloadState.userId, set: { status: 'active', activeUntil } });
+}
+
+// User dismissed a 'recommended' deload — back to 'none', snoozed so the
+// same still-true rule doesn't immediately re-trigger (see
+// DELOAD_DISMISS_SNOOZE_DAYS).
+export async function dismissDeload(userId: number): Promise<void> {
+  const dismissedUntil = new Date(Date.now() + DELOAD_DISMISS_SNOOZE_DAYS * 24 * 60 * 60 * 1000);
+  await db
+    .insert(userDeloadState)
+    .values({ userId, status: 'none', dismissedUntil })
+    .onConflictDoUpdate({ target: userDeloadState.userId, set: { status: 'none', dismissedUntil } });
 }

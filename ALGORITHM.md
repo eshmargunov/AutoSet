@@ -378,6 +378,196 @@ blocks, plus `splitPreferences`'s three-way split.
 
 ---
 
+## 1g. Muscle-group recovery and weekly volume landmarks (MEV/MAV/MRV)
+
+Two related additions — see `ALGORITHM_ADDITIONS.md` items #1/#2 for the
+original proposal (kept there as decision-log context, not duplicated here).
+
+**Muscle-group-level recovery.** The pre-existing anti-repetition signals
+both operate below the muscle level: `rotation.ts` cycles at the *session*
+level (which of Push/Pull/Legs is next), and `recencyPenalty` (§1) operates
+at the *exact exercise id* level — neither catches a user training the same
+muscle group via different exercise ids across consecutive sessions (e.g.
+Barbell Bench Press, then Dumbbell Bench Press, then Machine Chest Press —
+three different ids, the same chest fatigue), and neither accounts for
+secondary-muscle overlap (triceps hit as a secondary mover on every pressing
+movement *and* a dedicated triceps isolation exercise in the same session).
+`api.ts`'s new `getMuscleGroupRecoveryContext(userId, now)` computes, per
+muscle group, a fatigue value in `[0, 1]` over the last `RECOVERY_WINDOW_HOURS`
+(48h, exported from `scoring.ts`) — reusing the same
+`sets -> workoutExercises -> workoutSessions -> exercises -> exerciseMuscles`
+join chain DATABASE.md already documents, aggregated in JS (same
+flat-rows-then-group pattern as `getCompletedSessions`' volume sum), no new
+table. Each contributing `(session, exercise)` pair contributes
+`timeDecay * roleWeight * setVolumeWeight`: linear time decay to 0 by
+`RECOVERY_WINDOW_HOURS`, `roleWeight` is 1 for a primary mover and
+`SECONDARY_MUSCLE_WEIGHT` (0.5) for a secondary one, and `setVolumeWeight`
+caps at 1 once a single exercise hits `TYPICAL_SETS_FOR_FULL_FATIGUE` (3)
+sets. Per muscle, the *maximum* contribution wins, not a sum — a bottleneck,
+same principle as `scoring.ts`'s new `recoveryFit(e, ctx)` term, which takes
+the worst-recovered of an exercise's own `primaryMuscles` rather than
+averaging or summing across them. `WorkoutContext.muscleRecovery` is
+optional (like `age`), so contexts built without it — every existing test,
+and any future caller that doesn't need this — behave exactly as before.
+Deliberately still a light nudge (`RECOVERY_PENALTY_WEIGHT` 0.6, similar
+order of magnitude to `FEEDBACK_COMPOUND_BIAS`'s ±0.3), correcting the cases
+PPL rotation's own ~48–72h cadence can't see rather than replacing it.
+
+**MEV/MAV/MRV weekly volume landmarks.** `distributeExerciseCounts` (§1a)
+guarantees session *shape* (5–7 exercises, every touched group covered) but
+never tracked whether a muscle group's actual weekly set count sits in an
+evidence-based effective range. `volumeLandmarks.ts` (new module) implements
+the standard Renaissance-Periodization-style landmark framework — MEV
+(Minimum Effective Volume), MAV (Maximum Adaptive Volume, the sweet spot),
+MRV (Maximum Recoverable Volume) — as weekly-set targets. Rather than one
+hand-authored row per muscle group per level (17 × 3 × 3 = 153 numbers),
+`getVolumeLandmark(muscleGroupName, level)` classifies each of the 17 seeded
+muscle groups into a `large`/`medium`/`small` size tier (large: chest, lats,
+middle back, quadriceps, hamstrings, glutes; small: calves, forearms,
+abdominals, neck; medium: everything else) and looks up one
+`FitnessLevel`-keyed landmark per tier — simpler to maintain and no less
+honest about being an uncalibrated midpoint than a fully-expanded table
+would be. `classifyVolume(weeklySets, landmark)` buckets into
+`under_mev | in_range | near_mrv | over_mrv`. `api.ts`'s new
+`getWeeklyVolumeByMuscleGroup(userId, since)` sums logged sets per muscle
+group (role = `'primary'` only, unlike recovery's fatigue signal above,
+which deliberately also counts secondary involvement) over the trailing
+`WEEKLY_VOLUME_WINDOW_DAYS` (7) — same join-chain/aggregate-in-JS pattern,
+summed rather than maxed since weekly volume is genuinely additive across
+every exercise/session in the window, unlike recovery's single-worst-
+contributor bottleneck.
+
+Volume status feeds `weightEstimation.ts`'s `estimateTargetSetsReps` via a
+new optional `volumeStatus` parameter and `VOLUME_SET_ADJUSTMENT` (`+1` /
+`0` / `0` / `-1` for under/in-range/near/over, same shape and floor-at-1 as
+`FEEDBACK_SET_ADJUSTMENT`/`ageSetAdjustment`) — **not** exercise selection:
+unlike recovery, which biases *which* exercise scores better, volume status
+only nudges *how many sets* the picked exercise gets. `startWorkoutSession`
+and `swapWorkoutExercise` (`api.ts`) each compute volume status **once per
+muscle group being built**, not per exercise — every exercise selected for
+a given DB muscle group shares that group's weekly-volume standing, which
+sidesteps the ambiguity of a single exercise having multiple primary
+muscles pulling `under_mev` and `over_mrv` in opposite directions at once.
+`startWorkoutSession` needed a new `getMuscleGroupsByNames` query (paired
+id+name, unlike the existing `getMuscleGroupIdsByNames`) since `inArray`'s
+row order isn't guaranteed to match the input names array, and the per-group
+volume lookup needs the name while `selectExercisesForMuscleGroup` needs the
+id.
+
+**Known gap:** the exercise detail screen's standalone `estimateTargetSetsReps`
+preview call (shown before an exercise is even in a session) doesn't fetch
+weekly volume and so always sees `volumeStatus: null` (→ `in_range`,
+no-op) — the *actual* stored `targetSets` a generated session assigns can
+differ from what that screen previews. Acceptable for now since it's
+explicitly a preview/estimate, not authoritative, and adding a client-side
+weekly-volume hook for a single preview number is more plumbing than the
+gap currently justifies.
+
+Unit tested: `__tests__/volumeLandmarks.test.ts` (tier ordering, `mev <= mav
+<= mrv`, `classifyVolume` boundaries), `__tests__/weightEstimation.test.ts`'s
+`volumeStatus` cases (including stacking with feedback/age and the floor at
+1), `__tests__/scoring.test.ts`'s `recoveryFit` cases (no-op when absent,
+bottleneck-not-sum, penalty magnitude) plus a `pickForGroup` case showing a
+fresher muscle group's exercise winning over a fatigued one,
+`__tests__/workoutApi.test.ts`'s direct integration coverage of both new
+queries against a real DB (window boundaries, in-progress-session exclusion)
+and one full end-to-end case confirming a muscle group pushed well past its
+weekly MRV gets a reduced `targetSets` on its next real generated session.
+
+---
+
+## 1h. Rule-based deload detection
+
+See `ALGORITHM_ADDITIONS.md` item #3 for the original proposal. Explicitly
+**rule-based, not ML** — this app has nowhere near the data volume (single
+local user, MVP-stage) to fit anything, and a transparent rule is something
+the user can understand and override, which matters more for a
+fatigue/injury-adjacent recommendation than raw predictive accuracy would.
+
+**Detection** (`src/features/workout/deload.ts`'s pure `detectDeloadNeed`,
+combining three rules with OR):
+
+1. **Volume-based** (needs §1g's landmarks): a majority of actively-trained
+   muscle groups sit at `over_mrv` for `DELOAD_VOLUME_STREAK_WEEKS` (2)
+   consecutive weeks — `api.ts`'s `getWeeklyVolumeStatusTrend` buckets
+   `getWeeklyVolumeByMuscleGroup` (§1g) into non-overlapping 7-day windows,
+   newest first.
+2. **Feedback-based**: the last `DELOAD_FEEDBACK_STREAK` (2) completed
+   sessions were *all* rated `'poor'` — the literal streak (`api.ts`'s new
+   `getRecentRawFeedback`), not `smoothFeedback`'s recency-weighted trend
+   (§1b) — one non-`'poor'` session genuinely breaks it, since this rule is
+   deliberately stricter than the lighter per-session autoregulation nudge.
+3. **Performance-regression-based**: any tracked compound exercise's
+   Epley-projected best 1RM (`weightEstimation.ts`'s now-exported
+   `estimateOneRepMax`, §1e) has declined across `DELOAD_REGRESSION_STREAK`
+   (3) consecutive sessions of that exercise. `api.ts`'s
+   `getCompoundOneRepMaxTrends` fetches every logged set for every
+   `mechanic: 'compound'` exercise the user has trained; `deload.ts`'s
+   `oneRepMaxTrendsByExercise` (pure, unit-tested without a DB — same
+   reasoning as `latestSessionSets`/`splitPreferences`) groups it into one
+   best-1RM-per-session trend per exercise, and `isMonotonicDecline` checks
+   each for a strict decline.
+
+**State machine, not a one-shot check** (`user_deload_state`, one row per
+user — see schema.ts): a deload recommendation has to persist across
+app opens/session-generation calls, since "did the user already act on
+this" is genuine user state, not something re-derivable from workout
+history. `api.ts`'s `getDeloadState` resolves it lazily (no cron, same
+"check on read" pattern `activeUntil`'s own expiry already uses elsewhere in
+this app):
+
+| Current status | Behavior |
+|---|---|
+| `'active'`, past `activeUntil` | Resets to `'none'` first. |
+| `'active'`, still within window | Returned as-is — no re-detection. |
+| `'recommended'` | Returned as-is — already surfaced, awaiting accept/dismiss. |
+| `'none'`, `dismissedUntil` still in the future | Returned as `'none'` — a dismiss snoozes detection for `DELOAD_DISMISS_SNOOZE_DAYS` (3) rather than letting the same still-true rule immediately re-flag. |
+| `'none'`, no snooze | Runs `detectDeloadNeed` fresh; upgrades to `'recommended'` if triggered. |
+
+`acceptDeload` moves `'recommended'` → `'active'` for
+`DELOAD_ACTIVE_DURATION_DAYS` (7); `dismissDeload` moves it back to `'none'`
+with the snooze set.
+
+**Deliberately surfaced, not silently applied** — unlike the session-level
+feedback nudge (a ±5–10% weight change is invisible in normal use), a
+week-long cut is big enough that it needs an explicit opt-in. The Home
+screen (`app/(tabs)/index.tsx`'s new `DeloadBanner`, backed by the new
+`useDeloadStatus` hook) shows a dismissible "Consider a deload week" card
+when `'recommended'`, and a lighter "Deload week active" notice through
+`activeUntil` when `'active'` — renders nothing for `'none'`.
+
+**Multipliers, applied only while `'active'`** — bigger, planned cuts than
+any single-session nudge elsewhere in this file, so multiplicative rather
+than another additive term, same reasoning as the existing
+`FEEDBACK_WEIGHT_MULTIPLIER`:
+
+- `DELOAD_SET_MULTIPLIER` (0.6×) — `weightEstimation.ts`'s
+  `estimateTargetSetsReps` applies it *after* the existing additive
+  feedback/age/volume stack, floored at 1 set same as everything else. Flows
+  through `api.ts`'s `targetsFor` into both `startWorkoutSession` and
+  `swapWorkoutExercise`, so it's baked into `targetSets` at generation time.
+- `DELOAD_WEIGHT_MULTIPLIER` (0.9×) — `estimateStartingWeightKg` /
+  `estimateProgressedWeightKg` multiply it in alongside the existing
+  feedback/gender/age factors. Unlike target sets, weight suggestions are
+  computed **client-side, live** (§1e — `app/workout/[id]/index.tsx`'s
+  `ActiveExerciseCard`, not persisted to `workoutExercises`), so this needed
+  its own `useDeloadStatus(user?.id)` call in the workout screen and a new
+  `deloadActive` prop threaded into `ActiveExerciseCard`'s `initialWeight`
+  and progressed-weight upgrade effect, rather than flowing through the
+  session-generation pipeline the way `DELOAD_SET_MULTIPLIER` does.
+
+Unit tested: `__tests__/deload.test.ts` (`isMonotonicDecline`,
+`detectDeloadNeed`'s three rules individually and combined via OR,
+`oneRepMaxTrendsByExercise`'s grouping/ordering), `__tests__/weightEstimation.test.ts`'s
+`deloadActive` cases across all three estimators, `__tests__/workoutApi.test.ts`'s
+state-machine describe block (fresh-user `'none'`, feedback-streak trigger,
+broken-streak non-trigger, `'recommended'` staying stable on re-check,
+accept → `'active'` with a future `activeUntil`, the resulting session's
+reduced `targetSets`, dismiss → snoozed `'none'`, and `'active'`
+auto-expiry).
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -525,6 +715,40 @@ Use `poolExercises(enriched)` to get the selectable set.
   temperature/MMR pipeline. Unit tested: `__tests__/weightEstimation.test.ts`,
   `__tests__/restDuration.test.ts` (new), `__tests__/scoring.test.ts`'s
   `lessPreferred` and `splitPreferences` cases.
+- **Muscle-group recovery and MEV/MAV/MRV volume landmarks** (see §1g,
+  `ALGORITHM_ADDITIONS.md` items #1/#2) — `scoring.ts` gained a `recoveryFit`
+  term (`WorkoutContext.muscleRecovery`, fed by `api.ts`'s new
+  `getMuscleGroupRecoveryContext`) biasing exercise *selection* toward
+  fresher muscle groups; `weightEstimation.ts`'s `estimateTargetSetsReps`
+  gained a `volumeStatus` parameter (fed by the new `volumeLandmarks.ts` +
+  `api.ts`'s `getWeeklyVolumeByMuscleGroup`) nudging *target set count*
+  toward each muscle group's weekly MEV/MAV/MRV band. Unlike items #4/#5,
+  these do touch `scoring.ts`'s core scoring path (`recoveryFit` is one more
+  additive term in `scoreExercise`) — re-validated against the existing
+  `__tests__/scoring.test.ts` "recency/temperature tuning" dominance
+  simulation (unaffected, since `muscleRecovery` is optional and every
+  pre-existing context/test omits it) per `ALGORITHM_ADDITIONS.md`'s own
+  recommended-order guidance. Unit + integration tested:
+  `__tests__/volumeLandmarks.test.ts` (new), `__tests__/scoring.test.ts`'s
+  `recoveryFit` cases, `__tests__/weightEstimation.test.ts`'s `volumeStatus`
+  cases, `__tests__/workoutApi.test.ts`'s direct-DB coverage of both new
+  queries plus one full end-to-end generated-session case.
+- **Rule-based deload detection** (see §1h, `ALGORITHM_ADDITIONS.md` item
+  #3) — new `deload.ts` module (`detectDeloadNeed`: volume/feedback/1RM-
+  regression rules combined via OR) plus a new `user_deload_state` table
+  (migration `0011_ambitious_wrecker.sql`) persisting a `none` /
+  `recommended` / `active` state machine, resolved lazily by `api.ts`'s
+  `getDeloadState`. `DELOAD_SET_MULTIPLIER`/`DELOAD_WEIGHT_MULTIPLIER`
+  (both in `weightEstimation.ts`) apply only while `'active'`, threaded
+  through `targetsFor` (session generation) and a new `useDeloadStatus` hook
+  (client-side weight prefill in `ActiveExerciseCard`, since that estimate
+  is computed live rather than persisted — see §1e). Surfaced as a
+  dismissible Home-screen banner (`DeloadBanner`), never applied silently.
+  Unit + integration tested: `__tests__/deload.test.ts` (new),
+  `__tests__/weightEstimation.test.ts`'s `deloadActive` cases,
+  `__tests__/workoutApi.test.ts`'s state-machine describe block covering
+  every transition (trigger, stability, accept, reduced `targetSets`,
+  dismiss-snooze, auto-expiry).
 
 ---
 

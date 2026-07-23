@@ -64,6 +64,12 @@ export interface WorkoutContext {
   // strength differences), but there's no evidence-based reason to bias
   // *which* exercises get selected by sex, so it stays out of scoring.
   age?: number | null;
+  // Per-muscle-group fatigue in [0, 1] (1 = just trained hard), computed by
+  // api.ts's getMuscleGroupRecoveryContext over the last RECOVERY_WINDOW_HOURS.
+  // Optional, like `age` above, so existing contexts/tests built without it
+  // keep behaving exactly as before. Feeds recoveryFit below — see
+  // ALGORITHM_ADDITIONS.md #1 for the full rationale.
+  muscleRecovery?: Map<string, number>;
 }
 
 export interface MuscleGroupRequest {
@@ -102,6 +108,17 @@ const SIM_REGION = 0.4;
 const SIM_FORCE = 0.2;
 const SIM_SHARED_MUSCLE = 0.15;
 
+// Muscle-group recovery (see recoveryFit below, ALGORITHM_ADDITIONS.md #1):
+// a *muscle*-level fatigue signal that complements the exercise-id-level
+// recencyPenalty above — catches secondary-muscle overlap and out-of-
+// rotation repeats that recencyPenalty's exact-id matching can't see.
+// Exported so api.ts's getMuscleGroupRecoveryContext query computes fatigue
+// on the same clock/weighting this file scores it with — one source of
+// truth for both halves of the computation.
+export const RECOVERY_WINDOW_HOURS = 48; // full recovery credit by this point
+export const SECONDARY_MUSCLE_WEIGHT = 0.5; // secondary involvement counts, but less
+const RECOVERY_PENALTY_WEIGHT = 0.6; // tunable; same order of magnitude as FEEDBACK_COMPOUND_BIAS's ±0.3
+
 // ---------- Scoring ----------
 
 function recencyPenalty(id: string, history: SessionRecord[]): number {
@@ -139,6 +156,19 @@ function ageFit(e: Exercise, age: number | null | undefined): number {
   return e.level === 'expert' ? AGE_CAUTION_PENALTY : 0;
 }
 
+// Muscle-group recovery penalty (ALGORITHM_ADDITIONS.md #1) — complements
+// recencyPenalty's exact-exercise-id matching with a muscle-level signal, so
+// e.g. Barbell Bench Press right after Dumbbell Bench Press still gets
+// penalized even though they're different exercise ids (same chest fatigue).
+// Bottleneck, not sum: the worst-recovered primary muscle gates the pick —
+// an exercise isn't "less fatiguing" just because it also happens to train
+// an already-fresh muscle alongside a hammered one.
+function recoveryFit(e: Exercise, ctx: WorkoutContext): number {
+  if (!ctx.muscleRecovery) return 0;
+  const worst = Math.max(0, ...e.primaryMuscles.map((m) => ctx.muscleRecovery!.get(m) ?? 0));
+  return -worst * RECOVERY_PENALTY_WEIGHT;
+}
+
 /** Raw relevance. Higher = better fit. -Infinity for hard constraints. */
 export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   if (e.equipment && !ctx.availableEquipment.has(e.equipment)) return -Infinity;
@@ -154,6 +184,7 @@ export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   s += goalFit(e, ctx.goal);
   s += levelFit(e, ctx.level);
   s += ageFit(e, ctx.age);
+  s += recoveryFit(e, ctx);
   return s;
 }
 

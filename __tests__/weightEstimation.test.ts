@@ -135,6 +135,26 @@ describe('estimateStartingWeightKg', () => {
     const user = makeUser({ gender: 'female', birthDate: birthDateForAge(60) });
     expect(estimateStartingWeightKg(exercise, user)).toBe(25);
   });
+
+  test('deloadActive backs off the estimate by DELOAD_WEIGHT_MULTIPLIER (0.9x), default false is unaffected', () => {
+    // BMI/gender/age-neutral intermediate: raw before deload = 46kg -> 45 without deload.
+    const exercise = makeExercise();
+    const user = makeUser();
+    expect(estimateStartingWeightKg(exercise, user, 'average', false)).toBe(45);
+    expect(estimateStartingWeightKg(exercise, user, 'average', true)).toBe(42.5); // 46 * 0.9 = 41.4 -> 42.5
+  });
+
+  test('deloadActive stacks multiplicatively with feedback, not instead of it', () => {
+    const exercise = makeExercise();
+    const user = makeUser();
+    // 46 * 1.05 (excellent) * 0.9 (deload) = 43.47 -> 42.5.
+    expect(estimateStartingWeightKg(exercise, user, 'excellent', true)).toBe(42.5);
+  });
+
+  test('bodyweight-only estimate stays 0 even with deloadActive', () => {
+    const exercise = makeExercise({ equipment: null });
+    expect(estimateStartingWeightKg(exercise, makeUser(), 'average', true)).toBe(0);
+  });
 });
 
 function makeSet(weight: number, reps: number): LoggedSet {
@@ -187,6 +207,13 @@ describe('estimateProgressedWeightKg', () => {
 
   test('bodyweight-only history (weight 0) stays at 0 regardless of reps performed', () => {
     expect(estimateProgressedWeightKg([makeSet(0, 12)], 10)).toBe(0);
+  });
+
+  test('deloadActive backs off the projected estimate by DELOAD_WEIGHT_MULTIPLIER (0.9x), stacking with feedback', () => {
+    const sets = [makeSet(100, 8)]; // round-trips to exactly 100 before feedback/deload
+    expect(estimateProgressedWeightKg(sets, 8, 'average', false)).toBe(100);
+    expect(estimateProgressedWeightKg(sets, 8, 'average', true)).toBe(90); // 100 * 0.9 = 90
+    expect(estimateProgressedWeightKg(sets, 8, 'excellent', true)).toBe(95); // 100 * 1.05 * 0.9 = 94.5 -> 95
   });
 
   test('picks the true best set out of more than two, regardless of position', () => {
@@ -341,5 +368,50 @@ describe('estimateTargetSetsReps', () => {
       const user = makeUser({ fitnessLevel, goal: 'hypertrophy' });
       expect(estimateTargetSetsReps(exercise, user)).toEqual({ sets, reps });
     }
+  });
+
+  test('no volumeStatus (default) behaves like "in_range" (no adjustment)', () => {
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const user = makeUser();
+    expect(estimateTargetSetsReps(exercise, user)).toEqual(estimateTargetSetsReps(exercise, user, null, 'in_range'));
+  });
+
+  test('volumeStatus shifts the target set count by +1 / 0 / 0 / -1 for under_mev / in_range / near_mrv / over_mrv', () => {
+    // intermediate compound base: { sets: 4, reps: 8 } (hypertrophy, BASE_SETS_REPS).
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const user = makeUser({ fitnessLevel: 'intermediate' });
+
+    expect(estimateTargetSetsReps(exercise, user, null, 'under_mev').sets).toBe(5);
+    expect(estimateTargetSetsReps(exercise, user, null, 'in_range').sets).toBe(4);
+    expect(estimateTargetSetsReps(exercise, user, null, 'near_mrv').sets).toBe(4);
+    expect(estimateTargetSetsReps(exercise, user, null, 'over_mrv').sets).toBe(3);
+  });
+
+  test('volumeStatus never drops the set count below 1, stacked with a poor rating and 55+ age', () => {
+    const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
+    const user = makeUser({ fitnessLevel: 'beginner', birthDate: birthDateForAge(60) });
+    expect(estimateTargetSetsReps(exercise, user, 'poor', 'over_mrv').sets).toBe(1);
+  });
+
+  test('volumeStatus stacks additively with feedback and age adjustments rather than overriding them', () => {
+    // intermediate compound base: 4. excellent (+1) + under_mev (+1) = 6.
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const user = makeUser({ fitnessLevel: 'intermediate' });
+    expect(estimateTargetSetsReps(exercise, user, 'excellent', 'under_mev').sets).toBe(6);
+  });
+
+  test('deloadActive multiplicatively backs off the final set count by ~DELOAD_SET_MULTIPLIER (0.6x), applied after the additive adjustments', () => {
+    // intermediate compound: base 4, no feedback/volume adjustment -> 4 * 0.6 = 2.4 -> round to 2.
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const user = makeUser({ fitnessLevel: 'intermediate' });
+    expect(estimateTargetSetsReps(exercise, user, null, null, false).sets).toBe(4);
+    expect(estimateTargetSetsReps(exercise, user, null, null, true).sets).toBe(2);
+  });
+
+  test('deloadActive never drops the set count below 1', () => {
+    // beginner isolation base 2, poor (-1) -> 1 before deload; deload still floors at 1, not 0 or negative.
+    const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
+    const user = makeUser({ fitnessLevel: 'beginner' });
+    expect(estimateTargetSetsReps(exercise, user, 'poor', null, true).sets).toBe(1);
   });
 });
