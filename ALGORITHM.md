@@ -326,6 +326,58 @@ own outcome data.
 
 ---
 
+## 1f. Goal-driven rep ranges/rest, and three-tier exercise feedback
+
+Two independent, additive changes — see `ALGORITHM_ADDITIONS.md` for the
+original proposal, kept there in decision-log form rather than duplicated
+here.
+
+**Rep ranges and rest now read `users.goal`.** Previously `users.goal`
+(`strength | hypertrophy | endurance`) fed only `scoring.ts`'s `goalFit`
+(*which* exercises get picked); `weightEstimation.ts`'s `BASE_SETS_REPS` and
+the rest timer both ignored it, so every goal got the same hypertrophy-shaped
+rep range and a flat 60s rest regardless of goal or exercise type.
+`BASE_SETS_REPS` is now keyed `Goal -> FitnessLevel -> mechanic`, with the
+`hypertrophy` column left numerically identical to the old goal-agnostic
+table (so the onboarding-default goal shows no behavior change) and
+`strength`/`endurance` columns added (strength: low reps near maximal
+intensity; endurance: high reps, lower load — standard programming splits).
+`UserBody` (`weightEstimation.ts`) gained a required `goal: Goal` field.
+Rest duration gets its own new module, `restDuration.ts`'s
+`estimateRestSeconds(goal, mechanic)` — compound work rests longer than
+isolation, and the `hypertrophy`/`isolation` cell is pinned to the old flat
+60s default for the same "no behavior change for the default goal" reason.
+`useRestTimer.ts`'s `start()` now takes `(goal, mechanic)` instead of reading
+a bare constant; the call site (`app/workout/[id]/index.tsx`) already had
+both `user.goal` and `workoutExercise.exercise.mechanic` in scope. Same
+"directionally reasonable, uncalibrated" caveat as `goalFit`/`levelFit` (§6
+item 2). Unit tested: `__tests__/weightEstimation.test.ts`'s goal-ordering
+case plus an exact-value regression pinning the `hypertrophy` column to the
+pre-change table; `__tests__/restDuration.test.ts`.
+
+**Exercise feedback gained a third tier: "Recommend Less."** `liked` /
+`disliked` (§1, "user signal") were a hard binary — full scoring bonus or
+hard exclusion + immediate swap, nothing in between. `exercise_preferences.preference`
+now also accepts `less_preferred` ("Recommend Less" in the UI, alongside
+renamed "Recommend more"/"Recommending more" for the existing like state):
+a **soft** penalty (`-0.5` in `scoreExercise`, roughly mirroring `liked`'s
+`+0.7`) that stays fully eligible for selection — deliberately *not* added
+to `pickForGroup`'s hard-exclusion filter, unlike `dislikes`. Because this
+codebase's `text(..., { enum: [...] })` columns don't emit a SQL `CHECK`
+constraint (confirmed against `drizzle/0003_boring_lifeguard.sql`'s plain
+`text NOT NULL`), widening the enum needed no SQL migration — `npm run
+db:generate` confirmed a no-op diff. `WorkoutContext` gained a required
+`lessPreferred: Set<string>` alongside `likes`/`dislikes`; `splitPreferences`
+now returns three sets instead of two. UI: the exercise detail screen's
+existing Like/Dislike controls gained a middle "Recommend Less" text toggle
+(`useExercisePreference`'s new `recommendLess()`), with no confirmation
+dialog and no active-session swap — unlike disliking, it's a signal for
+*future* sessions only. Unit tested: `__tests__/scoring.test.ts`'s
+`lessPreferred` cases in both the `scoreExercise` and `pickForGroup` describe
+blocks, plus `splitPreferences`'s three-way split.
+
+---
+
 ## 2. Data source
 
 - **free-exercise-db** (`yuhonas/free-exercise-db`, `dist/exercises.json`),
@@ -464,6 +516,15 @@ Use `poolExercises(enriched)` to get the selectable set.
   cases, and a new `__tests__/date.test.ts` for `calculateAge`'s
   birthday-boundary logic (now load-bearing for all three age-driven
   behaviors, not just profile display).
+- **Goal-driven rep ranges/rest, and three-tier exercise feedback** (see
+  §1f, `ALGORITHM_ADDITIONS.md` items #4/#5) — `weightEstimation.ts`'s
+  `BASE_SETS_REPS` and the new `restDuration.ts` now read `users.goal`
+  instead of ignoring it; `exercise_preferences.preference` gained a soft
+  `less_preferred` ("Recommend Less") tier between `liked` and `disliked`.
+  Both were additive changes that didn't touch `scoring.ts`'s core
+  temperature/MMR pipeline. Unit tested: `__tests__/weightEstimation.test.ts`,
+  `__tests__/restDuration.test.ts` (new), `__tests__/scoring.test.ts`'s
+  `lessPreferred` and `splitPreferences` cases.
 
 ---
 

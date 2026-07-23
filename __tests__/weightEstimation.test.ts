@@ -3,6 +3,7 @@
 // autoregulated by the previous session's poor/average/excellent feedback
 // (see ALGORITHM.md §1b).
 
+import type { FitnessLevel } from '../src/features/profile/types';
 import {
   estimateProgressedWeightKg,
   estimateStartingWeightKg,
@@ -19,6 +20,9 @@ import {
 // gender: 'male' and birthDate landing in the 20-40 neutral band both carry
 // a 1x multiplier, so the existing numeric assertions below are unaffected
 // unless a test explicitly overrides them.
+// goal: 'hypertrophy' — the onboarding default and, not coincidentally, the
+// only BASE_SETS_REPS column unchanged from before goal-awareness was added,
+// so every pre-existing numeric assertion below stays valid unmodified.
 function makeUser(o: Partial<UserBody> = {}): UserBody {
   return {
     heightCm: 200,
@@ -26,6 +30,7 @@ function makeUser(o: Partial<UserBody> = {}): UserBody {
     fitnessLevel: 'intermediate',
     gender: 'male',
     birthDate: new Date(new Date().getFullYear() - 30, 0, 1),
+    goal: 'hypertrophy',
     ...o,
   };
 }
@@ -309,5 +314,32 @@ describe('estimateTargetSetsReps', () => {
     expect(poor.sets).toBe(3);
     expect(excellent.sets).toBe(5);
     expect(poor.reps).toBe(excellent.reps); // reps track BMI, not feedback
+  });
+
+  test('goal drives rep range: strength < hypertrophy < endurance, at the same level/mechanic', () => {
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const strength = estimateTargetSetsReps(exercise, makeUser({ goal: 'strength' }));
+    const hypertrophy = estimateTargetSetsReps(exercise, makeUser({ goal: 'hypertrophy' }));
+    const endurance = estimateTargetSetsReps(exercise, makeUser({ goal: 'endurance' }));
+    expect(strength.reps).toBeLessThan(hypertrophy.reps);
+    expect(hypertrophy.reps).toBeLessThan(endurance.reps);
+  });
+
+  test('hypertrophy goal reproduces the pre-goal-aware base sets/reps exactly, at every level/mechanic', () => {
+    // Locks in that adding goal-awareness didn't shift behavior for the
+    // onboarding-default goal, which every earlier test in this file relies on.
+    const cases: [FitnessLevel, EstimationInput['mechanic'], number, number][] = [
+      ['beginner', 'compound', 3, 10],
+      ['beginner', 'isolation', 2, 12],
+      ['intermediate', 'compound', 4, 8],
+      ['intermediate', 'isolation', 3, 12],
+      ['advanced', 'compound', 5, 6],
+      ['advanced', 'isolation', 4, 12],
+    ];
+    for (const [fitnessLevel, mechanic, sets, reps] of cases) {
+      const exercise = makeExercise({ equipment: 'barbell', mechanic });
+      const user = makeUser({ fitnessLevel, goal: 'hypertrophy' });
+      expect(estimateTargetSetsReps(exercise, user)).toEqual({ sets, reps });
+    }
   });
 });

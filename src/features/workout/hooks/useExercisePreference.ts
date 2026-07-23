@@ -7,6 +7,7 @@ export type UseExercisePreference = {
   preference: ExercisePreference;
   isLoading: boolean;
   like: () => Promise<void>;
+  recommendLess: () => Promise<void>;
   dislike: () => Promise<void>;
   clear: () => Promise<void>;
 };
@@ -33,7 +34,7 @@ export function useExercisePreference(userId: number | undefined, exerciseId: st
     };
   }, [userId, exerciseId]);
 
-  async function apply(next: 'liked' | 'disliked'): Promise<void> {
+  async function apply(next: 'liked' | 'less_preferred' | 'disliked'): Promise<void> {
     if (!userId) return;
     if (preference === next) {
       await clearExercisePreference(userId, exerciseId);
@@ -54,6 +55,7 @@ export function useExercisePreference(userId: number | undefined, exerciseId: st
     preference,
     isLoading: currentKey === null || loadedKey !== currentKey,
     like: () => apply('liked'),
+    recommendLess: () => apply('less_preferred'),
     dislike: () => apply('disliked'),
     clear,
   };

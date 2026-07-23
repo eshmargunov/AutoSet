@@ -78,12 +78,15 @@ export const exerciseMuscles = sqliteTable(
 );
 
 // A user's explicit opinion on a specific exercise — feeds
-// WorkoutContext.likes / .dislikes in scoring.ts: 'liked' gives a scoring
-// bonus, 'disliked' hard-excludes the exercise from selection (unless the
-// muscle group's pool would otherwise fall short of its target count). One
-// row per (user, exercise) — a preference can only be one or the other, not
-// both, so liking an exercise you'd previously disliked overwrites the row
-// rather than stacking.
+// WorkoutContext.likes / .lessPreferred / .dislikes in scoring.ts: 'liked'
+// ("Recommend More") gives a scoring bonus, 'less_preferred' ("Recommend
+// Less") gives a soft scoring penalty but stays eligible for selection,
+// 'disliked' ("Never Again") hard-excludes the exercise from selection
+// (unless the muscle group's pool would otherwise fall short of its target
+// count) and immediately swaps it out of the active session if it's part of
+// one — see ALGORITHM.md §1c / ALGORITHM_ADDITIONS.md #5. One row per (user,
+// exercise) — a preference is exactly one of the three, not a combination,
+// so setting a new one overwrites the row rather than stacking.
 export const exercisePreferences = sqliteTable(
   'exercise_preferences',
   {
@@ -93,7 +96,7 @@ export const exercisePreferences = sqliteTable(
     exerciseId: text('exercise_id')
       .notNull()
       .references(() => exercises.id),
-    preference: text('preference', { enum: ['liked', 'disliked'] }).notNull(),
+    preference: text('preference', { enum: ['liked', 'less_preferred', 'disliked'] }).notNull(),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],

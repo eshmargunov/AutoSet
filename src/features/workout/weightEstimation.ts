@@ -1,4 +1,4 @@
-import type { FitnessLevel, Gender } from '@/features/profile/types';
+import type { FitnessLevel, Gender, Goal } from '@/features/profile/types';
 
 // Relative, not '@/utils/date': this module is unit-tested directly under
 // Jest, which has no '@/' alias mapper configured (only type-only '@/'
@@ -30,6 +30,12 @@ export type UserBody = {
   // (see schema.ts) — age is derived via calculateAge at the point of use so
   // callers can pass the DB row straight through without recomputing it.
   birthDate: Date;
+  // Only read by estimateTargetSetsReps (rep-range/set-count by goal) — the
+  // weight/gender/age estimators above don't branch on it, same as gender
+  // doesn't feed target sets (see the "gender does not feed target sets"
+  // rationale below). Required (not optional) since every real caller reads
+  // it straight off the users row, which has a non-null default.
+  goal: Goal;
 };
 
 // Fraction of bodyweight an intermediate lifter moves per set, by equipment.
@@ -206,16 +212,35 @@ export function estimateProgressedWeightKg(
 
 export type TargetSetsReps = { sets: number; reps: number };
 
-// Baseline sets/reps by exercise type and training level, replacing the flat
-// 3x10 every exercise otherwise ships with. Compound lifts get fewer, heavier
-// reps (strength-oriented, more sets as the lifter can recover faster with
-// experience); isolation work stays in a higher, more fatigue-tolerant rep
-// range and adds volume through sets instead. Mirrors the split strength
-// coaching guides use for exercise-order/rep-range prescription.
-const BASE_SETS_REPS: Record<FitnessLevel, { compound: TargetSetsReps; isolation: TargetSetsReps }> = {
-  beginner: { compound: { sets: 3, reps: 10 }, isolation: { sets: 2, reps: 12 } },
-  intermediate: { compound: { sets: 4, reps: 8 }, isolation: { sets: 3, reps: 12 } },
-  advanced: { compound: { sets: 5, reps: 6 }, isolation: { sets: 4, reps: 12 } },
+// Baseline sets/reps by training goal, exercise type, and training level,
+// replacing the flat 3x10 every exercise otherwise ships with. Goal is the
+// primary axis (standard programming split: strength trains low reps near
+// maximal intensity, hypertrophy trains a moderate range, endurance trains
+// high reps at lower load), with the FitnessLevel x mechanic shape nested
+// underneath — compound lifts get fewer, heavier reps and more sets as the
+// lifter can recover faster with experience; isolation work stays in a
+// higher, more fatigue-tolerant rep range and adds volume through sets
+// instead. The 'hypertrophy' column is unchanged from the previous
+// goal-agnostic table (see git history) so existing behavior for
+// hypertrophy-goal users — the onboarding default — doesn't shift. Same
+// "directionally reasonable, uncalibrated" caveat as goalFit/levelFit in
+// scoring.ts (ALGORITHM.md §6 item 2).
+const BASE_SETS_REPS: Record<Goal, Record<FitnessLevel, { compound: TargetSetsReps; isolation: TargetSetsReps }>> = {
+  strength: {
+    beginner: { compound: { sets: 3, reps: 5 }, isolation: { sets: 2, reps: 8 } },
+    intermediate: { compound: { sets: 4, reps: 4 }, isolation: { sets: 3, reps: 8 } },
+    advanced: { compound: { sets: 5, reps: 3 }, isolation: { sets: 4, reps: 8 } },
+  },
+  hypertrophy: {
+    beginner: { compound: { sets: 3, reps: 10 }, isolation: { sets: 2, reps: 12 } },
+    intermediate: { compound: { sets: 4, reps: 8 }, isolation: { sets: 3, reps: 12 } },
+    advanced: { compound: { sets: 5, reps: 6 }, isolation: { sets: 4, reps: 12 } },
+  },
+  endurance: {
+    beginner: { compound: { sets: 2, reps: 15 }, isolation: { sets: 2, reps: 18 } },
+    intermediate: { compound: { sets: 3, reps: 15 }, isolation: { sets: 2, reps: 20 } },
+    advanced: { compound: { sets: 3, reps: 18 }, isolation: { sets: 3, reps: 20 } },
+  },
 };
 
 // Nudges the target set count by the same autoregulation signal as the
@@ -245,7 +270,7 @@ export function estimateTargetSetsReps(
   lastFeedback: WorkoutFeedback | null = null,
 ): TargetSetsReps {
   const isIsolation = exercise.mechanic === 'isolation';
-  const base = BASE_SETS_REPS[user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
+  const base = BASE_SETS_REPS[user.goal][user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
   const sets = Math.max(
     1,
     base.sets + FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average'] + ageSetAdjustment(calculateAge(user.birthDate)),

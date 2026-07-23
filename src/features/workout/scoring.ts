@@ -53,7 +53,8 @@ export interface WorkoutContext {
   availableEquipment: Set<string>;
   history: SessionRecord[]; // recent sessions, NEWEST FIRST
   likes: Set<string>;
-  dislikes: Set<string>;    // swapped-away / disliked
+  lessPreferred: Set<string>; // "Recommend Less" — soft penalty, stays eligible (unlike dislikes)
+  dislikes: Set<string>;    // "Never Again" — hard-excluded / swapped-away
   recentFeedback?: WorkoutFeedback | null; // most recent completed session's rating
   // User's age in years (derived from users.birthDate — see calculateAge in
   // src/utils/date.ts), optional so existing contexts/tests built without it
@@ -146,6 +147,10 @@ export function scoreExercise(e: Exercise, ctx: WorkoutContext): number {
   if (e.mechanic === 'compound') s += 0.5 + FEEDBACK_COMPOUND_BIAS[ctx.recentFeedback ?? 'average'];
   s += recencyPenalty(e.id, ctx.history);
   if (ctx.likes.has(e.id)) s += 0.7;
+  // "Recommend Less" — soft negative, roughly mirrors the 'liked' bonus but
+  // deliberately NOT a hard filter like dislikes (see pickForGroup below):
+  // stays eligible for selection, just less likely under softmax.
+  if (ctx.lessPreferred.has(e.id)) s -= 0.5;
   s += goalFit(e, ctx.goal);
   s += levelFit(e, ctx.level);
   s += ageFit(e, ctx.age);
@@ -308,20 +313,23 @@ export function distributeExerciseCounts(groupCount: number): number[] {
 
 /**
  * Splits flat exercise_preferences rows (one row per exercise per user, see
- * schema.ts) into the two Sets WorkoutContext expects. Pulled out of
+ * schema.ts) into the three Sets WorkoutContext expects. Pulled out of
  * workout/api.ts's buildWorkoutContext so this mapping is unit-testable
  * without a real database (api.ts itself is now covered against a real
  * in-memory DB too — see __tests__/workoutApi.test.ts).
  */
 export function splitPreferences(
-  rows: { exerciseId: string; preference: 'liked' | 'disliked' }[],
-): { likes: Set<string>; dislikes: Set<string> } {
+  rows: { exerciseId: string; preference: 'liked' | 'less_preferred' | 'disliked' }[],
+): { likes: Set<string>; lessPreferred: Set<string>; dislikes: Set<string> } {
   const likes = new Set<string>();
+  const lessPreferred = new Set<string>();
   const dislikes = new Set<string>();
   for (const row of rows) {
-    (row.preference === 'liked' ? likes : dislikes).add(row.exerciseId);
+    if (row.preference === 'liked') likes.add(row.exerciseId);
+    else if (row.preference === 'less_preferred') lessPreferred.add(row.exerciseId);
+    else dislikes.add(row.exerciseId);
   }
-  return { likes, dislikes };
+  return { likes, lessPreferred, dislikes };
 }
 
 // ---------- Feedback trend smoothing ----------

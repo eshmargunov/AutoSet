@@ -55,6 +55,7 @@ function makeContext(o: Partial<WorkoutContext> = {}): WorkoutContext {
     availableEquipment: new Set(['barbell', 'dumbbell', 'body only']),
     history: [],
     likes: new Set(),
+    lessPreferred: new Set(),
     dislikes: new Set(),
     ...o,
   };
@@ -116,6 +117,14 @@ describe('scoreExercise', () => {
     const liked = scoreExercise(e, makeContext({ likes: new Set(['a']) }));
     const neutral = scoreExercise(e, makeContext());
     expect(liked - neutral).toBeCloseTo(0.7, 5);
+  });
+
+  test('less-preferred ("Recommend Less") exercises get a -0.5 penalty, softer than a hard exclusion', () => {
+    const e = makeExercise({ id: 'a' });
+    const lessPreferred = scoreExercise(e, makeContext({ lessPreferred: new Set(['a']) }));
+    const neutral = scoreExercise(e, makeContext());
+    expect(lessPreferred - neutral).toBeCloseTo(-0.5, 5);
+    expect(Number.isFinite(lessPreferred)).toBe(true); // never a hard filter like dislikes' -Infinity
   });
 
   test('goalFit rewards isolation relatively more under endurance than under strength', () => {
@@ -311,6 +320,21 @@ describe('pickForGroup', () => {
     }
   });
 
+  test('a less-preferred exercise loses to an otherwise-identical unmarked one, but stays eligible', () => {
+    const lessPreferred = makeExercise({ id: 'less-preferred', priority: 2 });
+    const plain = makeExercise({ id: 'plain', priority: 2 });
+    const ctx = makeContext({ lessPreferred: new Set(['less-preferred']) });
+    // Near-zero temperature makes the -0.5 penalty deterministic (no tie).
+    for (let seed = 1; seed <= 10; seed++) {
+      const picked = pickForGroup([lessPreferred, plain], ctx, 1, { temperature: 0.001, rng: mulberry32(seed) });
+      expect(picked.map((e) => e.id)).toEqual(['plain']);
+    }
+    // Unlike dislikes, a less-preferred exercise is still selectable at all
+    // when it's the only candidate — it's a soft penalty, not a hard filter.
+    const solo = pickForGroup([lessPreferred], ctx, 1, { rng: mulberry32(1) });
+    expect(solo.map((e) => e.id)).toEqual(['less-preferred']);
+  });
+
   test('dislike hard-exclusion takes precedence even if the same exercise is also liked', () => {
     // Not reachable via the app's own DB layer (exercise_preferences has one
     // row per exercise per user — see schema.ts), but WorkoutContext itself
@@ -441,28 +465,35 @@ describe('distributeExerciseCounts', () => {
 });
 
 describe('splitPreferences', () => {
-  test('empty rows yield empty likes and dislikes', () => {
-    const { likes, dislikes } = splitPreferences([]);
+  test('empty rows yield empty likes, lessPreferred and dislikes', () => {
+    const { likes, lessPreferred, dislikes } = splitPreferences([]);
     expect(likes.size).toBe(0);
+    expect(lessPreferred.size).toBe(0);
     expect(dislikes.size).toBe(0);
   });
 
-  test('sorts liked and disliked rows into the matching set', () => {
-    const { likes, dislikes } = splitPreferences([
+  test('sorts liked, less_preferred and disliked rows into the matching set', () => {
+    const { likes, lessPreferred, dislikes } = splitPreferences([
       { exerciseId: 'a', preference: 'liked' },
       { exerciseId: 'b', preference: 'disliked' },
       { exerciseId: 'c', preference: 'liked' },
+      { exerciseId: 'd', preference: 'less_preferred' },
     ]);
     expect(likes).toEqual(new Set(['a', 'c']));
+    expect(lessPreferred).toEqual(new Set(['d']));
     expect(dislikes).toEqual(new Set(['b']));
   });
 
-  test('likes and dislikes are independent sets, never overlapping for well-formed input', () => {
-    const { likes, dislikes } = splitPreferences([
+  test('likes, lessPreferred and dislikes are independent sets, never overlapping for well-formed input', () => {
+    const { likes, lessPreferred, dislikes } = splitPreferences([
       { exerciseId: 'a', preference: 'liked' },
       { exerciseId: 'b', preference: 'disliked' },
+      { exerciseId: 'c', preference: 'less_preferred' },
     ]);
-    for (const id of likes) expect(dislikes.has(id)).toBe(false);
+    for (const id of likes) {
+      expect(dislikes.has(id)).toBe(false);
+      expect(lessPreferred.has(id)).toBe(false);
+    }
   });
 });
 

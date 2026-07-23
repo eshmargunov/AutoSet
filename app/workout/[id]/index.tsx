@@ -203,7 +203,7 @@ export default function WorkoutScreen() {
                 }
                 onLogSet={async (weight, reps) => {
                   await logSet(workoutExercise.id, weight, reps);
-                  restTimer.start();
+                  restTimer.start(user?.goal, workoutExercise.exercise.mechanic);
                 }}
                 onUndoLastSet={() => undoLastSet(workoutExercise.id)}
                 onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}

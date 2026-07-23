@@ -111,6 +111,7 @@ async function getUserBody(userId: number): Promise<UserBody | null> {
       fitnessLevel: users.fitnessLevel,
       gender: users.gender,
       birthDate: users.birthDate,
+      goal: users.goal,
     })
     .from(users)
     .where(eq(users.id, userId));
@@ -186,7 +187,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     .select({ exerciseId: exercisePreferences.exerciseId, preference: exercisePreferences.preference })
     .from(exercisePreferences)
     .where(eq(exercisePreferences.userId, userId));
-  const { likes, dislikes } = splitPreferences(preferenceRows);
+  const { likes, lessPreferred, dislikes } = splitPreferences(preferenceRows);
 
   return {
     goal: user?.goal ?? 'hypertrophy',
@@ -195,6 +196,7 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
     availableEquipment,
     history,
     likes,
+    lessPreferred,
     dislikes,
     recentFeedback,
   };
@@ -715,7 +717,7 @@ export async function getExerciseDetail(exerciseId: string): Promise<ExerciseWit
   };
 }
 
-export type ExercisePreference = 'liked' | 'disliked' | null;
+export type ExercisePreference = 'liked' | 'less_preferred' | 'disliked' | null;
 
 export async function getExercisePreference(userId: number, exerciseId: string): Promise<ExercisePreference> {
   const [row] = await db
@@ -731,7 +733,7 @@ export async function getExercisePreference(userId: number, exerciseId: string):
 export async function setExercisePreference(
   userId: number,
   exerciseId: string,
-  preference: 'liked' | 'disliked',
+  preference: 'liked' | 'less_preferred' | 'disliked',
 ): Promise<void> {
   await db
     .insert(exercisePreferences)

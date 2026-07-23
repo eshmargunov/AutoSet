@@ -220,6 +220,25 @@ export default function ExerciseDetailScreen() {
             </View>
 
             <Pressable
+              onPress={preference.recommendLess}
+              style={{
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: 44,
+                marginBottom: spacing.sm,
+              }}
+            >
+              <Text
+                variant="caption"
+                color={preference.preference === 'less_preferred' ? 'primary' : 'textSecondary'}
+              >
+                {preference.preference === 'less_preferred'
+                  ? t('workout:detail.recommendingLess')
+                  : t('workout:detail.recommendLess')}
+              </Text>
+            </Pressable>
+
+            <Pressable
               onPress={handleDislike}
               disabled={isRegenerating}
               accessibilityLabel={dislikeLabel}

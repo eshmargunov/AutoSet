@@ -2,9 +2,16 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { Goal } from '@/features/profile/types';
+import { estimateRestSeconds } from '@/features/workout/restDuration';
+import type { Exercise } from '@/features/workout/types';
 import { useRestTimerStore } from '@/store/restTimerStore';
 
-const DEFAULT_REST_SECONDS = 60;
+// Fallback when the call site doesn't have goal/mechanic in scope yet (e.g.
+// user still loading) — matches the old flat DEFAULT_REST_SECONDS exactly,
+// since it's the same as REST_SECONDS.hypertrophy.isolation in
+// restDuration.ts (hypertrophy is the onboarding default goal).
+const FALLBACK_GOAL: Goal = 'hypertrophy';
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 
@@ -12,7 +19,7 @@ export type UseRestTimer = {
   remainingSeconds: number | null;
   durationSeconds: number;
   isRunning: boolean;
-  start: () => void;
+  start: (goal?: Goal, mechanic?: Exercise['mechanic']) => void;
   addTime: () => void;
   skip: () => void;
 };
@@ -61,8 +68,8 @@ export function useRestTimer(): UseRestTimer {
 
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
-  function start() {
-    storeStart(DEFAULT_REST_SECONDS, t('restTimer.notificationTitle'), t('restTimer.notificationBody'));
+  function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null) {
+    storeStart(estimateRestSeconds(goal, mechanic), t('restTimer.notificationTitle'), t('restTimer.notificationBody'));
   }
 
   function addTime() {
