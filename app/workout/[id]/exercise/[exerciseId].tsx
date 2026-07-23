@@ -38,7 +38,7 @@ export default function ExerciseDetailScreen() {
   const { exercise, isLoading } = useExerciseDetail(exerciseId);
   const preference = useExercisePreference(user?.id, exerciseId);
   const lastFeedback = useLastWorkoutFeedback(user?.id);
-  const { session } = useWorkoutSession(sessionId, user?.id);
+  const { session, isLoading: isSessionLoading } = useWorkoutSession(sessionId, user?.id);
   const workoutExercise = session?.exercises.find((e) =>
     workoutExerciseId ? e.id === Number(workoutExerciseId) : e.exerciseId === exerciseId,
   );
@@ -46,7 +46,13 @@ export default function ExerciseDetailScreen() {
   const [tab, setTab] = useState<'instructions' | 'history'>('instructions');
   const [instructionsExpanded, setInstructionsExpanded] = useState(false);
 
-  if (isLoading || !exercise) {
+  // Also gates on the session load, not just the exercise: exercise data
+  // alone tends to resolve before the session query does, and rendering in
+  // that gap would compute targetSets/targetReps from the live-estimate
+  // fallback below (see its comment) — a flash of a number that then jumps
+  // to the persisted one a beat later, or worse, sticks if the user glances
+  // away before the session finishes loading.
+  if (isLoading || !exercise || isSessionLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, paddingTop: 64 }}>
         <StatusBar style="light" />
