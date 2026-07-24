@@ -7,11 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0B0D0C"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -39,6 +34,17 @@
         {
           "photosPermission": "Allow $(PRODUCT_NAME) to access your photos to set a profile picture.",
           "cameraPermission": false
+        }
+      ],
+      "expo-router",
+      "expo-sqlite",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0B0D0C"
         }
       ]
     ],
