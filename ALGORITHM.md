@@ -1,4 +1,4 @@
-# FitAI — Workout Generation Algorithm (Design Note)
+# AutoSet — Workout Generation Algorithm (Design Note)
 
 > Handoff / decision log. Captures the exercise-selection algorithm, its
 > rationale, current status, and the concrete artifacts to reference. English

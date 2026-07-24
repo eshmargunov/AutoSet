@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Gym App",
-    "slug": "gym-app",
+    "name": "AutoSet",
+    "slug": "autoset",
     "version": "1.0.0",
-    "scheme": "gymapp",
+    "scheme": "autoset",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,14 +12,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gymapp"
+      "bundleIdentifier": "com.autoset"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0D0C"
       },
-      "package": "com.gymapp"
+      "package": "com.autoset"
     },
     "web": {
       "favicon": "./assets/favicon.png"

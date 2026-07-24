@@ -1,4 +1,4 @@
-# Product Concept — Gym App
+# Product Concept — AutoSet
 
 ## Problem
 

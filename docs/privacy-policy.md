@@ -1,8 +1,8 @@
-# Privacy Policy — Gym App
+# Privacy Policy — AutoSet
 
 _Last updated: 2026-07-22_
 
-Gym App ("the app") is developed by Evgeny Shmargunov. This policy explains
+AutoSet ("the app") is developed by Evgeny Shmargunov. This policy explains
 what data the app collects and how it's used.
 
 ## Summary

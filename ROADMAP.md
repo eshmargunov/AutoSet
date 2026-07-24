@@ -1,4 +1,4 @@
-# Roadmap — Gym App
+# Roadmap — AutoSet
 
 Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.md) (concept, screens, algorithm), [DATABASE.md](./DATABASE.md) (schema), and [CLAUDE.md](./CLAUDE.md) (stack, code conventions) for details behind each decision below.
 
@@ -26,7 +26,7 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 ## Stage 2 — Project organization — partially done
 
 - [x] CLAUDE.md, PRODUCT.md, DATABASE.md, README.md, .gitignore written
-- [x] GitHub repository created and populated: [eshmargunov/FitAi](https://github.com/eshmargunov/FitAi) — all files committed and pushed, `main` up to date
+- [x] GitHub repository created and populated: [eshmargunov/AutoSet](https://github.com/eshmargunov/AutoSet) — all files committed and pushed, `main` up to date
 - [x] Issue tracking — done via GitHub Issues directly (no separate Projects board built or needed)
 - [x] CI skeleton (GitHub Actions) (2026-07-22) — `.github/workflows/ci.yml`
       runs `npm ci` + lint + typecheck + test on every push/PR to `main`
@@ -42,7 +42,7 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
       permissions. Drafted at `docs/privacy-policy.md` (data collected,
       permissions, no analytics/tracking, no data leaves the device except
       exercise-photo CDN fetches — see CLAUDE.md's Cloudflare R2 section).
-      Hosting: `FitAi` is private, so free GitHub Pages can't serve it
+      Hosting: `AutoSet` is private, so free GitHub Pages can't serve it
       directly — content is ready to publish from a small separate public
       repo dedicated to the policy page; creating that repo and enabling
       Pages needs to be done from the user's own GitHub account.
