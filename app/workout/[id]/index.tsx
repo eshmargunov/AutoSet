@@ -119,6 +119,19 @@ export default function WorkoutScreen() {
       ? session.exercises.findIndex((e) => e.id === manualActiveId)
       : session.exercises.findIndex((e) => !e.completed);
 
+  // Mirrors the post-workout summary screen's stats tiles (app/workout/[id]/summary.tsx)
+  // — shown here too so reopening a completed session from history doesn't
+  // require remembering to check the summary screen for duration/volume.
+  const durationMinutes = session.endedAt
+    ? Math.round((session.endedAt.getTime() - session.startedAt.getTime()) / 60000)
+    : 0;
+  const totalVolume = session.exercises.reduce(
+    (sum, workoutExercise) =>
+      sum + workoutExercise.sets.reduce((setSum, set) => setSum + set.weight * set.reps, 0),
+    0,
+  );
+  const totalSets = session.exercises.reduce((sum, workoutExercise) => sum + workoutExercise.sets.length, 0);
+
   function handleFinishPress() {
     finishSheetRef.current?.expand();
     setIsFinishSheetOpen(true);
@@ -180,6 +193,26 @@ export default function WorkoutScreen() {
             />
           )}
         </View>
+
+        {isReadOnly && (
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg }}>
+            <Tile label={t('workout:summary.durationLabel')}>
+              <Text variant="numeric">
+                {durationMinutes}
+                <Text variant="caption" color="textSecondary">{` ${t('workout:summary.minutesUnit')}`}</Text>
+              </Text>
+            </Tile>
+            <Tile label={t('workout:summary.volumeLabel')}>
+              <Text variant="numeric">
+                {totalVolume}
+                <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
+              </Text>
+            </Tile>
+            <Tile label={t('workout:summary.setsLabel')}>
+              <Text variant="numeric">{totalSets}</Text>
+            </Tile>
+          </View>
+        )}
 
         <SessionProgressBar
           total={session.exercises.length}
