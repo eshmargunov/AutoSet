@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,38 @@ type TFunc = ReturnType<typeof useTranslation>['t'];
 
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
+// useHomeWorkout's isRefreshing flips true for every refresh (navigation
+// focus and the app returning to the foreground both trigger one silently,
+// with no navigation transition to justify a loading state on their own —
+// see useHomeWorkout.ts). Most of those resolve near-instantly against the
+// local DB, so surfacing every one would just flicker; this only shows the
+// indicator once a refresh has been running continuously for
+// REFRESH_INDICATOR_DELAY_MS.
+const REFRESH_INDICATOR_DELAY_MS = 1000;
+
+function useDelayedFlag(value: boolean, delayMs: number): boolean {
+  const [delayed, setDelayed] = useState(false);
+  // Resetting to false the instant `value` goes false is adjusted during
+  // render (React's recommended pattern for "derived state that needs to
+  // reset on a prop change") rather than in the effect below, since
+  // react-hooks/set-state-in-effect flags a setState called synchronously
+  // in an effect body. The effect itself only ever calls setDelayed from
+  // inside the setTimeout callback, which the rule doesn't flag.
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    if (!value) setDelayed(false);
+  }
+
+  useEffect(() => {
+    if (!value) return;
+    const timeout = setTimeout(() => setDelayed(true), delayMs);
+    return () => clearTimeout(timeout);
+  }, [value, delayMs]);
+
+  return delayed;
+}
+
 function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
@@ -40,7 +72,8 @@ export default function WorkoutsScreen() {
   const { t, i18n } = useTranslation(['home', 'workout', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { inProgressSessionId, history, nextRotation, isStarting, start } = useHomeWorkout(user?.id);
+  const { inProgressSessionId, history, nextRotation, isStarting, isRefreshing, start } = useHomeWorkout(user?.id);
+  const showRefreshingIndicator = useDelayedFlag(isRefreshing, REFRESH_INDICATOR_DELAY_MS);
   const deload = useDeloadStatus(user?.id);
 
   async function handlePress() {
@@ -62,9 +95,16 @@ export default function WorkoutsScreen() {
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListHeaderComponent={
           <View style={{ marginBottom: spacing.lg }}>
-            <Text variant="display" style={{ marginBottom: spacing.lg }}>
-              {t('home:title')}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
+              <Text variant="display">{t('home:title')}</Text>
+              {showRefreshingIndicator && (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.textSecondary}
+                  accessibilityLabel={t('home:refreshing')}
+                />
+              )}
+            </View>
 
             {inProgressSessionId ? (
               <Button

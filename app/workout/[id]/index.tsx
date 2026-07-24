@@ -30,6 +30,7 @@ import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets'
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
 import { matchRotationKey } from '@/features/workout/rotation';
+import { getSessionStats } from '@/features/workout/sessionStats';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features/workout/weightEstimation';
@@ -122,15 +123,7 @@ export default function WorkoutScreen() {
   // Mirrors the post-workout summary screen's stats tiles (app/workout/[id]/summary.tsx)
   // — shown here too so reopening a completed session from history doesn't
   // require remembering to check the summary screen for duration/volume.
-  const durationMinutes = session.endedAt
-    ? Math.round((session.endedAt.getTime() - session.startedAt.getTime()) / 60000)
-    : 0;
-  const totalVolume = session.exercises.reduce(
-    (sum, workoutExercise) =>
-      sum + workoutExercise.sets.reduce((setSum, set) => setSum + set.weight * set.reps, 0),
-    0,
-  );
-  const totalSets = session.exercises.reduce((sum, workoutExercise) => sum + workoutExercise.sets.length, 0);
+  const { durationMinutes, totalVolumeKg, totalSets } = getSessionStats(session);
 
   function handleFinishPress() {
     finishSheetRef.current?.expand();
@@ -204,7 +197,7 @@ export default function WorkoutScreen() {
             </Tile>
             <Tile label={t('workout:summary.volumeLabel')}>
               <Text variant="numeric">
-                {totalVolume}
+                {totalVolumeKg}
                 <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
               </Text>
             </Tile>

@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/Text';
 import { Tile } from '@/components/ui/Tile';
 import type { WorkoutFeedback } from '@/features/workout/api';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
+import { getSessionStats } from '@/features/workout/sessionStats';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -40,17 +41,7 @@ export default function WorkoutSummaryScreen() {
     );
   }
 
-  const durationMinutes = session.endedAt
-    ? Math.round((session.endedAt.getTime() - session.startedAt.getTime()) / 60000)
-    : 0;
-
-  const totalVolume = session.exercises.reduce(
-    (sum, workoutExercise) =>
-      sum + workoutExercise.sets.reduce((setSum, set) => setSum + set.weight * set.reps, 0),
-    0,
-  );
-
-  const totalSets = session.exercises.reduce((sum, workoutExercise) => sum + workoutExercise.sets.length, 0);
+  const { durationMinutes, totalVolumeKg, totalSets } = getSessionStats(session);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -70,7 +61,7 @@ export default function WorkoutSummaryScreen() {
           </Tile>
           <Tile label={t('workout:summary.volumeLabel')}>
             <Text variant="numeric">
-              {totalVolume}
+              {totalVolumeKg}
               <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
             </Text>
           </Tile>
