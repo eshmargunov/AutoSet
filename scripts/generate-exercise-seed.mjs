@@ -112,9 +112,35 @@ try {
 }
 const REMOTE_BASE_URL = process.env.R2_PUBLIC_BASE_URL;
 
+const RETRY_COUNT = 4;
+const RETRY_DELAY_MS = 1000;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// raw.githubusercontent.com occasionally 503s under the concurrent load this
+// script generates (seen in EAS builds fetching ~1450 images at once) —
+// retry transient failures with backoff instead of aborting the whole build.
+async function fetchWithRetry(url) {
+  let lastErr;
+  for (let attempt = 0; attempt <= RETRY_COUNT; attempt++) {
+    if (attempt > 0) await sleep(RETRY_DELAY_MS * 2 ** (attempt - 1));
+    try {
+      const res = await fetch(url);
+      if (res.ok) return res;
+      if (res.status >= 400 && res.status < 500) return res; // not retryable
+      lastErr = new Error(`Failed to fetch ${url}: ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
 async function downloadImage(url, dest) {
   if (existsSync(dest)) return;
-  const res = await fetch(url);
+  const res = await fetchWithRetry(url);
   if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
   const buffer = Buffer.from(await res.arrayBuffer());
   const webp = await sharp(buffer)
@@ -137,7 +163,7 @@ async function runWithConcurrency(items, limit, worker) {
 
 async function main() {
   console.log('Fetching dataset...');
-  const res = await fetch(DATASET_URL);
+  const res = await fetchWithRetry(DATASET_URL);
   if (!res.ok) throw new Error(`Failed to fetch dataset: ${res.status}`);
   const exercises = await res.json();
 
