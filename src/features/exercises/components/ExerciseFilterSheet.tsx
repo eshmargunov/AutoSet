@@ -73,6 +73,7 @@ export const ExerciseFilterSheet = forwardRef<BottomSheet, Props>(function Exerc
     <Sheet
       ref={ref}
       snapPoints={['75%']}
+      scrollable
       onChange={(index) => {
         if (index === 0) resetDraftFromCommitted();
       }}
