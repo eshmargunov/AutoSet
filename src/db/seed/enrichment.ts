@@ -12,7 +12,7 @@
 //      practice" movements every general gym-goer should rotate through).
 //   2. classify — keyword + field rules assign region/pattern/priority to
 //      ALL exercises. Validated against the full 873-row dataset:
-//      region coverage 100%, all 45 staples resolve to real ids, only ~14
+//      region coverage 100%, all 44 staples resolve to real ids, only ~14
 //      exotic movements (landmine jammers, Car Drivers…) end up pattern:null
 //      and fall back to force+muscle overlap in similarity().
 //
@@ -53,25 +53,39 @@ export interface Enrichment {
 
 // ---------- Curated staples (priority 3) ----------
 // Keyed on real free-exercise-db ids. Rear-delt work is deliberately included
-// (chronically under-trained). Verified: all 45 ids exist in the dataset.
+// (chronically under-trained). Verified: all 44 ids exist in the dataset.
 
+// Human review (ALGORITHM.md §6 item 1) flagged Barbell_Glute_Bridge and
+// Front_Barbell_Squat as redundant with an existing staple in the same slot
+// (Barbell_Hip_Thrust covers the same hip-hinge-adjacent glute pattern with
+// more range of motion; Barbell_Squat/Barbell_Full_Squat already cover back
+// squat) — both removed rather than kept as a third/second near-duplicate.
+// Hyperextensions_Back_Extensions added under back (lower-back/posterior
+// chain accessory) per the same review. Hanging_Leg_Raise added under abs
+// once abs joined the Push rotation slot (rotation.ts) — the reviewers'
+// other ab-staple suggestions (Hanging_Pike, Knee_Hip_Raise_On_Parallel_Bars)
+// were left out as near-duplicates of this one, same reasoning as the
+// glute-bridge/front-squat removals above.
 export const STAPLES: ReadonlySet<string> = new Set([
   // chest
   'Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Incline_Dumbbell_Press',
   'Barbell_Incline_Bench_Press_-_Medium_Grip', 'Pushups', 'Dips_-_Chest_Version',
+  // abs
+  'Hanging_Leg_Raise',
   // back
   'Barbell_Deadlift', 'Bent_Over_Barbell_Row', 'Bent_Over_Two-Dumbbell_Row', 'Pullups',
   'Chin-Up', 'Wide-Grip_Lat_Pulldown', 'Seated_Cable_Rows', 'One-Arm_Dumbbell_Row',
+  'Hyperextensions_Back_Extensions',
   // shoulders
   'Seated_Barbell_Military_Press', 'Standing_Military_Press', 'Seated_Dumbbell_Press',
   'Dumbbell_Shoulder_Press', 'Side_Lateral_Raise', 'Face_Pull', 'Reverse_Flyes',
   // quads
-  'Barbell_Squat', 'Barbell_Full_Squat', 'Front_Barbell_Squat', 'Leg_Press',
+  'Barbell_Squat', 'Barbell_Full_Squat', 'Leg_Press',
   'Dumbbell_Lunges', 'Leg_Extensions',
   // hamstrings
   'Romanian_Deadlift', 'Stiff-Legged_Barbell_Deadlift', 'Lying_Leg_Curls', 'Seated_Leg_Curl',
   // glutes
-  'Barbell_Hip_Thrust', 'Barbell_Glute_Bridge',
+  'Barbell_Hip_Thrust',
   // biceps
   'Barbell_Curl', 'Dumbbell_Bicep_Curl', 'Hammer_Curls', 'EZ-Bar_Curl',
   // triceps
@@ -191,8 +205,14 @@ function classifyRegion(e: RawExercise, pattern: Pattern | null): Region | null 
 
 // ---------- Priority classification ----------
 
+// 'bands' deliberately excluded: human review (ALGORITHM.md §6 item 1) found
+// band-equipment exercises are overwhelmingly prehab/activation work (Monster
+// Walk, Band Hip Adductions, rotator-cuff band work) rather than main-session
+// material, and letting them compete at priority 2 meant they got picked for
+// real workout slots — e.g. Monster Walk was selected (and flagged as unwanted)
+// in 5 of 6 reviewed leg-day sessions across different user profiles.
 const KEEP_EQUIPMENT = new Set([
-  'barbell', 'dumbbell', 'cable', 'machine', 'body only', 'e-z curl bar', 'kettlebells', 'bands',
+  'barbell', 'dumbbell', 'cable', 'machine', 'body only', 'e-z curl bar', 'kettlebells',
 ]);
 const TECHNICAL_KB = ['jerk', 'snatch', 'clean', 'turkish', 'pirate', 'seesaw', 'see-saw', 'windmill'];
 
@@ -216,8 +236,11 @@ function classifyPriority(e: RawExercise): Priority {
 // ---------- Pool exclusion ----------
 // The auto-selection pool targets a general gym-goer training solo. We keep
 // exercises in the DB but flag out anything that isn't "load it and lift it in
-// a commercial gym, by yourself." Validated on the full dataset: 289/873 flagged
-// (254 category, 28 technical, 5 odd-object, 2 partner), all 45 staples survive.
+// a commercial gym, by yourself." Validated on the full dataset: 335/873 flagged
+// (254 category, 67 technical, 11 odd-object, 3 partner) after the human-review
+// pass (ALGORITHM.md §6 item 1) added accommodating-resistance variants,
+// kettlebell-flow moves, and a curated niche list on top of the original rules;
+// all 44 staples survive.
 
 // Non-strength categories. Powerlifting stays; everything else goes (this alone
 // removes stretching, cardio, plyometric partner-throws, strongman, olympic).
@@ -227,26 +250,53 @@ const EXCLUDE_CATEGORIES = new Set([
 
 // Olympic-style / high-skill lifts by NAME — catches the ~30 that are mislabeled
 // 'strength' (kettlebell cleans, Dumbbell_Clean, Power_Clean, Muscle_Up, …).
+// Also covers accommodating-resistance variants (chains/bands added to a main
+// barbell lift) and kettlebell "flow" skill work — both confirmed by human
+// review (ALGORITHM.md §6 item 1): reviewers consistently said these duplicate
+// a plain version of the lift that's already in the pool ("можно оставить
+// обычный жим", "оставим обычную становую тягу") or require skill/coaching
+// most solo gym-goers don't have (windmill/pirate ship/seesaw/pistol).
 const TECHNICAL_NAME = [
   'clean', 'snatch', 'jerk', 'muscle up', 'muscle_up', 'turkish', 'get-up', 'get_up',
+  'with bands', 'with chains', 'reverse band',
 ];
+const KETTLEBELL_FLOW_NAME = ['windmill', 'pirate', 'seesaw', 'pistol'];
 
 // Odd-object / outdoor / not-a-standard-gym implements. Most are already caught
 // by the strongman category; these cover the few tagged 'strength' (sled, rope
-// climb) plus belt-and-suspenders coverage.
+// climb) plus belt-and-suspenders coverage. 'chain' covers accommodating-
+// resistance accessories (Chain Press, Chain Handle Extension) that aren't
+// standard commercial-gym equipment, same reasoning as sled/yoke/farmer's walk.
 const ODD_OBJECT_NAME = [
   'sled', 'rope_climb', 'rope climb', 'atlas', 'tire_flip', 'tire flip', 'keg',
   'log_lift', 'log lift', 'yoke', 'sandbag', 'farmer', 'prowler', 'wheelbarrow',
-  'rickshaw', 'conans', 'circus_bell', 'power_stairs', 'axle',
+  'rickshaw', 'conans', 'circus_bell', 'power_stairs', 'axle', 'chain',
+  'battling rope', 'battling_rope', 'neck resistance', 'neck_resistance',
 ];
 
 // Movements that genuinely REQUIRE a second person (manual resistance / a partner
 // holding the other end). Optional-spotter lifts (bench, military press) are NOT
 // here — a spotter is safety, not a requirement. Curated because the instruction
-// text "a partner" appears in many optional contexts.
+// text "a partner" appears in many optional contexts. Donkey Calf Raises' classic
+// form needs a partner sitting on your lower back (or a dedicated machine most
+// commercial gyms don't have).
 const PARTNER_REQUIRED = new Set([
   'Prone_Manual_Hamstring',            // "you will need a partner"
   'Standing_Towel_Triceps_Extension',  // partner grips the other side of the towel
+  'Donkey_Calf_Raises',
+]);
+
+// One-off exclusions from human review (ALGORITHM.md §6 item 1) that don't
+// share a clean keyword with a broader rule: extreme unilateral variants
+// (One_Arm_Chin-Up, One-Arm_Side_Deadlift), an old-school high-skill lift
+// (Bent_Press), a kettlebell-flow move without "kettlebell" in its name
+// (London_Bridges), a floor-space/skill-heavy calisthenics move (Handstand
+// Push-Ups), a knee-risk niche squat variant (Weighted_Sissy_Squat), a
+// redundant target-height squat variant of the plain back squat
+// (Barbell_Squat_To_A_Bench — "можно оставить просто приседание").
+const CURATED_TECHNICAL = new Set([
+  'One_Arm_Chin-Up', 'One-Arm_Side_Deadlift', 'Bent_Press', 'London_Bridges',
+  'Handstand_Push-Ups', 'Weighted_Sissy_Squat', 'Barbell_Squat_To_A_Bench',
 ]);
 
 /** Why (if at all) an exercise is kept out of the auto-selection pool. */
@@ -254,9 +304,34 @@ export function classifyExclusion(e: RawExercise): ExcludeReason | null {
   const n = e.name.toLowerCase();
   if (EXCLUDE_CATEGORIES.has(e.category)) return 'category';
   if (TECHNICAL_NAME.some((k) => has(n, k))) return 'technical_lift';
+  if (has(n, 'kettlebell') && KETTLEBELL_FLOW_NAME.some((k) => has(n, k))) return 'technical_lift';
+  if (CURATED_TECHNICAL.has(e.id)) return 'technical_lift';
   if (ODD_OBJECT_NAME.some((k) => has(n, k))) return 'odd_object';
   if (PARTNER_REQUIRED.has(e.id) || has(n, 'manual')) return 'partner_required';
   return null;
+}
+
+// ---------- Database removal (stricter than pool exclusion) ----------
+// poolExercises() above keeps excluded exercises in the DB deliberately —
+// stretching/cardio/plyometrics stay browsable in the Exercises tab (detail
+// page, search) even though they're never auto-selected. Strongman/olympic
+// weightlifting and everything tagged 'technical_lift' (olympic-style lifts
+// by name, accommodating-resistance bands/chains variants, kettlebell-flow
+// moves, the curated niche list) are a stricter product decision — per
+// explicit request following the same human review as ALGORITHM.md §6 item
+// 1, these are removed from the seed entirely, not just deprioritized: not
+// searchable, no detail page. 123/873 affected (56 category + 67
+// technical_lift). Only applies at seed-insert time (see seed.ts) — doesn't
+// retroactively touch an already-seeded install; see ROADMAP.md.
+const REMOVE_FROM_DB_CATEGORIES = new Set(['strongman', 'olympic weightlifting']);
+
+export function shouldRemoveFromDatabase(e: {
+  category: string;
+  excludeReason: ExcludeReason | null;
+}): boolean {
+  if (e.excludeReason === 'technical_lift') return true;
+  if (e.excludeReason === 'category' && REMOVE_FROM_DB_CATEGORIES.has(e.category)) return true;
+  return false;
 }
 
 // ---------- Public API ----------

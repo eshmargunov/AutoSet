@@ -181,6 +181,43 @@ backlog" entry for what's still deferred beyond this.
       ALGORITHM.md §6 item 5.
 - [x] CI workflow added (2026-07-22, `.github/workflows/ci.yml`) — lint/
       typecheck/test now run on every push/PR, not just locally. See Stage 2.
+- [x] **Manual human review of the exercise catalog + generated workouts**
+      (2026-07-25) — previously an open item (ALGORITHM.md §6 item 1: "nobody
+      has manually eyeballed the STAPLES/priority-1/excluded exercises").
+      Automated via a one-off HTML survey artifact: a Node/Jest script
+      exported the real `enrichAll()` output for all 422 relevant exercises
+      plus 18 real `startWorkoutSession()` sessions across 6 profiles, baked
+      into a self-contained review page (Russian exercise names +
+      resized/embedded photos, since the Artifact CSP blocks external image
+      loads) with agree/disagree + session-rating controls, autosaving to
+      `localStorage` with JSON export. 42/422 disagreements reviewed and
+      acted on in `enrichment.ts` — see ALGORITHM.md §6 item 1 for the full
+      breakdown (bands demoted off `KEEP_EQUIPMENT`, accommodating-resistance
+      and kettlebell-flow exclusion rules added, `STAPLES` de-duplicated).
+      Surfaced (and same-day resolved) one open product question: abs/core
+      had no slot in `MUSCLE_GROUP_ROTATION` — added `abdominals` to Push and
+      promoted `Hanging_Leg_Raise` to `STAPLES` (45 total again).
+      **Follow-up, explicit product decision (2026-07-25)**: strongman,
+      olympic weightlifting, and everything tagged `technical_lift` (123/873)
+      are now removed from the seeded database entirely, not just excluded
+      from the auto-selection pool — see `shouldRemoveFromDatabase()` in
+      `enrichment.ts` / ALGORITHM.md §6 item 1's last bullet. Stretching/
+      cardio/plyometrics stay excluded-but-browsable as before; only these
+      three specifically got the stricter treatment, on request.
+      **Follow-up not yet done**: `scripts/generate-exercise-seed.mjs`'s
+      duplicated `STAPLES`/`KEEP_EQUIPMENT` was synced to match, but the
+      *committed* `src/db/seed/imageMap.generated.ts` still reflects the old
+      staple set (bakes in local-vs-R2 image placement at generation time,
+      unlike `region`/`pattern`/`priority`/`excludeFromPool`, which
+      `seed.ts` computes fresh from `enrichAll()` at seed-insert time and
+      so already reflect the new rules with no regeneration needed). Running
+      `npm run seed:fetch` (+ `npm run upload:remote-images`, needs R2
+      credentials) would move `Hyperextensions_Back_Extensions`/
+      `Hanging_Leg_Raise` to a local bundle and `Barbell_Glute_Bridge`/
+      `Front_Barbell_Squat` to R2 (and simply skip downloading images for the
+      123 now-removed exercises) — low urgency (everything still works fine
+      either way, just not offline-/APK-size-optimized) so left for a
+      deliberate step rather than done as a side effect here.
 
 ## Backlog (from the 2026-07-17 competitor-analysis planning session)
 
@@ -348,6 +385,15 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
 
 ## Open decisions carried forward (not blocking, but worth revisiting)
 
+- **Abs/core has no slot in the Push/Pull/Legs rotation** — surfaced by the
+  2026-07-25 manual review, **resolved same day**: `abdominals` added to the
+  Push rotation entry (`rotation.ts`), `Hanging_Leg_Raise` promoted to
+  `STAPLES` (see ALGORITHM.md §6 item 1). Push sessions now distribute their
+  5-7 exercises across 4 muscle groups instead of 3 — no code changes needed
+  beyond the rotation entry itself, since `distributeExerciseCounts` already
+  generalizes to N groups (Pull already exercises this path with 4 groups)
+  and `abdominals` already had a volume-landmark tier and null-pattern
+  fallback from before this change.
 - Equipment-availability filtering in the exercise algorithm — **resolved**
   (2026-07-18) — see the Backlog/P1 entry above and ALGORITHM.md §6 item 3.
 - Exercise substitution on the workout screen — **resolved, this note was

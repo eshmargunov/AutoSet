@@ -2,7 +2,7 @@ import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 
 import * as schema from './schema';
 import { exerciseMusclesSeed, exercisesSeed, muscleGroupsSeed } from './seed/data.generated';
-import { assertEnrichment, enrichAll, type RawExercise } from './seed/enrichment';
+import { assertEnrichment, enrichAll, shouldRemoveFromDatabase, type RawExercise } from './seed/enrichment';
 
 const INSERT_CHUNK_SIZE = 200;
 
@@ -48,16 +48,21 @@ export async function seedDatabase(db: ExpoSQLiteDatabase<typeof schema>): Promi
 
   const enriched = enrichAll(buildRawExercises());
   assertEnrichment(enriched);
+
+  // Removed entirely (not just excluded from the auto-selection pool) —
+  // see shouldRemoveFromDatabase's comment in enrichment.ts.
+  const removedIds = new Set(enriched.filter(shouldRemoveFromDatabase).map((e) => e.id));
+
   const enrichmentById = new Map(
     enriched.map(({ id, priority, region, pattern, excludeFromPool, excludeReason }) => [
       id,
       { priority, region, pattern, excludeFromPool, excludeReason },
     ]),
   );
-  const exercisesWithEnrichment = exercisesSeed.map((e) => ({
-    ...e,
-    ...enrichmentById.get(e.id)!,
-  }));
+  const exercisesWithEnrichment = exercisesSeed
+    .filter((e) => !removedIds.has(e.id))
+    .map((e) => ({ ...e, ...enrichmentById.get(e.id)! }));
+  const keptExerciseMuscles = exerciseMusclesSeed.filter((m) => !removedIds.has(m.exerciseId));
 
   // SQLite caps the number of bound parameters per statement, so large seed
   // arrays (e.g. 873 exercises x 16 columns) are inserted in chunks rather
@@ -68,7 +73,7 @@ export async function seedDatabase(db: ExpoSQLiteDatabase<typeof schema>): Promi
   for (const rows of chunk(exercisesWithEnrichment, INSERT_CHUNK_SIZE)) {
     await db.insert(schema.exercises).values(rows);
   }
-  for (const rows of chunk(exerciseMusclesSeed, INSERT_CHUNK_SIZE)) {
+  for (const rows of chunk(keptExerciseMuscles, INSERT_CHUNK_SIZE)) {
     await db.insert(schema.exerciseMuscles).values(rows);
   }
 }

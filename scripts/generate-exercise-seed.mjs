@@ -64,27 +64,39 @@ function isPooled(e) {
 
 // Mirrors classifyPriority()/STAPLES in src/db/seed/enrichment.ts (see the
 // comment above for why this is duplicated rather than imported). Only used
-// here to decide which exercise images get bundled locally (priority 2/3)
-// vs. served remotely from R2 (priority 1) — keep in sync if enrichment.ts's
-// priority rules change.
+// here to decide which exercise images get bundled locally (priority 3) vs.
+// served remotely from R2 (priority 1-2) — keep in sync if enrichment.ts's
+// priority rules change. Last synced 2026-07-25 (human-review pass — see
+// ALGORITHM.md §6 item 1, plus abs joining the Push rotation slot):
+// 'bands' dropped from KEEP_EQUIPMENT, Barbell_Glute_Bridge/
+// Front_Barbell_Squat removed from STAPLES, Hyperextensions_Back_Extensions
+// and Hanging_Leg_Raise added. Note: this script does not mirror
+// enrichment.ts's classifyExclusion changes (accommodating-resistance/
+// kettlebell-flow/curated exclusions) — isPooled() below is stricter than
+// necessary for those ids now, meaning they still get a wasted "_end" frame
+// fetch on `seed:fetch`, but that's a minor inefficiency, not a correctness
+// issue (they still classify as priority 1-2 either way and get bundled
+// remotely).
 const STAPLES = new Set([
   'Barbell_Bench_Press_-_Medium_Grip', 'Dumbbell_Bench_Press', 'Incline_Dumbbell_Press',
   'Barbell_Incline_Bench_Press_-_Medium_Grip', 'Pushups', 'Dips_-_Chest_Version',
+  'Hanging_Leg_Raise',
   'Barbell_Deadlift', 'Bent_Over_Barbell_Row', 'Bent_Over_Two-Dumbbell_Row', 'Pullups',
   'Chin-Up', 'Wide-Grip_Lat_Pulldown', 'Seated_Cable_Rows', 'One-Arm_Dumbbell_Row',
+  'Hyperextensions_Back_Extensions',
   'Seated_Barbell_Military_Press', 'Standing_Military_Press', 'Seated_Dumbbell_Press',
   'Dumbbell_Shoulder_Press', 'Side_Lateral_Raise', 'Face_Pull', 'Reverse_Flyes',
-  'Barbell_Squat', 'Barbell_Full_Squat', 'Front_Barbell_Squat', 'Leg_Press',
+  'Barbell_Squat', 'Barbell_Full_Squat', 'Leg_Press',
   'Dumbbell_Lunges', 'Leg_Extensions',
   'Romanian_Deadlift', 'Stiff-Legged_Barbell_Deadlift', 'Lying_Leg_Curls', 'Seated_Leg_Curl',
-  'Barbell_Hip_Thrust', 'Barbell_Glute_Bridge',
+  'Barbell_Hip_Thrust',
   'Barbell_Curl', 'Dumbbell_Bicep_Curl', 'Hammer_Curls', 'EZ-Bar_Curl',
   'Close-Grip_Barbell_Bench_Press', 'Triceps_Pushdown', 'Dips_-_Triceps_Version',
   'Lying_Triceps_Press', 'Cable_Rope_Overhead_Triceps_Extension', 'Seated_Triceps_Press',
   'Standing_Calf_Raises', 'Seated_Calf_Raise',
 ]);
 const KEEP_EQUIPMENT = new Set([
-  'barbell', 'dumbbell', 'cable', 'machine', 'body only', 'e-z curl bar', 'kettlebells', 'bands',
+  'barbell', 'dumbbell', 'cable', 'machine', 'body only', 'e-z curl bar', 'kettlebells',
 ]);
 const TECHNICAL_KB = ['jerk', 'snatch', 'clean', 'turkish', 'pirate', 'seesaw', 'see-saw', 'windmill'];
 

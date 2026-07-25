@@ -6,7 +6,14 @@
 // from ALGORITHM.md §2a/§3 (measured against the same dataset).
 
 import { exerciseMusclesSeed, exercisesSeed, muscleGroupsSeed } from '../src/db/seed/data.generated';
-import { assertEnrichment, enrichAll, poolExercises, STAPLES, type RawExercise } from '../src/db/seed/enrichment';
+import {
+  assertEnrichment,
+  enrichAll,
+  poolExercises,
+  shouldRemoveFromDatabase,
+  STAPLES,
+  type RawExercise,
+} from '../src/db/seed/enrichment';
 
 function buildRawExercises(): RawExercise[] {
   const muscleNameById = new Map(muscleGroupsSeed.map((m) => [m.id, m.name]));
@@ -48,13 +55,13 @@ describe('seed enrichment pipeline vs the real free-exercise-db dataset', () => 
     const enriched = enrichAll(raw);
     const pool = poolExercises(enriched);
     expect(raw.length).toBe(873);
-    expect(pool.length).toBe(584);
+    expect(pool.length).toBe(538);
 
     const byReason: Record<string, number> = {};
     for (const e of enriched) {
       if (e.excludeReason) byReason[e.excludeReason] = (byReason[e.excludeReason] ?? 0) + 1;
     }
-    expect(byReason).toEqual({ category: 254, technical_lift: 28, odd_object: 5, partner_required: 2 });
+    expect(byReason).toEqual({ category: 254, technical_lift: 67, odd_object: 11, partner_required: 3 });
   });
 
   test('all 45 curated staples exist in the dataset and resolve to priority 3', () => {
@@ -77,5 +84,18 @@ describe('seed enrichment pipeline vs the real free-exercise-db dataset', () => 
     // ALGORITHM.md quotes "~14 exotic movements"; assertEnrichment's own CI
     // gate treats >20 as a regression signal, so match that threshold here.
     expect(untagged.length).toBeLessThanOrEqual(20);
+  });
+
+  test('database-removal scope matches ALGORITHM.md §6 item 1 (123/873: strongman + olympic weightlifting categories + all technical_lift)', () => {
+    const enriched = enrichAll(raw);
+    const removed = enriched.filter(shouldRemoveFromDatabase);
+    expect(removed.length).toBe(123);
+    // Spot-check one exercise from each of the three removed buckets.
+    const removedIds = new Set(removed.map((e) => e.id));
+    expect(removedIds.has('Farmers_Walk')).toBe(true); // strongman category
+    expect(removedIds.has('Snatch')).toBe(true); // olympic weightlifting category
+    expect(removedIds.has('Deadlift_with_Bands')).toBe(true); // technical_lift
+    // Other excluded-but-kept categories must survive.
+    expect(removedIds.has('90_90_Hamstring')).toBe(false); // stretching
   });
 });

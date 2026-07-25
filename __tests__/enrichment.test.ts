@@ -6,6 +6,7 @@ import {
   classifyExercise,
   enrichAll,
   poolExercises,
+  shouldRemoveFromDatabase,
   STAPLES,
   type RawExercise,
 } from '../src/db/seed/enrichment';
@@ -119,6 +120,35 @@ describe('classifyExclusion', () => {
   test('keeps optional-spotter lifts like the bench press', () => {
     const e = makeRaw({ id: 'Barbell_Bench_Press_-_Medium_Grip', name: 'Barbell Bench Press - Medium Grip' });
     expect(classifyExclusion(e)).toBeNull();
+  });
+});
+
+describe('shouldRemoveFromDatabase', () => {
+  test('removes strongman-category exercises', () => {
+    expect(shouldRemoveFromDatabase({ category: 'strongman', excludeReason: 'category' })).toBe(true);
+  });
+
+  test('removes olympic-weightlifting-category exercises', () => {
+    expect(shouldRemoveFromDatabase({ category: 'olympic weightlifting', excludeReason: 'category' })).toBe(true);
+  });
+
+  test('removes anything tagged technical_lift', () => {
+    expect(shouldRemoveFromDatabase({ category: 'strength', excludeReason: 'technical_lift' })).toBe(true);
+  });
+
+  test('keeps other excluded categories (stretching/cardio/plyometrics stay browsable)', () => {
+    expect(shouldRemoveFromDatabase({ category: 'stretching', excludeReason: 'category' })).toBe(false);
+    expect(shouldRemoveFromDatabase({ category: 'cardio', excludeReason: 'category' })).toBe(false);
+    expect(shouldRemoveFromDatabase({ category: 'plyometrics', excludeReason: 'category' })).toBe(false);
+  });
+
+  test('keeps odd_object / partner_required exclusions in the database', () => {
+    expect(shouldRemoveFromDatabase({ category: 'strength', excludeReason: 'odd_object' })).toBe(false);
+    expect(shouldRemoveFromDatabase({ category: 'strength', excludeReason: 'partner_required' })).toBe(false);
+  });
+
+  test('keeps non-excluded exercises', () => {
+    expect(shouldRemoveFromDatabase({ category: 'strength', excludeReason: null })).toBe(false);
   });
 });
 

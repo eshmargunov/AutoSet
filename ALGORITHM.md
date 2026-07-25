@@ -369,9 +369,10 @@ pages/search still work) but are flagged out of automatic selection:
   lifts (bench, military press) are kept — a spotter is safety, not a
   requirement.
 
-Validated: **584/873 remain in pool**, 289 excluded (254 category, 28
-technical, 5 odd-object, 2 partner). All 45 staples survive.
-`poolExercises(enriched)` returns the selectable set.
+Validated: **538/873 remain in pool**, 335 excluded (254 category, 67
+technical, 11 odd-object, 3 partner — see §6 item 1 for the 2026-07-25
+human-review additions on top of the original rules above). All 45 staples
+survive. `poolExercises(enriched)` returns the selectable set.
 
 ---
 
@@ -450,9 +451,61 @@ taxonomy member.
 
 Ordered roughly by product impact.
 
-1. **Human review never happened.** Nobody has manually eyeballed the 45
-   curated `STAPLES`, the `priority: 1` bucket, or the 289 excluded
-   exercises end-to-end. Needs a human with training knowledge.
+1. ~~Human review never happened~~ — **resolved (2026-07-25).** Reviewed all
+   422 relevant exercises (45 `STAPLES` + 88 pooled `priority: 1` + 289
+   excluded) via a one-off HTML survey artifact generated from the real
+   `enrichAll()` output, plus 18 real generated sessions (`startWorkoutSession`)
+   across 6 varied profiles (level × goal × gender). 42/422 disagreements
+   surfaced concrete fixes, all applied to `enrichment.ts`:
+   - `'bands'` removed from `KEEP_EQUIPMENT` — band-equipment exercises are
+     overwhelmingly prehab/activation work (Monster Walk, Band Hip
+     Adductions, rotator-cuff band work), not main-session material; letting
+     them sit at priority 2 meant they competed for real workout slots (e.g.
+     Monster Walk was picked, and flagged as unwanted, in 5 of 6 reviewed
+     leg-day sessions).
+   - `classifyExclusion` extended: accommodating-resistance lift variants
+     (name contains "with bands" / "with chains" / "reverse band" — 26
+     exercises, duplicate a plain lift already in the pool), kettlebell-flow
+     skill moves (windmill/pirate ship/seesaw press/pistol squat), `'chain'`
+     added to `ODD_OBJECT_NAME`, plus a small curated list for one-off cases
+     (extreme unilateral variants, Handstand Push-Ups, etc.) — see
+     `CURATED_TECHNICAL` and its comment in `enrichment.ts` for the full
+     reasoning per exercise. Pool exclusions: 289 → 335/873.
+   - `STAPLES`: removed `Barbell_Glute_Bridge` (redundant with
+     `Barbell_Hip_Thrust`, same pattern, less range of motion) and
+     `Front_Barbell_Squat` (redundant with `Barbell_Squat`/`Barbell_Full_Squat`);
+     added `Hyperextensions_Back_Extensions` under back. 45 → 44 staples.
+   - **Follow-up (2026-07-25, same day)**: reviewers also flagged ab/core
+     exercises (`Hanging_Leg_Raise`, `Knee_Hip_Raise_On_Parallel_Bars`,
+     `Hanging_Pike`) as staple-worthy, but `abdominals` wasn't a muscle group
+     in `MUSCLE_GROUP_ROTATION` at all — promoting them would've been
+     cosmetic only. Resolved by adding `abdominals` to the Push rotation
+     entry (rotation.ts) and promoting `Hanging_Leg_Raise` to `STAPLES` (the
+     other two left out as near-duplicates, same reasoning as the glute-bridge/
+     front-squat removals). 44 → 45 staples net. See rotation.ts's comment for
+     why Push specifically (no strong synergist link either way — arbitrary
+     but had to land somewhere without adding a 4th rotation entry).
+     `abdominals` already had a volume-landmark size tier
+     (`volumeLandmarks.ts`) and tolerated a null pattern/region gracefully
+     (same fallback as the ~14 already-untagged exotic movements) — genuinely
+     just missing from rotation, nothing else needed changing.
+   - **Follow-up (2026-07-25, same day)**: explicit product decision to go
+     further than pool-exclusion for strongman, olympic weightlifting, and
+     "technically complex" lifts — remove them from the seeded database
+     entirely rather than keep them browsable-but-unselectable like
+     stretching/cardio/plyometrics. `shouldRemoveFromDatabase()` in
+     `enrichment.ts` covers both DB `category` values (strongman, olympic
+     weightlifting — 56 exercises) and every `technical_lift`-reason exercise
+     (67 — olympic-style lifts by name, accommodating-resistance variants,
+     kettlebell-flow, the curated list), wired into `seed.ts` so `exercises`
+     and `exercise_muscles` never get those 123/873 rows at seed-insert time.
+     Deliberately *not* implemented by filtering `scripts/generate-exercise-
+     seed.mjs`'s output — that would need a full `seed:fetch` re-run; doing
+     it in `seed.ts` instead needs no regeneration and takes effect on the
+     next fresh install or dev DB reset (see `reset_local_dev_db` procedure).
+     Only applies going forward: doesn't retroactively delete rows from an
+     already-seeded install (`seedDatabase` no-ops if `exercises` is
+     non-empty).
 2. **`goalFit`/`levelFit` are constant stubs** — directionally reasonable,
    never calibrated against training literature or outcome data.
 3. ~~Equipment hard-filter no-op~~ — **resolved.** `user_equipment` table +

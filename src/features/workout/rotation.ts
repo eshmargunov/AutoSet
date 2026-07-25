@@ -5,11 +5,20 @@
 // 1x/week at 3x/week — both within the frequency range shown to beat
 // classic 1x/week "bro splits" for hypertrophy at equal volume (Schoenfeld
 // et al., 2016 meta-analysis and later work). See ALGORITHM.md.
+//
+// Abs added to Push (2026-07-25, ALGORITHM.md §6 item 1 human review) rather
+// than a dedicated rotation entry or every session — it has no strong
+// synergist link to any of the three days (unlike shoulders/push), so any
+// placement is somewhat arbitrary; Push was picked simply to give it a home
+// without adding a 4th rotation entry or touching per-session frequency
+// logic. `abdominals` already had a volume-landmark size tier
+// (volumeLandmarks.ts) and a pattern/region fallback for untagged movements
+// (enrichment.ts) before this — it was only ever missing from rotation.
 export const MUSCLE_GROUP_ROTATION = [
   {
     key: 'push',
-    label: 'Push (Chest, Shoulders, Triceps)',
-    muscleNames: ['chest', 'shoulders', 'triceps'],
+    label: 'Push (Chest, Shoulders, Triceps, Abs)',
+    muscleNames: ['chest', 'shoulders', 'triceps', 'abdominals'],
   },
   {
     key: 'pull',
