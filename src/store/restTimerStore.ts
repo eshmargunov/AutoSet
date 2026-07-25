@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 
 import {
@@ -40,6 +41,30 @@ type RestTimerState = {
   skip: () => Promise<void>;
 };
 
+// Shared by the interval started in start() and by the AppState resume
+// handler below — reads fresh state each call rather than closing over
+// anything, so it's safe to invoke from either place. Returns whether the
+// rest is still running (false once it reaches zero), so callers know
+// whether it's worth restarting the interval.
+function tickProgressNotification(): boolean {
+  const { endsAt, progressIntervalId, progressTitle, formatProgressBody } = useRestTimerStore.getState();
+  if (endsAt === null) return false;
+  const remainingSec = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+  if (remainingSec <= 0) {
+    // Reached naturally while nothing was mounted to notice and call skip()
+    // (e.g. app backgrounded through the end of the rest) — stop ticking
+    // ourselves rather than reposting "0 seconds left" forever.
+    if (progressIntervalId) clearInterval(progressIntervalId);
+    dismissRestProgressNotificationAsync().catch(() => undefined);
+    useRestTimerStore.setState({ progressIntervalId: null });
+    return false;
+  }
+  if (formatProgressBody) {
+    updateRestProgressNotificationAsync(progressTitle, formatProgressBody(remainingSec)).catch(() => undefined);
+  }
+  return true;
+}
+
 export const useRestTimerStore = create<RestTimerState>((set, get) => ({
   endsAt: null,
   durationSec: 0,
@@ -60,21 +85,7 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => ({
     if (previousIntervalId) clearInterval(previousIntervalId);
     const notificationId = await scheduleRestEndNotificationAsync(durationSec, notificationTitle, notificationBody);
     const endsAt = startedAt + durationSec * 1000;
-    const progressIntervalId = setInterval(() => {
-      const { endsAt: currentEndsAt, progressIntervalId: currentIntervalId } = get();
-      if (currentEndsAt === null) return;
-      const remainingSec = Math.max(0, Math.round((currentEndsAt - Date.now()) / 1000));
-      if (remainingSec <= 0) {
-        // Reached naturally while nothing was mounted to notice and call
-        // skip() (e.g. app backgrounded through the end of the rest) — stop
-        // ticking ourselves rather than reposting "0 seconds left" forever.
-        if (currentIntervalId) clearInterval(currentIntervalId);
-        dismissRestProgressNotificationAsync().catch(() => undefined);
-        set({ progressIntervalId: null });
-        return;
-      }
-      updateRestProgressNotificationAsync(progressTitle, formatProgressBody(remainingSec)).catch(() => undefined);
-    }, PROGRESS_UPDATE_INTERVAL_MS);
+    const progressIntervalId = setInterval(tickProgressNotification, PROGRESS_UPDATE_INTERVAL_MS);
     set({
       endsAt,
       durationSec,
@@ -119,3 +130,31 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => ({
     set({ endsAt: null, notificationId: null, progressIntervalId: null });
   },
 }));
+
+// The progress interval above only keeps the tray notification live while
+// this JS engine is actually running — Android suspends it soon after the
+// app is backgrounded, which used to leave the sticky notification frozen
+// on its last value forever (nothing left running to ever call
+// dismissRestProgressNotificationAsync). Rather than fight that with a
+// background task (managed-workflow-incompatible, see CLAUDE.md), treat
+// "foregrounded" as a hard requirement for the countdown: drop it the
+// moment the app leaves foreground, and resync/restart it the moment the
+// app returns, based on endsAt rather than wherever the frozen interval
+// left off. The separate "rest is over" notification (notifications.ts)
+// is OS-scheduled and keeps working while backgrounded regardless.
+AppState.addEventListener('change', (nextState) => {
+  const { endsAt, progressIntervalId } = useRestTimerStore.getState();
+  if (endsAt === null) return;
+
+  if (nextState === 'active') {
+    if (progressIntervalId) return; // already ticking (e.g. duplicate 'active' events)
+    if (tickProgressNotification()) {
+      const newIntervalId = setInterval(tickProgressNotification, PROGRESS_UPDATE_INTERVAL_MS);
+      useRestTimerStore.setState({ progressIntervalId: newIntervalId });
+    }
+  } else {
+    if (progressIntervalId) clearInterval(progressIntervalId);
+    useRestTimerStore.setState({ progressIntervalId: null });
+    dismissRestProgressNotificationAsync().catch(() => undefined);
+  }
+});

@@ -46,12 +46,19 @@ Notifications.cancelAllScheduledNotificationsAsync().catch(() => undefined);
 
 let channelReady: Promise<void> | null = null;
 
+// A single short buzz rather than Android's default (longer, multi-pulse)
+// pattern for HIGH-importance channels — this notification fires the moment
+// rest ends, so it should read as a light nudge, not an alarm.
+const REST_END_VIBRATION_PATTERN_MS = [0, 150];
+
 async function ensureChannelAsync(): Promise<void> {
   if (Platform.OS !== 'android') return;
   if (!channelReady) {
     channelReady = Notifications.setNotificationChannelAsync(REST_TIMER_CHANNEL_ID, {
       name: 'Rest timer',
       importance: Notifications.AndroidImportance.HIGH,
+      enableVibrate: true,
+      vibrationPattern: REST_END_VIBRATION_PATTERN_MS,
     }).then(() => undefined);
   }
   await channelReady;
@@ -117,9 +124,11 @@ export async function cancelScheduledNotificationAsync(id: string): Promise<void
 // identifier/channel) a low-importance notification showing the current rest
 // countdown. This is driven by a JS-side interval (see restTimerStore.ts)
 // rather than pre-scheduled, so it only keeps ticking while the JS engine is
-// alive — reliable while the app is foregrounded, best-effort for a while
-// after backgrounding, and will simply stop updating (not crash or spam)
-// once Android suspends the app. A `trigger: { channelId }` with no
+// alive — reliable while the app is foregrounded, unreliable once
+// backgrounded (Android suspends the interval). restTimerStore proactively
+// dismisses this notification the moment the app leaves the foreground
+// (AppState listener) rather than letting it go stale, since nothing can
+// keep it live from there anyway. A `trigger: { channelId }` with no
 // date/interval fields fires immediately instead of scheduling for later,
 // which is what lets repeated calls update the same tray notification.
 export async function updateRestProgressNotificationAsync(title: string, body: string): Promise<void> {

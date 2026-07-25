@@ -71,9 +71,11 @@ export function useRestTimer(): UseRestTimer {
     // Natural completion while this hook is mounted (app foregrounded, on
     // the workout screen): clear the timer and cancel the now-redundant
     // notification ourselves, plus a haptic since the suppressed foreground
-    // notification won't provide one.
+    // notification won't provide one. Light impact rather than the
+    // notificationAsync(Success) curve, to match the light-buzz feel used
+    // elsewhere (Button, NumericStepper) instead of a heavier pattern.
     if (endsAt !== null && now >= endsAt) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       storeSkip();
     }
   }, [endsAt, now, storeSkip]);
