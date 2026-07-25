@@ -14,17 +14,25 @@ const REST_PROGRESS_NOTIFICATION_ID = 'rest-timer-progress';
 
 // Registered once at import time (imported for its side effect from
 // app/_layout.tsx) so it's active before any notification could possibly
-// fire. Suppresses the OS banner/sound while the app is foregrounded — the
-// in-app rest timer UI already shows completion, so the local notification's
-// only job is to reach the user while backgrounded/screen-locked, which the
-// OS handles on its own regardless of this handler.
+// fire. This one handler governs every notification the app posts, so it
+// has to special-case the progress notification: the end-of-rest banner/sound
+// is suppressed while foregrounded (the in-app rest timer UI already shows
+// completion, so that notification's only job is to reach the user while
+// backgrounded/screen-locked, which the OS handles on its own regardless of
+// this handler) — but the whole point of the progress notification is to sit
+// in the tray *while the app is open* (the user is mid-workout), so
+// `shouldShowList: false` for everything would silently hide it exactly when
+// it's supposed to be visible.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: false,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const isProgress = notification.request.identifier === REST_PROGRESS_NOTIFICATION_ID;
+    return {
+      shouldShowBanner: false,
+      shouldShowList: isProgress,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 // The rest-timer store is deliberately not persisted (resets on app restart —

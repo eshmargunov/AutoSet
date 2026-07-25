@@ -13,8 +13,8 @@ describe('estimateRestSeconds', () => {
     expect(hypertrophy).toBeGreaterThan(endurance);
   });
 
-  test('isolation work rests less than compound work, for the same goal', () => {
-    for (const goal of ['strength', 'hypertrophy', 'endurance'] as const) {
+  test('isolation work rests less than compound work, for strength and endurance', () => {
+    for (const goal of ['strength', 'endurance'] as const) {
       expect(estimateRestSeconds(goal, 'isolation')).toBeLessThan(estimateRestSeconds(goal, 'compound'));
     }
   });
@@ -23,7 +23,9 @@ describe('estimateRestSeconds', () => {
     expect(estimateRestSeconds('hypertrophy', null)).toBe(estimateRestSeconds('hypertrophy', 'compound'));
   });
 
-  test('hypertrophy + isolation matches the old flat DEFAULT_REST_SECONDS (60s), so hypertrophy-goal isolation work is unchanged', () => {
+  test('hypertrophy stays flat at the old DEFAULT_REST_SECONDS (60s) regardless of mechanic', () => {
     expect(estimateRestSeconds('hypertrophy', 'isolation')).toBe(60);
+    expect(estimateRestSeconds('hypertrophy', 'compound')).toBe(60);
+    expect(estimateRestSeconds('hypertrophy', null)).toBe(60);
   });
 });

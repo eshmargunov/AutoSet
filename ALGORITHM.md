@@ -230,8 +230,10 @@ rest. `BASE_SETS_REPS` is now keyed `Goal → FitnessLevel → mechanic` (the
 onboarding-default goal shows no behavior change; strength = low reps near
 maximal intensity, endurance = high reps/lower load). Rest duration is a new
 module, `restDuration.ts`'s `estimateRestSeconds(goal, mechanic)` — compound
-rests longer than isolation, and `hypertrophy`/`isolation` is pinned to the
-old flat 60s.
+rests longer than isolation for `strength` and `endurance`, but `hypertrophy`
+is pinned flat to the old 60s regardless of mechanic (splitting it by
+mechanic pushed the common case, hypertrophy + compound, up to 90s — a
+regression from the old default that most users would hit).
 
 **Exercise feedback gained a third tier: "Recommend Less."** `liked`/
 `disliked` were a hard binary. `exercise_preferences.preference` now also
