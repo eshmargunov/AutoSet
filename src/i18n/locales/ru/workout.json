@@ -49,10 +49,10 @@
     "notificationTitle": "Отдых закончен",
     "notificationBody": "Время для следующего подхода",
     "notificationProgressTitle": "Отдых",
-    "notificationProgressBody_one": "Осталась {{count}} секунда",
-    "notificationProgressBody_few": "Осталось {{count}} секунды",
-    "notificationProgressBody_many": "Осталось {{count}} секунд",
-    "notificationProgressBody_other": "Осталось {{count}} секунды",
+    "notificationProgressDuration_one": "Отдых {{count}} секунда",
+    "notificationProgressDuration_few": "Отдых {{count}} секунды",
+    "notificationProgressDuration_many": "Отдых {{count}} секунд",
+    "notificationProgressDuration_other": "Отдых {{count}} секунды",
     "notificationProgressSetInfo": "Подход {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
   },
   "summary": {

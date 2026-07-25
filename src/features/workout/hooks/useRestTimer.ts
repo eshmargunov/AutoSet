@@ -15,7 +15,7 @@ const FALLBACK_GOAL: Goal = 'hypertrophy';
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 
-// What to log next, for the notification-tray countdown (see
+// What to log next, for the "you're resting" tray reminder (see
 // notifications.ts) — the caller only has this when the set just logged
 // wasn't the exercise's last one, since a following exercise's target
 // weight/reps aren't known at the call site (app/workout/[id]/index.tsx).
@@ -83,23 +83,25 @@ export function useRestTimer(): UseRestTimer {
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
   function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null, context?: RestContext) {
-    storeStart(
-      estimateRestSeconds(goal, mechanic),
-      t('restTimer.notificationTitle'),
-      t('restTimer.notificationBody'),
-      context ? context.exerciseName : t('restTimer.notificationProgressTitle'),
-      (remainingSeconds) => {
-        const secondsLeft = t('restTimer.notificationProgressBody', { count: remainingSeconds });
-        if (!context) return secondsLeft;
-        const setInfo = t('restTimer.notificationProgressSetInfo', {
+    const durationSec = estimateRestSeconds(goal, mechanic);
+    // Static, not a live countdown (see notifications.ts) — just enough
+    // context for the user to remember where they left off when they come
+    // back to the app.
+    const progressBody = context
+      ? t('restTimer.notificationProgressSetInfo', {
           current: context.setNumber,
           total: context.totalSets,
           reps: context.targetReps,
           weight: context.weight,
           unit: t('common:kg'),
-        });
-        return `${setInfo} · ${secondsLeft}`;
-      },
+        })
+      : t('restTimer.notificationProgressDuration', { count: durationSec });
+    storeStart(
+      durationSec,
+      t('restTimer.notificationTitle'),
+      t('restTimer.notificationBody'),
+      context ? context.exerciseName : t('restTimer.notificationProgressTitle'),
+      progressBody,
     );
   }
 
