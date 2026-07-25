@@ -1,5 +1,6 @@
 import 'i18next';
 
+import type catalog from './locales/en/catalog.json';
 import type common from './locales/en/common.json';
 import type enums from './locales/en/enums.json';
 // equipment is keyed by free-exercise-db's own equipment strings, a small
@@ -20,6 +21,7 @@ declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'common';
     resources: {
+      catalog: typeof catalog;
       common: typeof common;
       enums: typeof enums;
       equipment: typeof equipment;

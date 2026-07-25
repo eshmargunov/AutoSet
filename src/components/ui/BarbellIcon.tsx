@@ -1,8 +1,13 @@
+import type { ColorValue } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 type Props = {
   size?: number;
-  color: string;
+  // ColorValue (not plain string) so this can be passed directly as a
+  // Tabs.Screen tabBarIcon (see app/(tabs)/_layout.tsx), which supplies
+  // React Navigation's ColorValue-typed color — matches TabIcons.tsx's
+  // HomeIcon/UserIcon convention.
+  color: ColorValue;
 };
 
 // Loaded-barbell glyph for the onboarding welcome screen's hero icon — filled

@@ -44,6 +44,9 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 8. Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent), which
    autoregulates the *next* session's exercise selection, target sets, and
    starting-weight estimate — see "Session feedback & autoregulation" below
+9. Exercise catalog browsing — a dedicated tab to search/filter the full
+   exercise database directly (not just the auto-generated session list),
+   with a personal favorites shortlist — see "Exercise catalog" below
 
 ## Non-MVP / backlog
 
@@ -87,19 +90,23 @@ instead fully automatic, based on training history (see "Screens" and
 
 ## Navigation
 
-Bottom tab navigation with two tabs — **Home** and **Profile** — alongside the
-workout flow itself (`workout/[id]`), which is pushed on top of the tabs
-rather than being a tab of its own. This replaced an earlier left-side
-drawer-menu design (secondary screens for history/profile, separate from a
-5-screen main flow): workout history turned out to fit naturally as part of
-the Home tab instead of needing its own drawer entry, so the drawer was
-dropped rather than built.
+Bottom tab navigation with three tabs — **Home**, **Exercises**, and
+**Profile** — alongside the workout flow itself (`workout/[id]`), which is
+pushed on top of the tabs rather than being a tab of its own. This replaced
+an earlier left-side drawer-menu design (secondary screens for
+history/profile, separate from a 5-screen main flow): workout history turned
+out to fit naturally as part of the Home tab instead of needing its own
+drawer entry, so the drawer was dropped rather than built. The Exercises tab
+was added later (2026-07-25) as a third tab, between Home and Profile.
 
 - **Home** — start/resume the active workout, and below that, a
   reverse-chronological list of past sessions (date, muscle groups trained,
   duration) — this **is** workout history, there's no separate history
   screen. Tapping a past session opens a read-only detail view (same shape as
   the workout screen, but showing what was actually logged).
+- **Exercises** — a searchable, filterable catalog of the full exercise
+  database (~870 movements), independent of any workout session — see
+  "Exercise catalog" below.
 - **Profile** — optional avatar photo (local-only, `src/features/profile/avatarStorage.ts`),
   name, height, weight, birth date (age is derived, not
   stored), gender, fitness level (beginner / intermediate / advanced), and
@@ -203,6 +210,37 @@ background reminder). Full implementation detail in `ALGORITHM.md` is not
 needed here since this is pure client-side UX, not part of the
 exercise-selection algorithm; see `CLAUDE.md`'s project structure
 (`useRestTimer`, `restTimerStore`, `RestTimerBar`) for where it lives.
+
+## Exercise catalog
+
+A third tab (**Exercises**, added 2026-07-25) lets the user browse the full
+~870-exercise database directly, independent of any workout session — for
+looking something up or bookmarking a movement for later, rather than only
+ever seeing exercises the selection algorithm happens to pick for a session.
+This tab doesn't feed or read from the selection algorithm in any way; it's a
+pure browsing/reference feature.
+
+- **Search** — matches against the exercise name, live as you type.
+- **Filters** — a single "Filters" button opens a bottom sheet with three
+  sections: **Muscles** (6 coarse groups — Chest, Back, Legs, Shoulders,
+  Arms, Abs — collapsing the database's 17 granular muscle tags into
+  something scannable), **Equipment**, and **Category** (strength /
+  stretching / cardio / etc.). Selections within a section combine with OR,
+  sections combine with AND (e.g. Chest+Shoulders muscles, AND Barbell
+  equipment). Active filters show as removable chips under the search box; a
+  live count on the sheet's "Show N exercises" button previews the result
+  before committing.
+- **Favorites** — a personal bookmark list (heart icon per row, plus a
+  "Favorites" toggle to view only bookmarked exercises), backed by its own
+  `user_favorites` table (see DATABASE.md). This is a plain personal
+  shortlist for browsing — **not** the same as the Like/Dislike signal below,
+  which feeds the workout-generation algorithm's scoring. Favoriting an
+  exercise has no effect on session generation.
+- Tapping a row opens the same exercise detail screen used from an active
+  workout (screen 4 above) rather than a separate detail view — its
+  Instructions/History tabs and Like/Dislike controls work identically,
+  just without a "back to workout" affordance (there's no active session to
+  return to from here).
 
 ## Exercise likes/dislikes
 

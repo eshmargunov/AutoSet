@@ -49,7 +49,7 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 
 ## Stage 3 — Design — mostly resolved via decisions, not a Figma pass
 
-- [ ] Figma mockups / sketches — never done; the app was designed directly in code against the theme tokens in `src/theme/tokens.ts` instead. If revisited, scope is the workout flow screens + onboarding + the two tabs (Home, Profile) — not the drawer menu described in the original Stage 0 draft, which wasn't built (see Stage 4 item 6)
+- [ ] Figma mockups / sketches — never done; the app was designed directly in code against the theme tokens in `src/theme/tokens.ts` instead. If revisited, scope is the workout flow screens + onboarding + the three tabs (Home, Exercises, Profile) — not the drawer menu described in the original Stage 0 draft, which wasn't built (see Stage 4 item 6). The Exercises tab (Stage 4 item 13) was itself designed directly against a handoff prototype rather than Figma, following the same code-first pattern.
 - [x] **Theme: dark-only for MVP** (decided 2026-07-22) — no light theme
       work planned; `src/theme/tokens.ts` is already dark-first
       (`background: '#0B0D0C'`), so this confirms current code as the
@@ -131,6 +131,31 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        the onboarding/profile forms; the app only ever needed a first name.
        Cleaned up across onboarding, profile screen, validation, and
        DATABASE.md.
+13. [x] **Exercises tab** (2026-07-25) — new third bottom tab
+       (`app/(tabs)/exercises.tsx`, between Home and Profile): searchable,
+       filterable catalog of all ~870 exercises with a personal favorites
+       shortlist. New `user_favorites` table (migration
+       `0012_bitter_gressill.sql`, `src/features/favorites`) — deliberately
+       separate from `exercise_preferences`, which feeds workout-generation
+       scoring rather than being a browsing bookmark. New
+       `src/features/exercises` (catalog query with SQL-level search/filter/
+       pagination, `useExerciseCatalog`, `ExerciseFilterSheet` bottom sheet
+       for Muscles/Equipment/Category — 6 coarse muscle clusters collapsing
+       the DB's 17 tags). Tapping a row reuses the existing exercise detail
+       screen (`workout/[id]/exercise/[exerciseId]`) via a sentinel session
+       id of 0 rather than duplicating it, with the "back to workout" button
+       label swapped for a plain "back" when there's no active session.
+       On-emulator verification (not just typecheck/lint/test) surfaced two
+       real bugs: (1) the filter sheet's "Show N exercises" button rendered
+       squeezed into a ~34px sliver — `@gorhom/bottom-sheet`'s
+       `BottomSheetScrollView` didn't size correctly nested under a header in
+       this version, fixed by dropping the scroll wrapper (the three filter
+       sections fit within the sheet's snap height without it); (2) the
+       search box matched nothing at all in English — `exercises.json`'s
+       English translation dictionary is intentionally empty (English names
+       are `exercises.name` itself, shown via i18next's `defaultValue`), but
+       search only scanned that dictionary, so the fallback to the raw DB
+       name via a SQL `LIKE` (`getExerciseIdsByNameMatch`) was missing.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 

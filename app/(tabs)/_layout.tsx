@@ -2,13 +2,14 @@ import { Redirect, Tabs } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Text } from '@/components/ui/Text';
 import { HomeIcon, UserIcon } from '@/components/ui/TabIcons';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { colors } from '@/theme/tokens';
 
 export default function TabsLayout() {
-  const { t } = useTranslation(['common', 'home', 'profile']);
+  const { t } = useTranslation(['common', 'home', 'profile', 'catalog']);
   const { user, isLoading } = useCurrentUser();
 
   if (isLoading) {
@@ -40,6 +41,13 @@ export default function TabsLayout() {
         options={{
           title: t('home:title'),
           tabBarIcon: ({ color, size }) => <HomeIcon color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="exercises"
+        options={{
+          title: t('catalog:tab_title'),
+          tabBarIcon: ({ color, size }) => <BarbellIcon size={size} color={color} />,
         }}
       />
       <Tabs.Screen
