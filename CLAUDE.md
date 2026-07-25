@@ -32,8 +32,10 @@ Platforms: Android (priority), iOS (later). Single codebase.
 ```
 gym-app/
 ├── app/                    # Screens and routes (expo-router, file = route)
-│   ├── (tabs)/              # Bottom tab navigation — Home + Profile only, no drawer
+│   ├── (tabs)/              # Bottom tab navigation — Home + Exercises + Profile, no drawer
 │   │   ├── index.tsx        # Home: start/resume workout + inline session history list
+│   │   ├── exercises.tsx    # Exercises: searchable/filterable catalog of all exercises,
+│   │   │                    # favorites toggle per row — see src/features/exercises
 │   │   └── profile.tsx      # Profile: view/edit, workout count, language
 │   ├── workout/[id]/
 │   │   ├── index.tsx         # Active/completed workout screen (exercise list + logging)
@@ -48,7 +50,12 @@ gym-app/
 │   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
 │   │   ├── profile/            # profile CRUD, validation, stats
 │   │   ├── onboarding/          # onboarding wizard state
-│   │   └── progress/             # per-exercise history/trend (the exercise detail "History" tab)
+│   │   ├── progress/             # per-exercise history/trend (the exercise detail "History" tab)
+│   │   ├── exercises/              # catalog query (search/filter/pagination), useExerciseCatalog,
+│   │   │                           # ExerciseFilterSheet — powers app/(tabs)/exercises.tsx
+│   │   └── favorites/               # user_favorites CRUD + useFavorites — a personal bookmark
+│   │                                # list, separate from exercisePreferences (which feeds
+│   │                                # workout-generation scoring, not just browsing)
 │   ├── db/                  # DB schema, migrations, drizzle client, seed
 │   │   ├── schema.ts
 │   │   ├── client.ts
@@ -163,6 +170,11 @@ npm run typecheck    # type check
       app is backgrounded when the timer ends; suppressed in foreground since
       the in-app bar already shows completion), not a general notification
       system. `src/utils/notifications.ts`, `expo-notifications`.
+- [x] Exercises tab — third bottom tab: searchable/filterable catalog of all
+      ~870 exercises (search box, muscle/equipment/category filter sheet,
+      favorites), tapping a row reuses the existing exercise detail screen
+      rather than duplicating it. `app/(tabs)/exercises.tsx`,
+      `src/features/exercises`, `src/features/favorites`.
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).

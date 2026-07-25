@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { Storage } from 'expo-sqlite/kv-store';
 
+import enCatalog from './locales/en/catalog.json';
 import enCommon from './locales/en/common.json';
 import enEnums from './locales/en/enums.json';
 import enEquipment from './locales/en/equipment.json';
@@ -14,6 +15,7 @@ import enMuscleGroups from './locales/en/muscleGroups.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enProfile from './locales/en/profile.json';
 import enWorkout from './locales/en/workout.json';
+import ruCatalog from './locales/ru/catalog.json';
 import ruCommon from './locales/ru/common.json';
 import ruEnums from './locales/ru/enums.json';
 import ruEquipment from './locales/ru/equipment.json';
@@ -32,6 +34,7 @@ const LANGUAGE_STORAGE_KEY = 'app_language';
 
 const resources = {
   en: {
+    catalog: enCatalog,
     common: enCommon,
     enums: enEnums,
     equipment: enEquipment,
@@ -44,6 +47,7 @@ const resources = {
     workout: enWorkout,
   },
   ru: {
+    catalog: ruCatalog,
     common: ruCommon,
     enums: ruEnums,
     equipment: ruEquipment,

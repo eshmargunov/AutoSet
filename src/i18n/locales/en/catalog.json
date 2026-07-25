@@ -1,0 +1,28 @@
+{
+  "tab_title": "Exercises",
+  "search_placeholder": "Search exercise",
+  "search_clear": "Clear search",
+  "favorites": "Favorites",
+  "favoriteAddAccessibility": "Add to favorites",
+  "favoriteRemoveAccessibility": "Remove from favorites",
+  "filters": "Filters",
+  "filter_reset": "Reset",
+  "filter_apply_one": "Show {{count}} exercise",
+  "filter_apply_other": "Show {{count}} exercises",
+  "section_muscles": "Muscles",
+  "section_equipment": "Equipment",
+  "section_category": "Category",
+  "count_one": "{{count}} exercise",
+  "count_other": "{{count}} exercises",
+  "empty_title": "Nothing found",
+  "empty_hint_query": "Try a different search or remove a filter.",
+  "empty_hint_default": "This selection is empty right now.",
+  "muscleClusters": {
+    "chest": "Chest",
+    "back": "Back",
+    "legs": "Legs",
+    "shoulders": "Shoulders",
+    "arms": "Arms",
+    "abdominals": "Abs"
+  }
+}

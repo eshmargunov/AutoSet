@@ -1,0 +1,32 @@
+{
+  "tab_title": "Упражнения",
+  "search_placeholder": "Поиск упражнения",
+  "search_clear": "Очистить поиск",
+  "favorites": "Избранное",
+  "favoriteAddAccessibility": "Добавить в избранное",
+  "favoriteRemoveAccessibility": "Убрать из избранного",
+  "filters": "Фильтры",
+  "filter_reset": "Сбросить",
+  "filter_apply_one": "Показать {{count}} упражнение",
+  "filter_apply_few": "Показать {{count}} упражнения",
+  "filter_apply_many": "Показать {{count}} упражнений",
+  "filter_apply_other": "Показать {{count}} упражнения",
+  "section_muscles": "Мышцы",
+  "section_equipment": "Оборудование",
+  "section_category": "Категория",
+  "count_one": "{{count}} упражнение",
+  "count_few": "{{count}} упражнения",
+  "count_many": "{{count}} упражнений",
+  "count_other": "{{count}} упражнения",
+  "empty_title": "Ничего не найдено",
+  "empty_hint_query": "Попробуйте другой запрос или снимите фильтр.",
+  "empty_hint_default": "В этой подборке пока пусто.",
+  "muscleClusters": {
+    "chest": "Грудь",
+    "back": "Спина",
+    "legs": "Ноги",
+    "shoulders": "Плечи",
+    "arms": "Руки",
+    "abdominals": "Пресс"
+  }
+}

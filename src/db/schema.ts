@@ -120,6 +120,26 @@ export const userEquipment = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.equipment] })],
 );
 
+// A user's bookmark on an exercise, surfaced as the heart toggle in the
+// Exercises tab catalog (app/(tabs)/exercises.tsx) — separate from
+// exercisePreferences above: that table feeds the workout-generation
+// algorithm's scoring (liked/less_preferred/disliked), this one is just a
+// personal shortlist for browsing the catalog and has no effect on session
+// generation.
+export const userFavorites = sqliteTable(
+  'user_favorites',
+  {
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.exerciseId] })],
+);
+
 // Rule-based deload recommendation state — one row per user (like `users`
 // itself; MVP is single-user, so no composite key needed). See
 // ALGORITHM.md §1h: src/features/workout/deload.ts's
@@ -211,7 +231,13 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   workoutSessions: many(workoutSessions),
   exercisePreferences: many(exercisePreferences),
   equipment: many(userEquipment),
+  favorites: many(userFavorites),
   deloadState: one(userDeloadState, { fields: [users.id], references: [userDeloadState.userId] }),
+}));
+
+export const userFavoritesRelations = relations(userFavorites, ({ one }) => ({
+  user: one(users, { fields: [userFavorites.userId], references: [users.id] }),
+  exercise: one(exercises, { fields: [userFavorites.exerciseId], references: [exercises.id] }),
 }));
 
 export const userEquipmentRelations = relations(userEquipment, ({ one }) => ({

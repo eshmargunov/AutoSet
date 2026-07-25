@@ -276,7 +276,15 @@ export default function ExerciseDetailScreen() {
               </Text>
             </Pressable>
 
-            <Button label={t('workout:detail.backToWorkout')} variant="secondary" onPress={() => router.back()} />
+            <Button
+              // Reached from the Exercises tab catalog (no active workout
+              // session — see NO_SESSION_ID in app/(tabs)/exercises.tsx),
+              // "back to workout" would be a misleading label since there's
+              // no workout to return to.
+              label={session ? t('workout:detail.backToWorkout') : t('common:back')}
+              variant="secondary"
+              onPress={() => router.back()}
+            />
           </>
         ) : (
           <ExerciseHistoryTab userId={user?.id} exerciseId={exercise.id} />

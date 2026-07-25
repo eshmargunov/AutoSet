@@ -22,5 +22,14 @@
     "strength": "Fewer reps, more compound lifts.",
     "hypertrophy": "Compounds + isolation, moderate volume for size.",
     "endurance": "More reps at lighter weight."
+  },
+  "category": {
+    "strength": "Strength",
+    "stretching": "Stretching",
+    "plyometrics": "Plyometrics",
+    "strongman": "Strongman",
+    "powerlifting": "Powerlifting",
+    "cardio": "Cardio",
+    "olympic weightlifting": "Olympic weightlifting"
   }
 }

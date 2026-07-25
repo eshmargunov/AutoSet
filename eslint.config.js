@@ -4,7 +4,7 @@ const globals = require('globals');
 
 module.exports = [
   {
-    ignores: ['dist/*', '.expo/*', 'drizzle/*', '**/*.generated.ts'],
+    ignores: ['dist/*', '.expo/*', 'drizzle/*', '**/*.generated.ts', 'design_handoff_exercises_tab/*'],
   },
   ...expoConfig,
   {
