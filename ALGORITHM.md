@@ -56,7 +56,38 @@ vertical + one horizontal pull; shoulders = press + side raise + rear delt
 
 ### Session ordering
 
-Compounds first, isolation after (`orderSession`).
+Compounds first, isolation after (`orderSession`) — applied *within* one
+muscle group's picks. On top of that, a session-wide pass
+(`finalizeSessionComposition`, added 2026-07-26 from on-device feedback)
+runs once after every group's picks are in:
+
+1. **Exactly `TARGET_STAPLE_COUNT` (2) staples per session.** If the natural
+   per-group picks land on fewer, it swaps in the best available staple
+   candidate from a group that has one, replacing that group's own
+   lowest-relevance non-staple pick (never across groups — a chest slot only
+   ever becomes a different chest exercise). If there are more than 2, the
+   lowest-relevance excess staples get swapped back down the same way.
+   Degrades gracefully if a session's pools genuinely can't reach 2 (e.g. an
+   adductors/abductors-only slot has no staple candidate at all) — no error,
+   just whatever count is achievable.
+2. **Final order: staples first, then everything else** — except exercises
+   from `ALWAYS_LAST_MUSCLE_GROUPS` (currently just abdominals, since it
+   joined the Push rotation entry per §6 item 1's follow-up), which always
+   sort last regardless of their own priority. That's a deliberate override:
+   the more specific "abs always last" rule beats the general "staples
+   first" rule for that one slot.
+
+This fix also closed a latent ordering bug: `getMuscleGroupsByNames` (api.ts)
+queried muscle groups with a plain `WHERE name IN (...)`, whose result order
+isn't guaranteed to match the input array — in practice SQLite returned rows
+by `muscle_groups.id` ascending, and `abdominals` is id 1 (seeded first),
+so it silently sorted *first* in a Push session regardless of where it sat
+in `rotation.ts`'s `muscleNames` array. Since `distributeExerciseCounts`
+assigns its "+1" remainder slot to array index 0, this meant abs was
+silently getting **2** exercises instead of 1, and appearing first instead
+of last — exactly the two symptoms reported. Fixed by reordering the query
+result to match the input `names` array explicitly before anything reads
+group order.
 
 ### The three knobs
 

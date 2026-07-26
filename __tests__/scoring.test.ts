@@ -5,8 +5,10 @@
 
 import { MUSCLE_GROUP_ROTATION } from '../src/features/workout/rotation';
 import {
+  ALWAYS_LAST_MUSCLE_GROUPS,
   buildWorkout,
   distributeExerciseCounts,
+  finalizeSessionComposition,
   MAX_SESSION_EXERCISES,
   MIN_SESSION_EXERCISES,
   orderSession,
@@ -15,7 +17,9 @@ import {
   smoothFeedback,
   softmaxSample,
   splitPreferences,
+  TARGET_STAPLE_COUNT,
   type Exercise,
+  type GroupSelection,
   type MuscleGroupRequest,
   type WorkoutContext,
 } from '../src/features/workout/scoring';
@@ -668,5 +672,112 @@ describe('recency/temperature tuning', () => {
     // ...but the penalty decays: by 2 sessions later the staple should be
     // back in favor, close to its unconditional rate.
     expect(stapleSession3Rate).toBeGreaterThan(0.5);
+  });
+});
+
+describe('finalizeSessionComposition', () => {
+  const ctx = makeContext();
+
+  test('swaps in staples until the session hits TARGET_STAPLE_COUNT, from groups that have one', () => {
+    const chestNonStaple = makeExercise({ id: 'chest-iso', priority: 2, mechanic: 'isolation' });
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3, mechanic: 'compound' });
+    const shouldersNonStaple = makeExercise({ id: 'shoulders-iso', priority: 2, primaryMuscles: ['shoulders'] });
+    const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });
+    const tricepsOnly = makeExercise({ id: 'triceps-only', priority: 2, primaryMuscles: ['triceps'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestNonStaple], candidates: [chestNonStaple, chestStaple] },
+      { groupName: 'shoulders', picked: [shouldersNonStaple], candidates: [shouldersNonStaple, shouldersStaple] },
+      { groupName: 'triceps', picked: [tricepsOnly], candidates: [tricepsOnly] }, // no staple candidate at all
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    const staples = result.filter((e) => e.priority === 3);
+    expect(staples).toHaveLength(TARGET_STAPLE_COUNT);
+    expect(staples.map((e) => e.id).sort()).toEqual(['chest-staple', 'shoulders-staple']);
+    // The group with no staple candidate keeps its original pick untouched.
+    expect(result.some((e) => e.id === 'triceps-only')).toBe(true);
+  });
+
+  test('demotes excess staples back down to TARGET_STAPLE_COUNT', () => {
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+    const chestIso = makeExercise({ id: 'chest-iso', priority: 2 });
+    const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });
+    const shouldersIso = makeExercise({ id: 'shoulders-iso', priority: 2, primaryMuscles: ['shoulders'] });
+    const tricepsStaple = makeExercise({ id: 'triceps-staple', priority: 3, primaryMuscles: ['triceps'] });
+    const tricepsIso = makeExercise({ id: 'triceps-iso', priority: 2, primaryMuscles: ['triceps'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestStaple], candidates: [chestStaple, chestIso] },
+      { groupName: 'shoulders', picked: [shouldersStaple], candidates: [shouldersStaple, shouldersIso] },
+      { groupName: 'triceps', picked: [tricepsStaple], candidates: [tricepsStaple, tricepsIso] },
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    expect(result.filter((e) => e.priority === 3)).toHaveLength(TARGET_STAPLE_COUNT);
+  });
+
+  test('leaves the count as-is when it already matches (no unnecessary swaps)', () => {
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+    const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });
+    const tricepsIso = makeExercise({ id: 'triceps-iso', priority: 2, primaryMuscles: ['triceps'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestStaple], candidates: [chestStaple] },
+      { groupName: 'shoulders', picked: [shouldersStaple], candidates: [shouldersStaple] },
+      { groupName: 'triceps', picked: [tricepsIso], candidates: [tricepsIso] },
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    expect(result.map((e) => e.id).sort()).toEqual(['chest-staple', 'shoulders-staple', 'triceps-iso']);
+  });
+
+  test('orders staples first, non-staples second', () => {
+    const chestIso = makeExercise({ id: 'chest-iso', priority: 2 });
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+    const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestIso, chestStaple], candidates: [chestIso, chestStaple] },
+      { groupName: 'shoulders', picked: [shouldersStaple], candidates: [shouldersStaple] },
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    expect(result.map((e) => e.id)).toEqual(['chest-staple', 'shoulders-staple', 'chest-iso']);
+  });
+
+  test('abs (ALWAYS_LAST_MUSCLE_GROUPS) always sorts last, even when it is a staple', () => {
+    expect(ALWAYS_LAST_MUSCLE_GROUPS.has('abdominals')).toBe(true);
+
+    const chestIso = makeExercise({ id: 'chest-iso', priority: 2 });
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+    const abStaple = makeExercise({ id: 'ab-staple', priority: 3, primaryMuscles: ['abdominals'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestIso, chestStaple], candidates: [chestIso, chestStaple] },
+      { groupName: 'abdominals', picked: [abStaple], candidates: [abStaple] },
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    // ab-staple is a staple but must still land last, "always last" beating "staples first".
+    expect(result[result.length - 1].id).toBe('ab-staple');
+    expect(result.map((e) => e.id)).toEqual(['chest-staple', 'chest-iso', 'ab-staple']);
+  });
+
+  test('never swaps a staple in from a different muscle group', () => {
+    const legsIso = makeExercise({ id: 'legs-iso', priority: 2, primaryMuscles: ['quadriceps'] });
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+
+    // Only the chest group has a staple candidate; legs' own pool has none.
+    const groups: GroupSelection[] = [
+      { groupName: 'legs', picked: [legsIso], candidates: [legsIso] },
+      { groupName: 'chest', picked: [], candidates: [chestStaple] },
+    ];
+
+    const result = finalizeSessionComposition(groups, ctx);
+    // Can't reach TARGET_STAPLE_COUNT without crossing groups — degrades
+    // gracefully (0 staples) rather than borrowing chest's staple for legs.
+    expect(result.filter((e) => e.priority === 3)).toHaveLength(0);
+    expect(result.map((e) => e.id)).toEqual(['legs-iso']);
   });
 });

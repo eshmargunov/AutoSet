@@ -246,6 +246,22 @@ backlog" entry for what's still deferred beyond this.
       123 now-removed exercises) — low urgency (everything still works fine
       either way, just not offline-/APK-size-optimized) so left for a
       deliberate step rather than done as a side effect here.
+- [x] **Session composition: exactly 2 staples first, exactly one ab exercise
+      last** (2026-07-26) — from actually using the app: the abs exercise
+      added to Push the day before was showing up first and doubled up
+      instead of last and singular. Root cause: `getMuscleGroupsByNames`
+      (api.ts) didn't preserve the order of the rotation entry's
+      `muscleNames` array — SQLite returned muscle groups by id ascending,
+      and `abdominals` happens to be id 1, so it always sorted first
+      regardless of where `rotation.ts` placed it, throwing off both
+      `distributeExerciseCounts`' remainder-slot assignment (abs got 2
+      instead of 1) and position ordering (abs got position 0 instead of
+      last). Fixed, plus a new session-wide `finalizeSessionComposition`
+      pass (`scoring.ts`) guarantees every session — Push, Pull, or Legs —
+      has exactly `TARGET_STAPLE_COUNT` (2) priority-3 staples sorted first,
+      swapping within a muscle group's own candidate pool if the natural
+      picks miss the target. See ALGORITHM.md's "Session ordering" section
+      for the full mechanism.
 
 ## Backlog (from the 2026-07-17 competitor-analysis planning session)
 

@@ -254,6 +254,41 @@ describe('workout/api', () => {
     expect(detail!.exercises.every((e) => e.exercise.equipment === 'machine')).toBe(true);
   });
 
+  // On-device feedback (2026-07-26): every session should have exactly 2
+  // staple (priority 3) exercises, sorted first, and exactly one ab
+  // exercise, sorted last — see finalizeSessionComposition (scoring.ts).
+  // Each muscle group below has at least one staple candidate except
+  // abdominals (none), so pickForGroup's inherent randomness can still land
+  // on 0-3 staples before finalization — the assertions only rely on what
+  // finalization guarantees, not on which specific candidates got picked.
+  test('startWorkoutSession always has exactly 2 staples (sorted first) and exactly one ab exercise (sorted last)', async () => {
+    const userId = await insertUser();
+    const pushNames = MUSCLE_GROUP_ROTATION[0].muscleNames; // chest, shoulders, triceps, abdominals
+    const muscleGroupIds = await insertMuscleGroups(pushNames);
+
+    for (const group of ['chest', 'shoulders', 'triceps']) {
+      await insertExercisesForMuscleGroup(muscleGroupIds.get(group)!, `${group}-staple`, 1, { priority: 3 });
+      await insertExercisesForMuscleGroup(muscleGroupIds.get(group)!, `${group}-iso`, 2, { priority: 2 });
+    }
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('abdominals')!, 'abdominals-iso', 3, { priority: 2 });
+
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+    const exercises = detail!.exercises;
+
+    const abExercises = exercises.filter((e) => e.exercise.id.startsWith('abdominals-iso'));
+    expect(abExercises).toHaveLength(1);
+    expect(exercises[exercises.length - 1].exercise.id).toBe(abExercises[0].exercise.id);
+
+    const staples = exercises.filter((e) => e.exercise.priority === 3);
+    expect(staples).toHaveLength(2);
+    // Staples occupy exactly the first N positions (N = staple count),
+    // i.e. no non-staple appears before a staple.
+    const priorities = exercises.map((e) => e.exercise.priority);
+    expect(priorities.slice(0, staples.length).every((p) => p === 3)).toBe(true);
+    expect(priorities.slice(staples.length).every((p) => p !== 3)).toBe(true);
+  });
+
   describe('getMuscleGroupRecoveryContext', () => {
     test('no completed sessions yields an empty map', async () => {
       const userId = await seedDefaultWorld(3);

@@ -340,6 +340,116 @@ export function distributeExerciseCounts(groupCount: number): number[] {
   return Array.from({ length: groupCount }, (_, i) => base + (i < remainder ? 1 : 0));
 }
 
+// ---------- Session-wide composition (staple quota + fixed ordering) -----
+//
+// Per-group selection above (pickForGroup/orderSession) treats each muscle
+// group independently — priority is just one factor among several in
+// scoreExercise, so there's no guarantee on how many priority-3 STAPLES land
+// in a session, and ordering only sorts compound-before-isolation *within* a
+// group. On-device feedback (2026-07-26) asked for two session-wide
+// guarantees on top of that: exactly TARGET_STAPLE_COUNT staples per
+// session, sorted first; and exercises from ALWAYS_LAST_MUSCLE_GROUPS
+// (currently just abs, added to Push that same day) always sorted last
+// regardless of their own priority. This runs once per session, after all
+// per-group picks are in, as a corrective pass — not a rewrite of the
+// per-group scoring/sampling above.
+
+export const TARGET_STAPLE_COUNT = 2;
+
+// Exercises from these DB muscle groups always sort last in the session,
+// even if one happens to be a staple (the "always last" placement rule wins
+// over "staples first" for this specific slot — it's a stronger, more
+// specific rule). Currently just abs: trained every session regardless of
+// Push/Pull/Legs rotation day would be the natural next step for a group
+// here, but today abs only ever appears on Push (rotation.ts), so this set
+// only ever matches that one slot.
+export const ALWAYS_LAST_MUSCLE_GROUPS = new Set(['abdominals']);
+
+const isStaple = (e: Exercise): boolean => e.priority === 3;
+
+export interface GroupSelection {
+  groupName: string;   // DB muscle_groups.name, e.g. 'abdominals'
+  picked: Exercise[];   // this group's chosen exercises (pre-finalization)
+  candidates: Exercise[]; // this group's full eligible-by-equipment pool (superset of picked), for swap-in/out
+}
+
+interface Slot {
+  groupIdx: number;
+  exercise: Exercise;
+}
+
+/**
+ * Swaps picks (never across groups — a chest slot can only become a
+ * different chest exercise) until the session has exactly
+ * TARGET_STAPLE_COUNT staples, preferring to touch the lowest-relevance
+ * slot/staple first. Falls short gracefully (doesn't throw) if a session's
+ * pools genuinely can't reach the target — e.g. a muscle group with no
+ * staple exercise at all (adductors/abductors have none) just contributes
+ * nothing to the swap-in search, same as if its pool were exhausted.
+ */
+function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: WorkoutContext): Slot[] {
+  const next = [...slots];
+  const usedIds = () => new Set(next.map((s) => s.exercise.id));
+  const eligible = (e: Exercise) => Number.isFinite(scoreExercise(e, ctx)) && !ctx.dislikes.has(e.id);
+
+  let stapleCount = next.filter((s) => isStaple(s.exercise)).length;
+
+  if (stapleCount < TARGET_STAPLE_COUNT) {
+    for (let gi = 0; gi < groups.length && stapleCount < TARGET_STAPLE_COUNT; gi++) {
+      const used = usedIds();
+      const bestStapleCandidate = groups[gi].candidates
+        .filter((c) => isStaple(c) && eligible(c) && !used.has(c.id))
+        .sort((a, b) => scoreExercise(b, ctx) - scoreExercise(a, ctx))[0];
+      if (!bestStapleCandidate) continue;
+
+      const groupNonStapleSlots = next
+        .map((s, i) => ({ s, i }))
+        .filter(({ s }) => s.groupIdx === gi && !isStaple(s.exercise));
+      if (groupNonStapleSlots.length === 0) continue; // whole group already staples-only
+
+      const worst = groupNonStapleSlots.sort((a, b) => scoreExercise(a.s.exercise, ctx) - scoreExercise(b.s.exercise, ctx))[0];
+      next[worst.i] = { groupIdx: gi, exercise: bestStapleCandidate };
+      stapleCount++;
+    }
+  } else if (stapleCount > TARGET_STAPLE_COUNT) {
+    const stapleSlotsByRelevance = next
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => isStaple(s.exercise))
+      .sort((a, b) => scoreExercise(a.s.exercise, ctx) - scoreExercise(b.s.exercise, ctx));
+
+    let excess = stapleCount - TARGET_STAPLE_COUNT;
+    for (const { s, i } of stapleSlotsByRelevance) {
+      if (excess <= 0) break;
+      const used = usedIds();
+      const bestNonStapleCandidate = groups[s.groupIdx].candidates
+        .filter((c) => !isStaple(c) && eligible(c) && !used.has(c.id))
+        .sort((a, b) => scoreExercise(b, ctx) - scoreExercise(a, ctx))[0];
+      if (!bestNonStapleCandidate) continue; // group has no non-staple alternative; leave it
+
+      next[i] = { groupIdx: s.groupIdx, exercise: bestNonStapleCandidate };
+      excess--;
+    }
+  }
+
+  return next;
+}
+
+/**
+ * Session-wide finalization pass — see the section comment above. Call once
+ * per session, after every muscle group's picks are in.
+ */
+export function finalizeSessionComposition(groups: GroupSelection[], ctx: WorkoutContext): Exercise[] {
+  const initialSlots: Slot[] = groups.flatMap((g, gi) => g.picked.map((exercise) => ({ groupIdx: gi, exercise })));
+  const finalSlots = enforceStapleCount(initialSlots, groups, ctx);
+
+  const rank = (s: Slot): number => {
+    if (ALWAYS_LAST_MUSCLE_GROUPS.has(groups[s.groupIdx].groupName)) return 2;
+    return isStaple(s.exercise) ? 0 : 1;
+  };
+
+  return [...finalSlots].sort((a, b) => rank(a) - rank(b)).map((s) => s.exercise);
+}
+
 // ---------- Preference rows -> WorkoutContext.likes / .dislikes ----------
 
 /**

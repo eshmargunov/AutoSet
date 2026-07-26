@@ -29,6 +29,7 @@ import { MUSCLE_GROUP_ROTATION } from './rotation';
 import type { RotationKey } from './rotation';
 import {
   distributeExerciseCounts,
+  finalizeSessionComposition,
   orderSession,
   pickForGroup,
   RECENCY_HISTORY_LENGTH,
@@ -39,6 +40,7 @@ import {
 } from './scoring';
 import type {
   Exercise as ScoringExercise,
+  GroupSelection,
   Level as ScoringLevel,
   SessionRecord,
   WorkoutContext,
@@ -65,14 +67,23 @@ async function getMuscleGroupIdsByNames(names: readonly string[]): Promise<numbe
 
 // Like getMuscleGroupIdsByNames, but keeps each id paired with its name —
 // startWorkoutSession needs the name (not just the id) to look up that
-// group's weekly-volume landmark (volumeLandmarks.ts), and `inArray`'s
-// result order isn't guaranteed to match the input `names` order, so a
-// separate id-only array couldn't safely be zipped back against `names`.
+// group's weekly-volume landmark (volumeLandmarks.ts). `inArray`'s result
+// order isn't guaranteed to match the input `names` order (in practice
+// SQLite returns rows by rowid, i.e. muscle_groups.id ascending — 'abdominals'
+// is id 1, so it sorted first regardless of where it sits in a rotation
+// entry's muscleNames array), so the result is explicitly reordered to match
+// `names` before returning. This matters beyond display: startWorkoutSession
+// feeds this array's order straight into distributeExerciseCounts (which
+// muscle group gets the "+1" remainder slot) and into finalizeSessionComposition's
+// last-group pinning (scoring.ts) — both silently broke once abs joined the
+// Push rotation entry until this was fixed (2026-07-26).
 async function getMuscleGroupsByNames(names: readonly string[]): Promise<{ id: number; name: string }[]> {
-  return db
+  const rows = await db
     .select({ id: muscleGroups.id, name: muscleGroups.name })
     .from(muscleGroups)
     .where(inArray(muscleGroups.name, names as string[]));
+  const byName = new Map(rows.map((r) => [r.name, r]));
+  return names.map((n) => byName.get(n)).filter((r): r is { id: number; name: string } => r != null);
 }
 
 async function determineNextRotationEntry(userId: number) {
@@ -537,12 +548,22 @@ async function selectExercisesForMuscleGroup(
   muscleGroupId: number,
   count: number,
   excludeIds: ReadonlySet<string>,
-): Promise<Exercise[]> {
+): Promise<{ picked: ScoringExercise[]; candidates: ScoringExercise[]; poolById: Map<string, Exercise> }> {
   const { scoringPool, poolById } = await buildScoringPool(muscleGroupId, excludeIds);
-  if (scoringPool.length === 0) return [];
+  if (scoringPool.length === 0) return { picked: [], candidates: [], poolById };
 
   const picked = orderSession(pickForGroup(scoringPool, ctx, count));
-  return picked.map((e) => poolById.get(e.id)!);
+  return {
+    picked,
+    // Full eligible-by-equipment pool (superset of picked) — lets
+    // finalizeSessionComposition (scoring.ts) swap in/out a staple within
+    // this same group without a second DB round-trip. Kept in scoring.ts's
+    // leaner Exercise shape (has primaryMuscles, needed by scoreExercise) —
+    // poolById below resolves a final pick back to the DB-row shape
+    // targetsFor/storage need.
+    candidates: scoringPool,
+    poolById,
+  };
 }
 
 export async function getInProgressSession(userId: number): Promise<{ id: number } | null> {
@@ -615,12 +636,30 @@ export async function startWorkoutSession(userId: number): Promise<number> {
   // through the loop so a later group in the same session can't re-pick an
   // exercise an earlier group already claimed.
   const usedExerciseIds = new Set<string>();
-  const selectedByGroup: Exercise[][] = [];
+  const groupSelections: GroupSelection[] = [];
+  const combinedPoolById = new Map<string, Exercise>();
   for (let i = 0; i < muscleGroupIds.length; i++) {
-    const selected = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i], usedExerciseIds);
-    for (const exercise of selected) usedExerciseIds.add(exercise.id);
-    selectedByGroup.push(selected);
+    const { picked, candidates, poolById } = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i], usedExerciseIds);
+    for (const exercise of picked) usedExerciseIds.add(exercise.id);
+    for (const [id, exercise] of poolById) combinedPoolById.set(id, exercise);
+    groupSelections.push({ groupName: muscleGroupRows[i].name, picked, candidates });
   }
+
+  // Session-wide corrective pass (exactly-2-staples quota, staples-first /
+  // abs-always-last ordering) — see scoring.ts's section comment. Runs after
+  // every group's picks are in since it can swap an exercise for a same-group
+  // alternative to hit the quota. Operates on scoring.ts's leaner Exercise
+  // shape (has primaryMuscles, needed by scoreExercise) — combinedPoolById
+  // resolves each ordered id back to the DB-row shape targetsFor/storage need.
+  const orderedExerciseIds = finalizeSessionComposition(groupSelections, ctx).map((e) => e.id);
+  // Built from `candidates` (not `picked`) since finalizeSessionComposition
+  // can swap in an exercise that wasn't in the original per-group pick —
+  // always from that same group's candidate pool, though, so every possible
+  // post-swap exercise is guaranteed to resolve here.
+  const groupIndexByExerciseId = new Map<string, number>();
+  groupSelections.forEach((g, gi) => {
+    for (const e of g.candidates) groupIndexByExerciseId.set(e.id, gi);
+  });
 
   // One volumeStatus per group (not per exercise) — every exercise selected
   // for a given DB muscle group shares that group's weekly-volume standing,
@@ -647,18 +686,18 @@ export async function startWorkoutSession(userId: number): Promise<number> {
       .run();
 
     let position = 0;
-    for (let i = 0; i < selectedByGroup.length; i++) {
-      for (const exercise of selectedByGroup[i]) {
-        tx.insert(workoutExercises)
-          .values({
-            sessionId: session.id,
-            exerciseId: exercise.id,
-            position: position++,
-            ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[i], deloadState.status === 'active'),
-            completed: false,
-          })
-          .run();
-      }
+    for (const exerciseId of orderedExerciseIds) {
+      const exercise = combinedPoolById.get(exerciseId)!;
+      const groupIdx = groupIndexByExerciseId.get(exerciseId)!;
+      tx.insert(workoutExercises)
+        .values({
+          sessionId: session.id,
+          exerciseId: exercise.id,
+          position: position++,
+          ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[groupIdx], deloadState.status === 'active'),
+          completed: false,
+        })
+        .run();
     }
 
     return session.id;
