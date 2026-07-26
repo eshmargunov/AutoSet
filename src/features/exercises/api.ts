@@ -13,8 +13,10 @@ export type ExerciseCatalogFilters = {
   equipment: string[];
   categories: string[];
   // Present only when the "Favorites" toggle is on — an explicit id list
-  // rather than a userId, so this feature stays decoupled from the
-  // favorites table/schema (see features/favorites).
+  // rather than a userId, so this feature stays decoupled from wherever the
+  // caller sources it (workout/hooks/useLikedExercises — "favorite" is the
+  // same signal as exercisePreferences.preference === 'liked', not a
+  // separate table).
   favoriteIds?: string[];
   // Present only while there's an active search query — precomputed by the
   // caller from the localized exercises.json name dictionary (see

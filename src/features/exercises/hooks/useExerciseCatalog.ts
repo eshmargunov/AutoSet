@@ -2,8 +2,8 @@ import type { i18n as I18nInstance } from 'i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useFavorites } from '@/features/favorites/hooks/useFavorites';
 import { getAllEquipmentTypes } from '@/features/profile/api';
+import { useLikedExercises } from '@/features/workout/hooks/useLikedExercises';
 
 import {
   getAllExerciseCategories,
@@ -67,7 +67,10 @@ async function computeSearchIds(query: string, i18n: I18nInstance): Promise<stri
 
 export function useExerciseCatalog(userId: number | undefined): UseExerciseCatalog {
   const { i18n } = useTranslation();
-  const favorites = useFavorites(userId);
+  // "Favorite" is deliberately the same signal as the exercise detail
+  // screen's "Recommend more" (like) button, not a separate bookmark list —
+  // see useLikedExercises.
+  const favorites = useLikedExercises(userId);
 
   const [query, setQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -88,7 +91,7 @@ export function useExerciseCatalog(userId: number | undefined): UseExerciseCatal
   const [loadedPages, setLoadedPages] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  const favoriteIdsFilter = favoritesOnly ? Array.from(favorites.favoriteIds) : undefined;
+  const favoriteIdsFilter = favoritesOnly ? Array.from(favorites.likedIds) : undefined;
 
   const buildFilters = useCallback(
     (searchIds: string[] | undefined): ExerciseCatalogFilters => ({
@@ -102,7 +105,7 @@ export function useExerciseCatalog(userId: number | undefined): UseExerciseCatal
     // (favoritesOnly + the underlying Set reference) actually needs to
     // invalidate this callback, so those are what's listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [muscleClusters, equipment, categories, favoritesOnly, favorites.favoriteIds],
+    [muscleClusters, equipment, categories, favoritesOnly, favorites.likedIds],
   );
 
   // A string fingerprint of the committed filters — used, rather than an
@@ -165,12 +168,12 @@ export function useExerciseCatalog(userId: number | undefined): UseExerciseCatal
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [favoritesOnly, favorites.favoriteIds, query, i18n],
+    [favoritesOnly, favorites.likedIds, query, i18n],
   );
 
   const items: ExerciseCatalogItem[] = useMemo(
-    () => rows.map((row) => ({ ...row, isFavorite: favorites.favoriteIds.has(row.id) })),
-    [rows, favorites.favoriteIds],
+    () => rows.map((row) => ({ ...row, isFavorite: favorites.likedIds.has(row.id) })),
+    [rows, favorites.likedIds],
   );
 
   return {

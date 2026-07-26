@@ -1012,6 +1012,20 @@ export async function getExercisePreference(userId: number, exerciseId: string):
   return row?.preference ?? null;
 }
 
+// Bulk form of getExercisePreference, filtered to 'liked' — backs the
+// Exercises tab catalog's favorite heart/toggle (src/features/exercises),
+// which is deliberately the *same* signal as the "Recommend more" button on
+// the exercise detail screen, not a separate bookmark list: liking an
+// exercise from either place favorites it in the other. See ALGORITHM.md
+// §1c for how 'liked' also feeds workout-generation scoring.
+export async function getLikedExerciseIds(userId: number): Promise<Set<string>> {
+  const rows = await db
+    .select({ exerciseId: exercisePreferences.exerciseId })
+    .from(exercisePreferences)
+    .where(and(eq(exercisePreferences.userId, userId), eq(exercisePreferences.preference, 'liked')));
+  return new Set(rows.map((r) => r.exerciseId));
+}
+
 // Upsert: liking an exercise you'd previously disliked (or vice versa)
 // overwrites the row rather than stacking — a preference is one or the other.
 export async function setExercisePreference(

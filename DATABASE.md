@@ -66,6 +66,13 @@ likes/dislikes". One row per (user, exercise); a preference is one or the
 other, not both — liking something previously disliked overwrites the row.
 Added after the initial schema draft (migration `0003_boring_lifeguard.sql`)
 once the selection algorithm needed somewhere to read `likes`/`dislikes` from.
+Also backs the Exercises tab catalog's favorite heart (`preference = 'liked'`,
+see `getLikedExerciseIds` in `workout/api.ts`) — a short-lived separate
+`user_favorites` table was tried first (migration `0012_bitter_gressill.sql`,
+2026-07-25) and dropped again the same day (migration
+`0013_natural_blue_marvel.sql`) once the product decision landed that
+favoriting from the catalog and liking from the exercise detail screen should
+be **the same signal**, not two parallel ones.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -86,22 +93,6 @@ rather than filtering everything out — not "user has no equipment."
 |---|---|---|
 | user_id | FK → users | part of the composite PK (user_id, equipment) |
 | equipment | string | matches `exercises.equipment`'s values, e.g. "barbell" |
-
-### user_favorites
-Per-user bookmark on a specific exercise, surfaced as the heart toggle on the
-Exercises tab catalog (see PRODUCT.md "Exercise catalog"). One row per (user,
-exercise). Added in migration `0012_bitter_gressill.sql`, for the exercise
-catalog browsing feature (2026-07-25) — deliberately a **separate** table
-from `exercise_preferences` above, not a repurposing of it: `exercise_preferences`
-feeds the workout-generation algorithm's scoring (`liked`/`less_preferred`/`disliked`),
-while `user_favorites` is a plain personal shortlist for browsing the catalog
-and has no effect on session generation.
-
-| Field | Type | Notes |
-|---|---|---|
-| user_id | FK → users | part of the composite PK (user_id, exercise_id) |
-| exercise_id | FK → exercises | |
-| created_at | timestamp | |
 
 ### workout_sessions
 One row per gym visit. This **is** the "workout history" — history is just a query over completed sessions, not a separate table.

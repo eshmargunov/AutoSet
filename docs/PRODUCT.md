@@ -230,12 +230,14 @@ pure browsing/reference feature.
   equipment). Active filters show as removable chips under the search box; a
   live count on the sheet's "Show N exercises" button previews the result
   before committing.
-- **Favorites** — a personal bookmark list (heart icon per row, plus a
-  "Favorites" toggle to view only bookmarked exercises), backed by its own
-  `user_favorites` table (see DATABASE.md). This is a plain personal
-  shortlist for browsing — **not** the same as the Like/Dislike signal below,
-  which feeds the workout-generation algorithm's scoring. Favoriting an
-  exercise has no effect on session generation.
+- **Favorites** — a heart icon per row, plus a "Favorites" toggle to view
+  only favorited exercises. This is **the same signal** as the exercise
+  detail screen's "Recommend more" button below, not a separate bookmark
+  list (a short-lived separate `user_favorites` table was tried and dropped
+  the same day, 2026-07-25, once this was decided): favoriting an exercise
+  from the catalog also marks it liked for workout-generation scoring, and
+  liking it from the detail screen also favorites it in the catalog. See
+  "Exercise likes/dislikes" below.
 - Tapping a row opens the same exercise detail screen used from an active
   workout (screen 4 above) rather than a separate detail view — its
   Instructions/History tabs and Like/Dislike controls work identically,
@@ -253,7 +255,11 @@ detail screen instead offers two lightweight signals, per exercise, per user
 — though dislike, below, does end up triggering a swap as a side effect:
 
 - **Like** — a soft boost, so this specific exercise is favored more often
-  (still probabilistic, not "always pick this").
+  (still probabilistic, not "always pick this"). Also **is** the Exercises
+  tab's favorite signal (2026-07-25) — the heart icon there toggles this
+  same preference, it isn't a separate bookmark, so an exercise liked here
+  shows up favorited in the catalog and vice versa (see "Exercise catalog"
+  above).
 - **Dislike** ("don't suggest again") — a hard exclusion from *that user's*
   own selection pool, unlike the soft recency penalty above. If the disliked
   exercise is part of the *currently active* workout session, disliking it

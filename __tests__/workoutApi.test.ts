@@ -10,9 +10,11 @@ import { userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutS
 import { setUserEquipment } from '../src/features/profile/api';
 import {
   acceptDeload,
+  clearExercisePreference,
   dismissDeload,
   finishWorkoutSession,
   getDeloadState,
+  getLikedExerciseIds,
   getMuscleGroupRecoveryContext,
   getWeeklyVolumeByMuscleGroup,
   getWorkoutSession,
@@ -20,6 +22,7 @@ import {
   NoReplacementAvailableError,
   previewNextRotation,
   setExerciseCompleted,
+  setExercisePreference,
   setWorkoutSessionFeedback,
   startWorkoutSession,
   swapWorkoutExercise,
@@ -526,6 +529,46 @@ describe('workout/api', () => {
         .set({ activeUntil: new Date(Date.now() - 1000) })
         .where(eq(userDeloadState.userId, userId));
       expect((await getDeloadState(userId)).status).toBe('none');
+    });
+  });
+
+  // getLikedExerciseIds backs the Exercises tab catalog's favorite heart
+  // (src/features/workout/hooks/useLikedExercises) — deliberately the same
+  // signal as "Recommend more" on the exercise detail screen, not a separate
+  // favorites table. See PRODUCT.md "Exercise catalog".
+  describe('getLikedExerciseIds', () => {
+    test('returns only exercises marked liked, not less_preferred/disliked, and is scoped per user', async () => {
+      const userA = await insertUser();
+      const userB = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['chest']);
+      const [likedId, lessPreferredId, dislikedId] = await insertExercisesForMuscleGroup(
+        muscleGroupIds.get('chest')!,
+        'chest-ex',
+        3,
+      );
+
+      await setExercisePreference(userA, likedId, 'liked');
+      await setExercisePreference(userA, lessPreferredId, 'less_preferred');
+      await setExercisePreference(userA, dislikedId, 'disliked');
+      await setExercisePreference(userB, likedId, 'liked');
+
+      expect(await getLikedExerciseIds(userA)).toEqual(new Set([likedId]));
+      expect(await getLikedExerciseIds(userB)).toEqual(new Set([likedId]));
+    });
+
+    test('re-liking after a dislike, and clearing, both update the liked set', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['chest']);
+      const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'chest-ex', 1);
+
+      await setExercisePreference(userId, exerciseId, 'disliked');
+      expect(await getLikedExerciseIds(userId)).toEqual(new Set());
+
+      await setExercisePreference(userId, exerciseId, 'liked');
+      expect(await getLikedExerciseIds(userId)).toEqual(new Set([exerciseId]));
+
+      await clearExercisePreference(userId, exerciseId);
+      expect(await getLikedExerciseIds(userId)).toEqual(new Set());
     });
   });
 });

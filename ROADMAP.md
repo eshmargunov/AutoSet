@@ -133,29 +133,57 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        DATABASE.md.
 13. [x] **Exercises tab** (2026-07-25) — new third bottom tab
        (`app/(tabs)/exercises.tsx`, between Home and Profile): searchable,
-       filterable catalog of all ~870 exercises with a personal favorites
-       shortlist. New `user_favorites` table (migration
-       `0012_bitter_gressill.sql`, `src/features/favorites`) — deliberately
-       separate from `exercise_preferences`, which feeds workout-generation
-       scoring rather than being a browsing bookmark. New
-       `src/features/exercises` (catalog query with SQL-level search/filter/
-       pagination, `useExerciseCatalog`, `ExerciseFilterSheet` bottom sheet
-       for Muscles/Equipment/Category — 6 coarse muscle clusters collapsing
-       the DB's 17 tags). Tapping a row reuses the existing exercise detail
-       screen (`workout/[id]/exercise/[exerciseId]`) via a sentinel session
-       id of 0 rather than duplicating it, with the "back to workout" button
-       label swapped for a plain "back" when there's no active session.
+       filterable catalog of all ~870 exercises with a favorites shortlist.
+       New `src/features/exercises` (catalog query with SQL-level
+       search/filter/pagination, `useExerciseCatalog`, `ExerciseFilterSheet`
+       bottom sheet for Muscles/Equipment/Category — 6 coarse muscle
+       clusters collapsing the DB's 17 tags). Tapping a row reuses the
+       existing exercise detail screen (`workout/[id]/exercise/[exerciseId]`)
+       via a sentinel session id of 0 rather than duplicating it, with the
+       "back to workout" button label swapped for a plain "back" when
+       there's no active session.
+
        On-emulator verification (not just typecheck/lint/test) surfaced two
        real bugs: (1) the filter sheet's "Show N exercises" button rendered
        squeezed into a ~34px sliver — `@gorhom/bottom-sheet`'s
        `BottomSheetScrollView` didn't size correctly nested under a header in
-       this version, fixed by dropping the scroll wrapper (the three filter
-       sections fit within the sheet's snap height without it); (2) the
-       search box matched nothing at all in English — `exercises.json`'s
-       English translation dictionary is intentionally empty (English names
-       are `exercises.name` itself, shown via i18next's `defaultValue`), but
-       search only scanned that dictionary, so the fallback to the raw DB
-       name via a SQL `LIKE` (`getExerciseIdsByNameMatch`) was missing.
+       this version, first "fixed" by dropping the scroll wrapper entirely
+       (the three filter sections fit within the sheet's snap height on the
+       dev emulator without it); (2) the search box matched nothing at all
+       in English — `exercises.json`'s English translation dictionary is
+       intentionally empty (English names are `exercises.name` itself, shown
+       via i18next's `defaultValue`), but search only scanned that
+       dictionary, so the fallback to the raw DB name via a SQL `LIKE`
+       (`getExerciseIdsByNameMatch`) was missing.
+
+       Fix (1) turned out to be incomplete: on a real device, with the
+       Russian locale (longer labels like "Тяжёлая атлетика", "Блочный
+       тренажёр") or a larger system font-scale setting, the sheet's content
+       genuinely overflows its snap height, and a non-scrolling
+       `BottomSheetView` has **no way to reach** whatever's past the
+       overflow — reported by the user with a screenshot of the apply button
+       cut off. Re-fixed properly: `Sheet.tsx` gained a `scrollable` prop
+       (renders children in `BottomSheetScrollView` instead), enabled for
+       `ExerciseFilterSheet`. Verified by reproducing the exact failure
+       (Russian locale + `adb shell settings put system font_scale 2.0`) and
+       confirming the button becomes reachable via scroll and remains
+       tappable (`uiautomator dump` bounds check + tap).
+
+       Favorites went through a same-day design change too: initially built
+       as its own `user_favorites` table (migration
+       `0012_bitter_gressill.sql`, `src/features/favorites`), deliberately
+       separate from `exercise_preferences`. The product decision then
+       changed to **unify** the two — the catalog's favorite heart and the
+       exercise detail screen's "Recommend more" button are the same signal,
+       not parallel ones. `user_favorites` was dropped again the same day
+       (migration `0013_natural_blue_marvel.sql`), `src/features/favorites`
+       deleted, and the catalog now reads/writes favorite state via
+       `getLikedExerciseIds`/`setExercisePreference`/`clearExercisePreference`
+       (`src/features/workout/api.ts`) through a new
+       `src/features/workout/hooks/useLikedExercises.ts` hook — liking an
+       exercise from either screen now favorites/unfavorites it in the
+       other. See DATABASE.md's `exercise_preferences` entry and PRODUCT.md's
+       "Exercise catalog" / "Exercise likes/dislikes" sections.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 

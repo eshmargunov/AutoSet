@@ -51,11 +51,12 @@ gym-app/
 │   │   ├── profile/            # profile CRUD, validation, stats
 │   │   ├── onboarding/          # onboarding wizard state
 │   │   ├── progress/             # per-exercise history/trend (the exercise detail "History" tab)
-│   │   ├── exercises/              # catalog query (search/filter/pagination), useExerciseCatalog,
-│   │   │                           # ExerciseFilterSheet — powers app/(tabs)/exercises.tsx
-│   │   └── favorites/               # user_favorites CRUD + useFavorites — a personal bookmark
-│   │                                # list, separate from exercisePreferences (which feeds
-│   │                                # workout-generation scoring, not just browsing)
+│   │   └── exercises/              # catalog query (search/filter/pagination), useExerciseCatalog,
+│   │                                # ExerciseFilterSheet — powers app/(tabs)/exercises.tsx.
+│   │                                # Its favorite heart reads/writes exercisePreferences
+│   │                                # ('liked') via workout/hooks/useLikedExercises — the same
+│   │                                # signal as the exercise detail screen's "Recommend more"
+│   │                                # button, not a separate table
 │   ├── db/                  # DB schema, migrations, drizzle client, seed
 │   │   ├── schema.ts
 │   │   ├── client.ts
@@ -174,7 +175,10 @@ npm run typecheck    # type check
       ~870 exercises (search box, muscle/equipment/category filter sheet,
       favorites), tapping a row reuses the existing exercise detail screen
       rather than duplicating it. `app/(tabs)/exercises.tsx`,
-      `src/features/exercises`, `src/features/favorites`.
+      `src/features/exercises`. Favoriting is the same signal as the
+      detail screen's "Recommend more" (`exercisePreferences.liked`, see
+      `src/features/workout/hooks/useLikedExercises.ts`), not a separate
+      bookmark list.
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).
