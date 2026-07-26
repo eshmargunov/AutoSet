@@ -558,21 +558,26 @@ Ordered roughly by product impact.
    - 197 exercises newly excluded from the pool (`excludeReason:
      'manual_review'`) — kept in the DB/browsable, same as other pool
      exclusions. Pool: 538 → 341.
-   - 339 priority overrides (68 → priority 1, 271 → priority 2). Notably 44
-     of the 45 `STAPLES` were downgraded (the 45th, `Barbell_Hip_Thrust`,
-     was excluded outright) — in practice no pool exercise resolves to
-     priority 3 anymore, though `STAPLES`/`classifyPriority` are left
-     untouched as the algorithmic default for any exercise the user hasn't
-     reviewed (e.g. if the dataset grows later).
+   - 339 priority overrides from the review (68 → priority 1, 271 →
+     priority 2). **Follow-up (same day)**: explicit decision to keep the
+     45 `STAPLES` at priority 3 regardless of what the review graded them
+     — `classifyExercise()` special-cases `STAPLES` to win outright over
+     `MANUAL_PRIORITY`, so priority and pool membership are independent
+     axes: a staple's *priority* always stays 3, but its *pool membership*
+     still follows the reviewer's call (`Barbell_Hip_Thrust` — the one
+     staple graded "exclude" — is out of the pool despite being priority
+     3). Net: 44/45 staples in the pool at priority 3, 1 excluded (still
+     priority 3, just moot for scoring); the 339 overrides apply to the
+     other, non-staple pool exercises (297 of them after removing the 44
+     staple entries that got overridden then re-won).
    - Does **not** retroactively update an already-seeded install, same
      caveat as item 1's DB-removal change — needs a fresh install or dev DB
      reset (`reset_local_dev_db` procedure).
    - Not synced to the local/remote image-bundling split
      (`scripts/generate-exercise-seed.mjs`'s own `STAPLES` duplicate,
-     `imageMap.generated.ts`) — the 45 originally-bundled exercise photos
-     stay bundled even though several are no longer priority 3; harmless
-     (a few now-suboptimal bytes in the APK), not re-synced automatically
-     since that needs a network re-fetch/upload.
+     `imageMap.generated.ts`) — moot now that `STAPLES` priority is
+     preserved; the bundled set already matches `STAPLES` (mod its own
+     staleness noted in ROADMAP.md).
 3. **`goalFit`/`levelFit` are constant stubs** — directionally reasonable,
    never calibrated against training literature or outcome data.
 4. ~~Equipment hard-filter no-op~~ — **resolved.** `user_equipment` table +

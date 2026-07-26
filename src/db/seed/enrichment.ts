@@ -343,21 +343,26 @@ export function shouldRemoveFromDatabase(e: {
  * MANUAL_EXCLUDED / MANUAL_PRIORITY (manualReview.generated.ts) capture a
  * full human review pass over the rotation pool (2026-07-26, see
  * scripts/exercise-review-2026-07-26.json) and take precedence over the
- * keyword/category rules below — including over STAPLES, so a staple the
- * reviewer downgraded no longer resolves to priority 3. Ids the reviewer
- * left undecided fall through to the algorithmic rules unchanged.
+ * keyword/category rules below for pool membership. Priority is layered
+ * MANUAL_PRIORITY-over-algorithmic, except STAPLES always wins outright
+ * (priority 3) regardless of what the review assigned — per explicit
+ * follow-up decision, the 45 curated staples keep top priority even though
+ * the reviewer graded most of them lower; only pool membership (excluded
+ * or not) reflects the reviewer's per-staple call. Ids the reviewer left
+ * undecided fall through to the algorithmic rules unchanged.
  */
 export function classifyExercise(e: RawExercise): Enrichment {
   const pattern = classifyPattern(e);
   const region = classifyRegion(e, pattern);
+  const priority = STAPLES.has(e.id) ? 3 : (MANUAL_PRIORITY.get(e.id) ?? classifyPriority(e));
 
   if (MANUAL_EXCLUDED.has(e.id)) {
-    return { priority: classifyPriority(e), region, pattern, excludeFromPool: true, excludeReason: 'manual_review' };
+    return { priority, region, pattern, excludeFromPool: true, excludeReason: 'manual_review' };
   }
 
   const excludeReason = classifyExclusion(e);
   return {
-    priority: MANUAL_PRIORITY.get(e.id) ?? classifyPriority(e),
+    priority,
     region,
     pattern,
     excludeFromPool: excludeReason !== null,

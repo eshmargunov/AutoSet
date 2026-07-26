@@ -137,12 +137,20 @@ describe('classifyExercise — manual review overrides (2026-07-26 pass)', () =>
     expect(result.excludeReason).toBe('manual_review');
   });
 
-  test('a manual priority override wins even over a STAPLES id', () => {
+  test('STAPLES always wins priority 3, even over a manual priority override', () => {
     const staple = [...STAPLES].find((id) => MANUAL_PRIORITY.has(id));
     expect(staple).toBeDefined();
     const e = makeRaw({ id: staple!, name: staple!.replace(/_/g, ' ') });
-    expect(classifyExercise(e).priority).toBe(MANUAL_PRIORITY.get(staple!));
-    expect(classifyExercise(e).priority).not.toBe(3);
+    expect(classifyExercise(e).priority).toBe(3);
+  });
+
+  test('a manually-excluded STAPLES id still reports priority 3 (pool membership and priority are independent)', () => {
+    const staple = [...STAPLES].find((id) => MANUAL_EXCLUDED.has(id));
+    expect(staple).toBeDefined();
+    const e = makeRaw({ id: staple!, name: staple!.replace(/_/g, ' ') });
+    const result = classifyExercise(e);
+    expect(result.priority).toBe(3);
+    expect(result.excludeFromPool).toBe(true);
   });
 
   test('an id absent from both manual maps falls through to the algorithmic rules', () => {

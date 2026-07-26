@@ -73,17 +73,20 @@ describe('seed enrichment pipeline vs the real free-exercise-db dataset', () => 
     });
   });
 
-  // classifyPriority (not classifyExercise/enrichAll) is tested here
-  // deliberately: the 2026-07-26 manual review pass overrides priority for
-  // 44 of the 45 staples (see manualReview.generated.ts), so the full
-  // pipeline no longer resolves most staples to 3. classifyPriority is the
-  // pure algorithmic rule the STAPLES curation itself feeds into.
-  test('all 45 curated staples algorithmically resolve to priority 3 (pre manual-review)', () => {
+  // The 2026-07-26 manual review pass (manualReview.generated.ts) graded
+  // most staples down to priority 1/2, but classifyExercise() special-cases
+  // STAPLES to always win priority 3 regardless — so the full pipeline
+  // still resolves every staple to 3, even though classifyPriority alone
+  // (the pure algorithmic rule) would agree for a different, more basic
+  // reason: STAPLES.has(id) is its own first check too.
+  test('all 45 curated staples resolve to priority 3, through both the pure rule and the full pipeline', () => {
     const rawById = new Map(raw.map((e) => [e.id, e]));
+    const enrichedById = new Map(enrichAll(raw).map((e) => [e.id, e]));
     for (const id of STAPLES) {
       const e = rawById.get(id);
       expect(e).toBeDefined();
       expect(classifyPriority(e!)).toBe(3);
+      expect(enrichedById.get(id)?.priority).toBe(3);
     }
     expect(STAPLES.size).toBe(45);
   });
