@@ -241,8 +241,6 @@ export default function WorkoutScreen() {
                   // that case (see useRestTimer's start()).
                   const nextSetNumber = workoutExercise.sets.length + 2;
                   restTimer.start(
-                    user?.goal,
-                    workoutExercise.exercise.mechanic,
                     nextSetNumber <= workoutExercise.targetSets
                       ? {
                           exerciseName: t(`exercises:${workoutExercise.exercise.id}`, {

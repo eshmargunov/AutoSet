@@ -253,18 +253,20 @@ only the literal "last time" reference, not the projected suggestion.
 
 ## 1f. Goal-driven rep ranges/rest, and three-tier exercise feedback
 
-**Rep ranges and rest now read `users.goal`.** Previously `goal` only fed
-`goalFit` (*which* exercises); `BASE_SETS_REPS` and the rest timer ignored
-it, so every goal got the same hypertrophy-shaped rep range and a flat 60s
-rest. `BASE_SETS_REPS` is now keyed `Goal → FitnessLevel → mechanic` (the
-`hypertrophy` column is numerically unchanged from before, so the
-onboarding-default goal shows no behavior change; strength = low reps near
-maximal intensity, endurance = high reps/lower load). Rest duration is a new
-module, `restDuration.ts`'s `estimateRestSeconds(goal, mechanic)` — compound
-rests longer than isolation for `strength` and `endurance`, but `hypertrophy`
-is pinned flat to the old 60s regardless of mechanic (splitting it by
-mechanic pushed the common case, hypertrophy + compound, up to 90s — a
-regression from the old default that most users would hit).
+**Rep ranges now read `users.goal`.** Previously `goal` only fed `goalFit`
+(*which* exercises); `BASE_SETS_REPS` ignored it, so every goal got the same
+hypertrophy-shaped rep range. `BASE_SETS_REPS` is now keyed
+`Goal → FitnessLevel → mechanic` (the `hypertrophy` column is numerically
+unchanged from before, so the onboarding-default goal shows no behavior
+change; strength = low reps near maximal intensity, endurance = high
+reps/lower load).
+
+**Rest duration is a flat 60s**, regardless of goal or mechanic —
+`restDuration.ts`'s `estimateRestSeconds()`. A goal/mechanic-aware table
+(strength/hypertrophy/endurance × compound/isolation, strength+compound up
+to 180s) was tried and reverted per user feedback 2026-07-26: a 3-minute
+rest timer read as broken/unfinished rather than intentional, so simplicity
+won out over the exercise-science case for longer strength rests.
 
 **Exercise feedback gained a third tier: "Recommend Less."** `liked`/
 `disliked` were a hard binary. `exercise_preferences.preference` now also

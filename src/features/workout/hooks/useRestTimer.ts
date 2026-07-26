@@ -2,16 +2,9 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Goal } from '@/features/profile/types';
 import { estimateRestSeconds } from '@/features/workout/restDuration';
-import type { Exercise } from '@/features/workout/types';
 import { useRestTimerStore } from '@/store/restTimerStore';
 
-// Fallback when the call site doesn't have goal/mechanic in scope yet (e.g.
-// user still loading) — matches the old flat DEFAULT_REST_SECONDS exactly,
-// since it's the same as REST_SECONDS.hypertrophy.isolation in
-// restDuration.ts (hypertrophy is the onboarding default goal).
-const FALLBACK_GOAL: Goal = 'hypertrophy';
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 
@@ -31,7 +24,7 @@ export type UseRestTimer = {
   remainingSeconds: number | null;
   durationSeconds: number;
   isRunning: boolean;
-  start: (goal?: Goal, mechanic?: Exercise['mechanic'], context?: RestContext) => void;
+  start: (context?: RestContext) => void;
   addTime: () => void;
   skip: () => void;
 };
@@ -86,8 +79,8 @@ export function useRestTimer(): UseRestTimer {
 
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
-  function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null, context?: RestContext) {
-    const durationSec = estimateRestSeconds(goal, mechanic);
+  function start(context?: RestContext) {
+    const durationSec = estimateRestSeconds();
     // The same line serves both notifications, so the one in the tray keeps
     // saying what's coming up while the title flips from "rest until HH:MM"
     // to "rest is over".
