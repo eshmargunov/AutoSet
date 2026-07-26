@@ -27,9 +27,16 @@ export type ExerciseCatalogFilters = {
 
 export type ExerciseCatalogPage = { rows: ExerciseCatalogRow[]; total: number };
 
+// Niche categories hidden from the filter sheet by product decision
+// (2026-07-26) — too few/unfamiliar exercises to be a useful filter facet
+// for the general audience this app targets (see PRODUCT.md). Exercises in
+// these categories still appear in the unfiltered catalog and in search;
+// they just aren't selectable as a Category chip.
+const HIDDEN_CATEGORIES = new Set(['strongman', 'powerlifting', 'olympic weightlifting']);
+
 export async function getAllExerciseCategories(): Promise<string[]> {
   const rows = await db.selectDistinct({ category: exercises.category }).from(exercises);
-  return rows.map((r) => r.category);
+  return rows.map((r) => r.category).filter((category) => !HIDDEN_CATEGORIES.has(category));
 }
 
 // SQL-level fallback for the search box: exercises.json (the translated

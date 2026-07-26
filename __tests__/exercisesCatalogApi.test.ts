@@ -23,6 +23,23 @@ describe('exercises/api catalog', () => {
     expect((await getAllExerciseCategories()).sort()).toEqual(['cardio', 'strength']);
   });
 
+  // Product decision (2026-07-26): these niche categories are hidden from
+  // the filter sheet's Category chips, though exercises in them still
+  // appear in the unfiltered catalog and in search.
+  test('getAllExerciseCategories hides niche categories from the filter chip list', async () => {
+    const muscleGroupIds = await insertMuscleGroups(['chest']);
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'strength-ex', 1, { category: 'strength' });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'strongman-ex', 1, { category: 'strongman' });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'powerlifting-ex', 1, {
+      category: 'powerlifting',
+    });
+    await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'olympic-ex', 1, {
+      category: 'olympic weightlifting',
+    });
+
+    expect(await getAllExerciseCategories()).toEqual(['strength']);
+  });
+
   test('filters by category', async () => {
     const muscleGroupIds = await insertMuscleGroups(['chest']);
     const strengthIds = await insertExercisesForMuscleGroup(muscleGroupIds.get('chest')!, 'strength-ex', 2, {
