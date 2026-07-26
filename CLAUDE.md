@@ -167,10 +167,18 @@ npm run typecheck    # type check
 - [x] Rest timer — auto-starts after each logged set (`src/features/workout/hooks/useRestTimer.ts`
       + `src/store/restTimerStore.ts`), floating bar with +15s/skip
       (`src/components/ui/RestTimerBar.tsx`)
-- [x] Local notifications — scoped to the rest timer for now (fires if the
-      app is backgrounded when the timer ends; suppressed in foreground since
-      the in-app bar already shows completion), not a general notification
-      system. `src/utils/notifications.ts`, `expo-notifications`.
+- [x] Local notifications — scoped to the rest timer for now, not a general
+      notification system. `src/utils/notifications.ts`, `expo-notifications`.
+      A rest occupies **one** tray slot start to finish: a silent "Rest until
+      HH:MM" card is posted when rest begins, and the scheduled "Rest is over"
+      notification is posted under the *same identifier*, so Android replaces
+      it in place. That replacement is the only thing that can update the tray
+      while the app is backgrounded (no JS runs then) — don't give the two
+      notifications separate identifiers. The end notification is suppressed
+      in the foreground (the in-app bar already shows completion), which is
+      why `restTimerStore` clears the tray itself on foreground completion.
+      There is deliberately **no live countdown** in the notification: a
+      managed Expo app can't tick one without a running JS engine.
 - [x] Exercises tab — third bottom tab: searchable/filterable catalog of all
       ~870 exercises (search box, muscle/equipment/category filter sheet,
       favorites), tapping a row reuses the existing exercise detail screen

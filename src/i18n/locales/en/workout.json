@@ -44,10 +44,8 @@
     "skipAccessibility": "Skip the rest timer",
     "notificationTitle": "Rest is over",
     "notificationBody": "Time for your next set",
-    "notificationProgressTitle": "Resting",
-    "notificationProgressDuration_one": "{{count}} second rest",
-    "notificationProgressDuration_other": "{{count}} seconds rest",
-    "notificationProgressSetInfo": "Set {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
+    "notificationProgressTitle": "Rest until {{time}}",
+    "notificationNextSet": "{{exercise}} · set {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
   },
   "summary": {
     "title": "Workout Complete",

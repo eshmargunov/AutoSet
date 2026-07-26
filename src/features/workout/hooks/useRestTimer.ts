@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Goal } from '@/features/profile/types';
@@ -15,10 +15,10 @@ const FALLBACK_GOAL: Goal = 'hypertrophy';
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
 
-// What to log next, for the "you're resting" tray reminder (see
-// notifications.ts) — the caller only has this when the set just logged
-// wasn't the exercise's last one, since a following exercise's target
-// weight/reps aren't known at the call site (app/workout/[id]/index.tsx).
+// What to log next, for the rest notifications (see notifications.ts) — the
+// caller only has this when the set just logged wasn't the exercise's last
+// one, since a following exercise's target weight/reps aren't known at the
+// call site (app/workout/[id]/index.tsx).
 export type RestContext = {
   exerciseName: string;
   setNumber: number;
@@ -42,13 +42,14 @@ export type UseRestTimer = {
 // scheduled alongside it (src/utils/notifications.ts), not from this timer —
 // this hook may not even be mounted if the user has navigated away.
 export function useRestTimer(): UseRestTimer {
-  const { t } = useTranslation(['workout', 'common']);
+  const { t, i18n } = useTranslation(['workout', 'common']);
   const endsAt = useRestTimerStore((state) => state.endsAt);
   const durationSec = useRestTimerStore((state) => state.durationSec);
   const storeStart = useRestTimerStore((state) => state.start);
   const storeAddSeconds = useRestTimerStore((state) => state.addSeconds);
   const storeSkip = useRestTimerStore((state) => state.skip);
   const [now, setNow] = useState(() => Date.now());
+  const buzzedForRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (endsAt === null) return;
@@ -68,41 +69,50 @@ export function useRestTimer(): UseRestTimer {
   }, [endsAt]);
 
   useEffect(() => {
-    // Natural completion while this hook is mounted (app foregrounded, on
-    // the workout screen): clear the timer and cancel the now-redundant
-    // notification ourselves, plus a haptic since the suppressed foreground
-    // notification won't provide one. Light impact rather than the
-    // notificationAsync(Success) curve, to match the light-buzz feel used
+    // Foreground feedback for natural completion, and only that — clearing
+    // the timer and its notification is restTimerStore's job now, so it also
+    // happens on screens this hook isn't mounted on. Light impact rather than
+    // the notificationAsync(Success) curve, to match the light-buzz feel used
     // elsewhere (Button, NumericStepper) instead of a heavier pattern.
-    if (endsAt !== null && now >= endsAt) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      storeSkip();
-    }
-  }, [endsAt, now, storeSkip]);
+    if (endsAt === null || now < endsAt) return;
+    // The store clears `endsAt` from its own timer at roughly this instant,
+    // but the two race, so guard against buzzing twice for one rest. Also
+    // skip a rest that ended while the app was away: resuming to a buzz for
+    // something that finished minutes ago is noise, not feedback.
+    if (buzzedForRef.current === endsAt || now - endsAt > TICK_MS * 4) return;
+    buzzedForRef.current = endsAt;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [endsAt, now]);
 
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
   function start(goal: Goal = FALLBACK_GOAL, mechanic: Exercise['mechanic'] = null, context?: RestContext) {
     const durationSec = estimateRestSeconds(goal, mechanic);
-    // Static, not a live countdown (see notifications.ts) — just enough
-    // context for the user to remember where they left off when they come
-    // back to the app.
-    const progressBody = context
-      ? t('restTimer.notificationProgressSetInfo', {
+    // The same line serves both notifications, so the one in the tray keeps
+    // saying what's coming up while the title flips from "rest until HH:MM"
+    // to "rest is over".
+    const nextSetLine = context
+      ? t('restTimer.notificationNextSet', {
+          exercise: context.exerciseName,
           current: context.setNumber,
           total: context.totalSets,
           reps: context.targetReps,
           weight: context.weight,
           unit: t('common:kg'),
         })
-      : t('restTimer.notificationProgressDuration', { count: durationSec });
-    storeStart(
-      durationSec,
-      t('restTimer.notificationTitle'),
-      t('restTimer.notificationBody'),
-      context ? context.exerciseName : t('restTimer.notificationProgressTitle'),
-      progressBody,
-    );
+      : t('restTimer.notificationBody');
+    storeStart(durationSec, {
+      // Wall-clock end time instead of a live countdown: a notification can't
+      // tick without a running JS engine (see notifications.ts), but a fixed
+      // "until 14:32" answers the same question and never goes stale.
+      progressTitle: (endsAt) =>
+        t('restTimer.notificationProgressTitle', {
+          time: new Date(endsAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }),
+        }),
+      progressBody: nextSetLine,
+      endTitle: t('restTimer.notificationTitle'),
+      endBody: nextSetLine,
+    });
   }
 
   function addTime() {

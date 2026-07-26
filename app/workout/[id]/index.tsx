@@ -236,9 +236,9 @@ export default function WorkoutScreen() {
                   // sets.length + 1 is the set that was just logged — the next
                   // set is one past that. Only known if it's still within this
                   // same exercise: a following exercise's target weight isn't
-                  // available at this call site, so the countdown notification
-                  // falls back to a plain "resting" label in that case (see
-                  // useRestTimer's start()).
+                  // available at this call site, so the rest notifications
+                  // fall back to a generic "time for your next set" line in
+                  // that case (see useRestTimer's start()).
                   const nextSetNumber = workoutExercise.sets.length + 2;
                   restTimer.start(
                     user?.goal,

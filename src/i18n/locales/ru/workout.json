@@ -48,12 +48,8 @@
     "skipAccessibility": "Пропустить таймер отдыха",
     "notificationTitle": "Отдых закончен",
     "notificationBody": "Время для следующего подхода",
-    "notificationProgressTitle": "Отдых",
-    "notificationProgressDuration_one": "Отдых {{count}} секунда",
-    "notificationProgressDuration_few": "Отдых {{count}} секунды",
-    "notificationProgressDuration_many": "Отдых {{count}} секунд",
-    "notificationProgressDuration_other": "Отдых {{count}} секунды",
-    "notificationProgressSetInfo": "Подход {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
+    "notificationProgressTitle": "Отдых до {{time}}",
+    "notificationNextSet": "{{exercise}} · подход {{current}}/{{total}} · {{reps}} × {{weight}} {{unit}}"
   },
   "summary": {
     "title": "Тренировка завершена",
