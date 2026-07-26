@@ -22,6 +22,7 @@
 // ---------- Raw shape from free-exercise-db ----------
 
 import { PATTERNS, REGIONS, type Pattern, type Priority, type Region } from '../../features/workout/taxonomy';
+import { MANUAL_EXCLUDED, MANUAL_PRIORITY } from './manualReview.generated';
 
 export interface RawExercise {
   id: string;
@@ -39,7 +40,7 @@ export interface RawExercise {
 // source of truth shared with scoring.ts (see ALGORITHM.md's "Open coupling
 // note").
 
-export type ExcludeReason = 'category' | 'technical_lift' | 'odd_object' | 'partner_required';
+export type ExcludeReason = 'category' | 'technical_lift' | 'odd_object' | 'partner_required' | 'manual_review';
 
 export interface Enrichment {
   priority: Priority;
@@ -216,7 +217,7 @@ const KEEP_EQUIPMENT = new Set([
 ]);
 const TECHNICAL_KB = ['jerk', 'snatch', 'clean', 'turkish', 'pirate', 'seesaw', 'see-saw', 'windmill'];
 
-function classifyPriority(e: RawExercise): Priority {
+export function classifyPriority(e: RawExercise): Priority {
   if (STAPLES.has(e.id)) return 3;
 
   const name = e.name.toLowerCase();
@@ -336,13 +337,28 @@ export function shouldRemoveFromDatabase(e: {
 
 // ---------- Public API ----------
 
-/** Deterministically derive full enrichment for one raw exercise. */
+/**
+ * Deterministically derive full enrichment for one raw exercise.
+ *
+ * MANUAL_EXCLUDED / MANUAL_PRIORITY (manualReview.generated.ts) capture a
+ * full human review pass over the rotation pool (2026-07-26, see
+ * scripts/exercise-review-2026-07-26.json) and take precedence over the
+ * keyword/category rules below — including over STAPLES, so a staple the
+ * reviewer downgraded no longer resolves to priority 3. Ids the reviewer
+ * left undecided fall through to the algorithmic rules unchanged.
+ */
 export function classifyExercise(e: RawExercise): Enrichment {
   const pattern = classifyPattern(e);
+  const region = classifyRegion(e, pattern);
+
+  if (MANUAL_EXCLUDED.has(e.id)) {
+    return { priority: classifyPriority(e), region, pattern, excludeFromPool: true, excludeReason: 'manual_review' };
+  }
+
   const excludeReason = classifyExclusion(e);
   return {
-    priority: classifyPriority(e),
-    region: classifyRegion(e, pattern),
+    priority: MANUAL_PRIORITY.get(e.id) ?? classifyPriority(e),
+    region,
     pattern,
     excludeFromPool: excludeReason !== null,
     excludeReason,

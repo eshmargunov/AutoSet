@@ -4,12 +4,14 @@ import {
   assertEnrichment,
   classifyExclusion,
   classifyExercise,
+  classifyPriority,
   enrichAll,
   poolExercises,
   shouldRemoveFromDatabase,
   STAPLES,
   type RawExercise,
 } from '../src/db/seed/enrichment';
+import { MANUAL_EXCLUDED, MANUAL_PRIORITY } from '../src/db/seed/manualReview.generated';
 
 function makeRaw(o: Partial<RawExercise> & { id: string; name: string }): RawExercise {
   return {
@@ -72,10 +74,13 @@ describe('classifyExercise — region', () => {
 });
 
 describe('classifyExercise — priority', () => {
+  // Tests classifyPriority directly (not classifyExercise): every current
+  // STAPLES id has a manual review override (see below), so classifyExercise
+  // would no longer observe the algorithmic STAPLES rule on any real id.
   test('curated staples always get priority 3', () => {
     const id = [...STAPLES][0];
     const e = makeRaw({ id, name: id.replace(/_/g, ' ') });
-    expect(classifyExercise(e).priority).toBe(3);
+    expect(classifyPriority(e)).toBe(3);
   });
 
   test('expert-level exercises are pushed down to priority 1 even off-staple', () => {
@@ -120,6 +125,31 @@ describe('classifyExclusion', () => {
   test('keeps optional-spotter lifts like the bench press', () => {
     const e = makeRaw({ id: 'Barbell_Bench_Press_-_Medium_Grip', name: 'Barbell Bench Press - Medium Grip' });
     expect(classifyExclusion(e)).toBeNull();
+  });
+});
+
+describe('classifyExercise — manual review overrides (2026-07-26 pass)', () => {
+  test('a manually-excluded id is kept in the DB but pulled from the pool', () => {
+    const [id] = [...MANUAL_EXCLUDED];
+    const e = makeRaw({ id, name: id.replace(/_/g, ' ') });
+    const result = classifyExercise(e);
+    expect(result.excludeFromPool).toBe(true);
+    expect(result.excludeReason).toBe('manual_review');
+  });
+
+  test('a manual priority override wins even over a STAPLES id', () => {
+    const staple = [...STAPLES].find((id) => MANUAL_PRIORITY.has(id));
+    expect(staple).toBeDefined();
+    const e = makeRaw({ id: staple!, name: staple!.replace(/_/g, ' ') });
+    expect(classifyExercise(e).priority).toBe(MANUAL_PRIORITY.get(staple!));
+    expect(classifyExercise(e).priority).not.toBe(3);
+  });
+
+  test('an id absent from both manual maps falls through to the algorithmic rules', () => {
+    const e = makeRaw({ id: 'Not_A_Reviewed_Id', name: 'Not A Reviewed Id', equipment: 'cable' });
+    expect(MANUAL_EXCLUDED.has(e.id)).toBe(false);
+    expect(MANUAL_PRIORITY.has(e.id)).toBe(false);
+    expect(classifyExercise(e).priority).toBe(classifyPriority(e));
   });
 });
 

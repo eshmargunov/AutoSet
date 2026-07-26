@@ -57,7 +57,7 @@ export const exercises = sqliteTable('exercises', {
   pattern: text('pattern'),
   excludeFromPool: integer('exclude_from_pool', { mode: 'boolean' }).notNull().default(false),
   excludeReason: text('exclude_reason', {
-    enum: ['category', 'technical_lift', 'odd_object', 'partner_required'],
+    enum: ['category', 'technical_lift', 'odd_object', 'partner_required', 'manual_review'],
   }),
 });
 

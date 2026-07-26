@@ -399,11 +399,16 @@ pages/search still work) but are flagged out of automatic selection:
 - **Partner-required**: any name containing `manual`. Optional-spotter
   lifts (bench, military press) are kept — a spotter is safety, not a
   requirement.
+- **Manual review** (`manual_review`): a curated per-id override — see §6
+  item 2 for the 2026-07-26 full pool review.
 
-Validated: **538/873 remain in pool**, 335 excluded (254 category, 67
-technical, 11 odd-object, 3 partner — see §6 item 1 for the 2026-07-25
-human-review additions on top of the original rules above). All 45 staples
-survive. `poolExercises(enriched)` returns the selectable set.
+Validated: **341/873 remain in pool**, 532 excluded (254 category, 67
+technical, 11 odd-object, 3 partner, 197 manual_review — see §6 item 1 for
+the 2026-07-25 human-review additions and §6 item 2 for the 2026-07-26 full
+pool review on top of the original rules above). `poolExercises(enriched)`
+returns the selectable set. Note: `priority` (§6 item 2) and pool membership
+are classified independently — a `manual_review` exclusion doesn't imply a
+particular priority, and vice versa.
 
 ---
 
@@ -537,32 +542,63 @@ Ordered roughly by product impact.
      Only applies going forward: doesn't retroactively delete rows from an
      already-seeded install (`seedDatabase` no-ops if `exercises` is
      non-empty).
-2. **`goalFit`/`levelFit` are constant stubs** — directionally reasonable,
+2. **Full manual review of the rotation pool — resolved (2026-07-26).** User
+   reviewed all 538 pool exercises by hand via a generated HTML tool
+   (`scripts/generate-exercise-review.ts`), assigning each a decision —
+   priority 1 / priority 2 / exclude from rotation — independent of the
+   algorithmic `priority`/`STAPLES` classification. 536/538 decided (2 left
+   undecided, keep their algorithmic result: `Decline_Reverse_Crunch`,
+   `Wind_Sprints`). Decisions captured in
+   `scripts/exercise-review-2026-07-26.json`, compiled by
+   `scripts/apply-exercise-review.ts` into
+   `src/db/seed/manualReview.generated.ts` (`MANUAL_EXCLUDED` /
+   `MANUAL_PRIORITY`), which `classifyExercise()` layers on top of the
+   existing rules with unconditional precedence (see its docstring in
+   `enrichment.ts`).
+   - 197 exercises newly excluded from the pool (`excludeReason:
+     'manual_review'`) — kept in the DB/browsable, same as other pool
+     exclusions. Pool: 538 → 341.
+   - 339 priority overrides (68 → priority 1, 271 → priority 2). Notably 44
+     of the 45 `STAPLES` were downgraded (the 45th, `Barbell_Hip_Thrust`,
+     was excluded outright) — in practice no pool exercise resolves to
+     priority 3 anymore, though `STAPLES`/`classifyPriority` are left
+     untouched as the algorithmic default for any exercise the user hasn't
+     reviewed (e.g. if the dataset grows later).
+   - Does **not** retroactively update an already-seeded install, same
+     caveat as item 1's DB-removal change — needs a fresh install or dev DB
+     reset (`reset_local_dev_db` procedure).
+   - Not synced to the local/remote image-bundling split
+     (`scripts/generate-exercise-seed.mjs`'s own `STAPLES` duplicate,
+     `imageMap.generated.ts`) — the 45 originally-bundled exercise photos
+     stay bundled even though several are no longer priority 3; harmless
+     (a few now-suboptimal bytes in the APK), not re-synced automatically
+     since that needs a network re-fetch/upload.
+3. **`goalFit`/`levelFit` are constant stubs** — directionally reasonable,
    never calibrated against training literature or outcome data.
-3. ~~Equipment hard-filter no-op~~ — **resolved.** `user_equipment` table +
+4. ~~Equipment hard-filter no-op~~ — **resolved.** `user_equipment` table +
    profile chip picker; zero rows still means "every equipment type
    available" (no regression for existing installs).
-4. ~~Recency-length constants duplicated~~ — **resolved.** `RECENT_SESSIONS_TO_EXCLUDE`
+5. ~~Recency-length constants duplicated~~ — **resolved.** `RECENT_SESSIONS_TO_EXCLUDE`
    now `= RECENCY_HISTORY_LENGTH`, imported from `scoring.ts`.
-5. ~~Zero test coverage for `workout/api.ts`~~ — **resolved.** Runs against
+6. ~~Zero test coverage for `workout/api.ts`~~ — **resolved.** Runs against
    a real in-memory SQLite DB (`__tests__/testUtils/dbClient.ts`). Surfaced
    and fixed a real tie-break bug (`orderBy(desc(startedAt))` queries had no
    secondary sort key; added `desc(id)` everywhere "most recent" matters).
-6. **~14–17 pooled exercises have `pattern: null`** (exotic movements) —
+7. **~14–17 pooled exercises have `pattern: null`** (exotic movements) —
    MMR diversity falls back to force + muscle overlap. Optional cleanup.
-7. **`similarity()` is rule-based, not semantic** — could use embeddings
+8. **`similarity()` is rule-based, not semantic** — could use embeddings
    post-MVP. Deliberately deferred.
-8. **Feedback autoregulation thresholds are uncalibrated** (§1b) — initial
+9. **Feedback autoregulation thresholds are uncalibrated** (§1b) — initial
    guesses, not tuned against outcome data.
-9. **Gender/age constants are uncalibrated literature midpoints** (§1d).
-10. **`estimateProgressedWeightKg`'s Epley projection is unpersonalized**
+10. **Gender/age constants are uncalibrated literature midpoints** (§1d).
+11. **`estimateProgressedWeightKg`'s Epley projection is unpersonalized**
     (§1e) — single most recent session only, "best set" over e.g. an
     average is unvalidated, and Epley is known less accurate at very low
     reps or near-failure sets.
-11. **Volume/recovery/deload constants are uncalibrated** (§1g/§1h) —
+12. **Volume/recovery/deload constants are uncalibrated** (§1g/§1h) —
     `RECOVERY_PENALTY_WEIGHT`, the size-tier MEV/MAV/MRV numbers, and every
     `DELOAD_*` threshold are literature-adjacent guesses, same caveat as
-    items 2/8/9.
+    items 3/9/10.
 
 ---
 

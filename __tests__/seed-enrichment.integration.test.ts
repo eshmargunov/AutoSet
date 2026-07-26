@@ -8,6 +8,7 @@
 import { exerciseMusclesSeed, exercisesSeed, muscleGroupsSeed } from '../src/db/seed/data.generated';
 import {
   assertEnrichment,
+  classifyPriority,
   enrichAll,
   poolExercises,
   shouldRemoveFromDatabase,
@@ -55,19 +56,34 @@ describe('seed enrichment pipeline vs the real free-exercise-db dataset', () => 
     const enriched = enrichAll(raw);
     const pool = poolExercises(enriched);
     expect(raw.length).toBe(873);
-    expect(pool.length).toBe(538);
+    expect(pool.length).toBe(341);
 
     const byReason: Record<string, number> = {};
     for (const e of enriched) {
       if (e.excludeReason) byReason[e.excludeReason] = (byReason[e.excludeReason] ?? 0) + 1;
     }
-    expect(byReason).toEqual({ category: 254, technical_lift: 67, odd_object: 11, partner_required: 3 });
+    // manual_review: the 2026-07-26 full human review pass (see
+    // manualReview.generated.ts) additionally excluded 197 pool exercises.
+    expect(byReason).toEqual({
+      category: 254,
+      technical_lift: 67,
+      odd_object: 11,
+      partner_required: 3,
+      manual_review: 197,
+    });
   });
 
-  test('all 45 curated staples exist in the dataset and resolve to priority 3', () => {
-    const enrichedById = new Map(enrichAll(raw).map((e) => [e.id, e]));
+  // classifyPriority (not classifyExercise/enrichAll) is tested here
+  // deliberately: the 2026-07-26 manual review pass overrides priority for
+  // 44 of the 45 staples (see manualReview.generated.ts), so the full
+  // pipeline no longer resolves most staples to 3. classifyPriority is the
+  // pure algorithmic rule the STAPLES curation itself feeds into.
+  test('all 45 curated staples algorithmically resolve to priority 3 (pre manual-review)', () => {
+    const rawById = new Map(raw.map((e) => [e.id, e]));
     for (const id of STAPLES) {
-      expect(enrichedById.get(id)?.priority).toBe(3);
+      const e = rawById.get(id);
+      expect(e).toBeDefined();
+      expect(classifyPriority(e!)).toBe(3);
     }
     expect(STAPLES.size).toBe(45);
   });
