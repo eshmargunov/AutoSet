@@ -10,6 +10,7 @@ import { userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutS
 import { setUserEquipment } from '../src/features/profile/api';
 import {
   acceptDeload,
+  addWorkoutExercises,
   clearExercisePreference,
   dismissDeload,
   finishWorkoutSession,
@@ -152,6 +153,51 @@ describe('workout/api', () => {
 
     await expect(swapWorkoutExercise(userId, sessionId, target.id)).rejects.toThrow(
       NoReplacementAvailableError,
+    );
+  });
+
+  test('addWorkoutExercises appends new exercises to the end of the session and skips ones already in it', async () => {
+    const userId = await seedDefaultWorld(3);
+    const sessionId = await startWorkoutSession(userId);
+    const before = await getWorkoutSession(sessionId);
+    const beforeCount = before!.exercises.length;
+    const existingExerciseId = before!.exercises[0].exerciseId;
+    const lastPosition = before!.exercises[beforeCount - 1].position;
+
+    // 'forearms' isn't part of any MUSCLE_GROUP_ROTATION entry, so an
+    // exercise tagged with it is guaranteed not to already be in the session
+    // (unlike drawing from seedDefaultWorld's rotation muscle groups, which
+    // could coincidentally already be picked).
+    const extraMuscleGroupId = (await insertMuscleGroups(['forearms'])).get('forearms')!;
+    const [newExerciseId] = await insertExercisesForMuscleGroup(extraMuscleGroupId, 'forearms', 1);
+
+    await addWorkoutExercises(userId, sessionId, [newExerciseId, existingExerciseId]);
+
+    const after = await getWorkoutSession(sessionId);
+    expect(after!.exercises).toHaveLength(beforeCount + 1);
+
+    const appended = after!.exercises[after!.exercises.length - 1];
+    expect(appended.exerciseId).toBe(newExerciseId);
+    expect(appended.completed).toBe(false);
+    expect(appended.position).toBe(lastPosition + 1);
+    expect(appended.targetSets).toBeGreaterThan(0);
+    expect(appended.targetReps).toBeGreaterThan(0);
+
+    // existingExerciseId wasn't duplicated even though it was passed in again.
+    const exerciseIds = after!.exercises.map((e) => e.exerciseId);
+    expect(exerciseIds.filter((id) => id === existingExerciseId)).toHaveLength(1);
+  });
+
+  test('addWorkoutExercises throws once the session is completed', async () => {
+    const userId = await seedDefaultWorld(3);
+    const sessionId = await startWorkoutSession(userId);
+    await finishWorkoutSession(sessionId);
+
+    const extraMuscleGroupId = (await insertMuscleGroups(['forearms'])).get('forearms')!;
+    const [newExerciseId] = await insertExercisesForMuscleGroup(extraMuscleGroupId, 'forearms', 1);
+
+    await expect(addWorkoutExercises(userId, sessionId, [newExerciseId])).rejects.toThrow(
+      'Cannot add exercises to a completed workout session',
     );
   });
 

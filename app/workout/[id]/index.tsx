@@ -21,6 +21,7 @@ import { CheckIcon } from '@/components/ui/CheckIcon';
 import { CloseIcon } from '@/components/ui/CloseIcon';
 import { NumericStepper } from '@/components/ui/NumericStepper';
 import { Pill } from '@/components/ui/Pill';
+import { PlusIcon } from '@/components/ui/PlusIcon';
 import { RestTimerBar } from '@/components/ui/RestTimerBar';
 import { RotateIcon } from '@/components/ui/RotateIcon';
 import { Sheet } from '@/components/ui/Sheet';
@@ -281,6 +282,29 @@ export default function WorkoutScreen() {
             )}
           </Animated.View>
         ))}
+
+        {!isReadOnly && (
+          <Pressable
+            onPress={() => router.push(`/workout/${sessionId}/add`)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: spacing.sm,
+              marginTop: spacing.sm,
+              borderWidth: 1.5,
+              borderStyle: 'dashed',
+              borderColor: colors.border,
+              borderRadius: radii.card,
+              paddingVertical: 15,
+            }}
+          >
+            <PlusIcon size={18} color={colors.textSecondary} />
+            <Text variant="body" color="textSecondary" style={{ fontWeight: '600' }}>
+              {t('workout:addExercise')}
+            </Text>
+          </Pressable>
+        )}
 
         {!isReadOnly && (
           <View style={{ marginTop: spacing.sm }}>

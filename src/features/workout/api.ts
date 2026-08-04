@@ -986,6 +986,93 @@ export async function swapWorkoutExercise(
   return newExercise;
 }
 
+// Appends user-picked exercises from the full catalog to the end of an
+// in-progress session (design_handoff_add_exercise's "Add exercise" flow) —
+// unlike startWorkoutSession/swapWorkoutExercise, these aren't drawn from a
+// scored muscle-group pool, so this skips straight to targetsFor per
+// exercise, keyed off each one's own primary muscle group's weekly-volume
+// standing, the same inputs startWorkoutSession uses so an added exercise
+// still gets a sensible starting target instead of a flat default. Ids
+// already present in the session are silently skipped rather than
+// duplicated. New rows are appended after the current max position so they
+// land at the end of the list, as unfinished (completed: false).
+export async function addWorkoutExercises(
+  userId: number,
+  sessionId: number,
+  exerciseIds: string[],
+): Promise<void> {
+  if (exerciseIds.length === 0) return;
+
+  const [session] = await db
+    .select({ status: workoutSessions.status })
+    .from(workoutSessions)
+    .where(eq(workoutSessions.id, sessionId));
+  if (!session) throw new Error('Workout session not found');
+  if (session.status !== 'in_progress') {
+    throw new Error('Cannot add exercises to a completed workout session');
+  }
+
+  const existingRows = await db
+    .select({ exerciseId: workoutExercises.exerciseId })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.sessionId, sessionId));
+  const existingIds = new Set(existingRows.map((r) => r.exerciseId));
+  const newIds = [...new Set(exerciseIds)].filter((id) => !existingIds.has(id));
+  if (newIds.length === 0) return;
+
+  const exerciseRows = await db.select().from(exercises).where(inArray(exercises.id, newIds));
+  const exerciseById = new Map(exerciseRows.map((e) => [e.id, e]));
+
+  const primaryMuscleRows = await db
+    .select({ exerciseId: exerciseMuscles.exerciseId, name: muscleGroups.name })
+    .from(exerciseMuscles)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, exerciseMuscles.muscleGroupId))
+    .where(and(inArray(exerciseMuscles.exerciseId, newIds), eq(exerciseMuscles.role, 'primary')));
+  const primaryGroupByExerciseId = new Map<string, string>();
+  for (const row of primaryMuscleRows) {
+    if (!primaryGroupByExerciseId.has(row.exerciseId)) primaryGroupByExerciseId.set(row.exerciseId, row.name);
+  }
+
+  const userBody = await getUserBody(userId);
+  const ctx = await buildWorkoutContext(userId);
+  const deloadState = await getDeloadState(userId);
+  const weeklyVolume = await getWeeklyVolumeByMuscleGroup(
+    userId,
+    Date.now() - WEEKLY_VOLUME_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+  );
+
+  const [lastExercise] = await db
+    .select({ position: workoutExercises.position })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.sessionId, sessionId))
+    .orderBy(desc(workoutExercises.position))
+    .limit(1);
+
+  // Synchronous callback: the expo-sqlite driver runs transactions
+  // synchronously (see startWorkoutSession above for the same constraint).
+  await db.transaction((tx) => {
+    let position = (lastExercise?.position ?? -1) + 1;
+    for (const id of newIds) {
+      const exercise = exerciseById.get(id);
+      if (!exercise) continue;
+      const groupName = primaryGroupByExerciseId.get(id);
+      const volumeStatus: VolumeStatus | null =
+        userBody && groupName
+          ? classifyVolume(weeklyVolume.get(groupName) ?? 0, getVolumeLandmark(groupName, userBody.fitnessLevel))
+          : null;
+      tx.insert(workoutExercises)
+        .values({
+          sessionId,
+          exerciseId: exercise.id,
+          position: position++,
+          ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatus, deloadState.status === 'active'),
+          completed: false,
+        })
+        .run();
+    }
+  });
+}
+
 export async function finishWorkoutSession(sessionId: number): Promise<void> {
   await db
     .update(workoutSessions)

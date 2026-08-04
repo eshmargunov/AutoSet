@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import {
+  addWorkoutExercises,
   finishWorkoutSession,
   getWorkoutSession,
   logSet,
@@ -23,6 +24,7 @@ export type UseWorkoutSession = {
   finish: () => Promise<void>;
   swapExercise: (workoutExerciseId: number) => Promise<{ ok: true } | { ok: false; reason: string }>;
   setFeedback: (feedback: WorkoutFeedback) => Promise<void>;
+  addExercises: (exerciseIds: string[]) => Promise<void>;
 };
 
 export function useWorkoutSession(sessionId: number, userId?: number): UseWorkoutSession {
@@ -90,6 +92,12 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     await reload();
   }
 
+  async function addExercises(exerciseIds: string[]) {
+    if (!userId) return;
+    await addWorkoutExercises(userId, sessionId, exerciseIds);
+    await reload();
+  }
+
   return {
     session,
     isLoading,
@@ -99,5 +107,6 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     finish,
     swapExercise,
     setFeedback,
+    addExercises,
   };
 }
