@@ -24,6 +24,7 @@
   "noReplacementMessage": "Нет равноценной замены для этой группы мышц.",
   "lastTime": "Прошлый раз",
   "weightLabel": "Вес",
+  "weightInputAccessibility": "Вес, нажмите, чтобы ввести своё значение",
   "repsLabel": "Повторения",
   "progress": "Прогресс",
   "finishSet": "Завершить подход",

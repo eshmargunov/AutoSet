@@ -3,7 +3,15 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Animated as RNAnimated, BackHandler, Pressable, ScrollView, View } from 'react-native';
+import {
+  Alert,
+  Animated as RNAnimated,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -658,10 +666,36 @@ type WeightHeroProps = {
 // visual priority over reps.
 function WeightHero({ weight, step, onChange }: WeightHeroProps) {
   const { t } = useTranslation(['workout', 'common']);
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState('');
 
   function bump(delta: number) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onChange(Math.max(0, Math.round((weight + delta) / step) * step));
+  }
+
+  function startEditing() {
+    setDraft(formatWeightValue(weight));
+    setIsEditing(true);
+  }
+
+  // keyboardType="decimal-pad" only picks which software keyboard shows —
+  // it does nothing to block a hardware keyboard, autofill, or paste, so
+  // non-numeric characters have to be stripped here on every keystroke.
+  function handleDraftChange(text: string) {
+    setDraft(sanitizeWeightInput(text));
+  }
+
+  // Free-form entry isn't snapped to `step` — the stepper buttons stay
+  // 2.5kg-quantized, but a typed value (e.g. a machine's odd increments)
+  // should be kept exactly as entered.
+  function commitEdit() {
+    const normalized = draft.trim().replace(',', '.');
+    const parsed = Number(normalized);
+    if (normalized !== '' && Number.isFinite(parsed) && parsed >= 0) {
+      onChange(parsed);
+    }
+    setIsEditing(false);
   }
 
   return (
@@ -698,12 +732,42 @@ function WeightHero({ weight, step, onChange }: WeightHeroProps) {
       </Pressable>
 
       <View style={{ alignItems: 'center' }}>
-        <Text color="textPrimary" style={{ fontSize: 40, lineHeight: 44, fontWeight: '700' }}>
-          {formatWeightValue(weight)}
-          <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
-            {` ${t('common:kg')}`}
-          </Text>
-        </Text>
+        {isEditing ? (
+          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            <TextInput
+              autoFocus
+              selectTextOnFocus
+              value={draft}
+              onChangeText={handleDraftChange}
+              onBlur={commitEdit}
+              onSubmitEditing={commitEdit}
+              keyboardType="decimal-pad"
+              returnKeyType="done"
+              accessibilityLabel={t('workout:weightInputAccessibility')}
+              style={{
+                fontSize: 40,
+                lineHeight: 44,
+                fontWeight: '700',
+                color: colors.textPrimary,
+                minWidth: 70,
+                textAlign: 'center',
+                padding: 0,
+              }}
+            />
+            <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
+              {` ${t('common:kg')}`}
+            </Text>
+          </View>
+        ) : (
+          <Pressable onPress={startEditing} hitSlop={8} accessibilityLabel={t('workout:weightInputAccessibility')}>
+            <Text color="textPrimary" style={{ fontSize: 40, lineHeight: 44, fontWeight: '700' }}>
+              {formatWeightValue(weight)}
+              <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
+                {` ${t('common:kg')}`}
+              </Text>
+            </Text>
+          </Pressable>
+        )}
         <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 3 }}>
           {t('workout:stepHint', { step: formatWeightValue(step) })}
         </Text>
@@ -734,6 +798,20 @@ function formatWeightValue(n: number): string {
   return Number.isInteger(n)
     ? String(n)
     : n.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+// Keeps only digits and a single decimal separator (accepting both "." and
+// "," since keyboardType="decimal-pad" shows a comma on some locales),
+// dropping everything else — see the caller for why this can't rely on the
+// software keyboard alone to keep input numeric.
+function sanitizeWeightInput(text: string): string {
+  const digitsAndSeparators = text.replace(/[^0-9.,]/g, '').replace(/,/g, '.');
+  const firstDot = digitsAndSeparators.indexOf('.');
+  if (firstDot === -1) return digitsAndSeparators;
+  return (
+    digitsAndSeparators.slice(0, firstDot + 1) +
+    digitsAndSeparators.slice(firstDot + 1).replace(/\./g, '')
+  );
 }
 
 type SetHistoryRowProps = {

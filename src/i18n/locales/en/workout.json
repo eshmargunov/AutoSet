@@ -20,6 +20,7 @@
   "noReplacementMessage": "No equal-cost replacement exercise is available for this muscle group.",
   "lastTime": "Last time",
   "weightLabel": "Weight",
+  "weightInputAccessibility": "Weight, tap to enter a custom value",
   "repsLabel": "Reps",
   "progress": "Progress",
   "finishSet": "Finish set",
