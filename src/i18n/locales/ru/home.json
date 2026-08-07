@@ -33,5 +33,13 @@
     "fri": "Пт",
     "sat": "Сб",
     "sun": "Вс"
+  },
+  "historyWeek": {
+    "current": "Эта неделя",
+    "previous": "Прошлая неделя",
+    "count_one": "{{count}} тренировка",
+    "count_few": "{{count}} тренировки",
+    "count_many": "{{count}} тренировок",
+    "count_other": "{{count}} тренировки"
   }
 }

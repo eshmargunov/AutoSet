@@ -27,6 +27,7 @@
   "repsCount_many": "{{count}} повторений",
   "repsCount_other": "{{count}} повторения",
   "swapAccessibility": "Тренажёр занят или сломан? Заменить упражнение",
+  "collapseAccessibility": "Свернуть упражнение",
   "swappedBadge": "Ротация",
   "cannotSwapTitle": "Не удалось заменить упражнение",
   "setLinePrefix": "Подход {{number}}:",

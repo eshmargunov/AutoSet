@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CheckIcon } from '@/components/ui/CheckIcon';
+import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import type { DeloadStatus } from '@/features/workout/deload';
@@ -70,6 +71,48 @@ function getWeekStart(date: Date): Date {
   return start;
 }
 
+type HistoryWeekGroup = {
+  key: string;
+  weekStart: Date;
+  data: CompletedSessionSummary[];
+};
+
+// history arrives sorted newest-first (see getCompletedSessions' ORDER BY),
+// so grouping by first-appearance order keeps weeks in that same order
+// without a separate sort pass.
+function groupHistoryByWeek(history: CompletedSessionSummary[]): HistoryWeekGroup[] {
+  const groups: HistoryWeekGroup[] = [];
+  const indexByKey = new Map<string, number>();
+
+  for (const session of history) {
+    const weekStart = getWeekStart(session.startedAt);
+    const key = weekStart.toISOString();
+    let index = indexByKey.get(key);
+    if (index === undefined) {
+      index = groups.length;
+      indexByKey.set(key, index);
+      groups.push({ key, weekStart, data: [] });
+    }
+    groups[index].data.push(session);
+  }
+
+  return groups;
+}
+
+function formatWeekRangeLabel(weekStart: Date, language: string, t: TFunc): string {
+  const currentWeekStart = getWeekStart(new Date());
+  if (isSameDay(weekStart, currentWeekStart)) return t('home:historyWeek.current');
+
+  const previousWeekStart = new Date(currentWeekStart);
+  previousWeekStart.setDate(previousWeekStart.getDate() - 7);
+  if (isSameDay(weekStart, previousWeekStart)) return t('home:historyWeek.previous');
+
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const startLabel = weekStart.toLocaleDateString(language, { day: 'numeric', month: 'short' });
+  const endLabel = weekEnd.toLocaleDateString(language, { day: 'numeric', month: 'short' });
+  return `${startLabel} – ${endLabel}`;
+}
+
 export default function WorkoutsScreen() {
   const { t, i18n } = useTranslation(['home', 'workout', 'muscleGroups']);
   const router = useRouter();
@@ -77,6 +120,27 @@ export default function WorkoutsScreen() {
   const { inProgressSessionId, history, nextRotation, isStarting, isRefreshing, start } = useHomeWorkout(user?.id);
   const showRefreshingIndicator = useDelayedFlag(isRefreshing, REFRESH_INDICATOR_DELAY_MS);
   const deload = useDeloadStatus(user?.id);
+
+  const weekGroups = useMemo(() => groupHistoryByWeek(history), [history]);
+  // Only the most-recent week (whichever one is first, per the desc-sorted
+  // grouping above) is expanded by default — every other week starts
+  // collapsed so the list doesn't grow unbounded as history accumulates.
+  // Explicit user toggles are tracked as overrides on top of that default,
+  // so they survive refetches (e.g. focus refresh) rather than resetting.
+  const mostRecentWeekKey = weekGroups[0]?.key;
+  const [expandedOverrides, setExpandedOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
+
+  function isWeekExpanded(key: string): boolean {
+    return expandedOverrides.get(key) ?? key === mostRecentWeekKey;
+  }
+
+  function toggleWeek(key: string) {
+    setExpandedOverrides((prev) => {
+      const next = new Map(prev);
+      next.set(key, !isWeekExpanded(key));
+      return next;
+    });
+  }
 
   async function handlePress() {
     if (inProgressSessionId) {
@@ -87,16 +151,24 @@ export default function WorkoutsScreen() {
     router.push(`/workout/${sessionId}`);
   }
 
+  const sections = weekGroups.map((group) => ({
+    key: group.key,
+    weekStart: group.weekStart,
+    count: group.data.length,
+    data: isWeekExpanded(group.key) ? group.data : [],
+  }));
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="light" />
-      <FlatList
-        data={history}
+      <SectionList
+        sections={sections}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}
+        stickySectionHeadersEnabled={false}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         ListHeaderComponent={
-          <View style={{ marginBottom: spacing.lg }}>
+          <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
               <Text variant="display">{t('home:title')}</Text>
               {showRefreshingIndicator && (
@@ -145,6 +217,16 @@ export default function WorkoutsScreen() {
             </Text>
           </View>
         }
+        renderSectionHeader={({ section }) => (
+          <WeekSectionHeader
+            weekStart={section.weekStart}
+            count={section.count}
+            expanded={isWeekExpanded(section.key)}
+            onToggle={() => toggleWeek(section.key)}
+            language={i18n.language}
+            t={t}
+          />
+        )}
         renderItem={({ item }) => (
           <HistoryRow
             item={item}
@@ -392,6 +474,46 @@ function WeeklyFrequency({ history, t }: WeeklyFrequencyProps) {
         })}
       </View>
     </View>
+  );
+}
+
+type WeekSectionHeaderProps = {
+  weekStart: Date;
+  count: number;
+  expanded: boolean;
+  onToggle: () => void;
+  language: string;
+  t: TFunc;
+};
+
+function WeekSectionHeader({ weekStart, count, expanded, onToggle, language, t }: WeekSectionHeaderProps) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: spacing.xs,
+        marginTop: spacing.xs,
+      }}
+    >
+      <Text
+        variant="caption"
+        color="textSecondary"
+        style={{ fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 }}
+      >
+        {formatWeekRangeLabel(weekStart, language, t)}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        {!expanded && <Pill tone="neutral" label={t('home:historyWeek.count', { count })} />}
+        <View style={{ transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}>
+          <ChevronIcon size={16} color={colors.textTertiary} />
+        </View>
+      </View>
+    </Pressable>
   );
 }
 

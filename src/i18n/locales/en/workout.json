@@ -21,6 +21,7 @@
   "repsCount_one": "{{count}} rep",
   "repsCount_other": "{{count}} reps",
   "swapAccessibility": "Machine busy or broken? Swap exercise",
+  "collapseAccessibility": "Collapse exercise",
   "swappedBadge": "Rotated",
   "cannotSwapTitle": "Cannot swap exercise",
   "setLinePrefix": "Set {{number}}:",

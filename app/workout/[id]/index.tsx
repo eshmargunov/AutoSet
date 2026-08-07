@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CheckIcon } from '@/components/ui/CheckIcon';
+import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { CloseIcon } from '@/components/ui/CloseIcon';
 import { NumericStepper } from '@/components/ui/NumericStepper';
 import { Pill } from '@/components/ui/Pill';
@@ -52,7 +53,7 @@ import { colors, radii, spacing } from '@/theme/tokens';
 const FEEDBACK_EMOJI: Record<WorkoutFeedback, string> = { poor: '🙁', average: '😐', excellent: '🙂' };
 
 export default function WorkoutScreen() {
-  const { t } = useTranslation(['workout', 'common', 'muscleGroups', 'exercises']);
+  const { t, i18n } = useTranslation(['workout', 'common', 'muscleGroups', 'exercises']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
@@ -65,6 +66,11 @@ export default function WorkoutScreen() {
   const deload = useDeloadStatus(user?.id);
   const restTimer = useRestTimer();
   const [manualActiveId, setManualActiveId] = useState<number | null>(null);
+  // Lets the user collapse the currently-expanded exercise back to a plain
+  // row (e.g. to scan the full list) without picking a new active one.
+  // Cleared the moment they tap any row again — see ExerciseRow's onPress
+  // below, which un-collapses as part of expanding that row.
+  const [isActiveCollapsed, setIsActiveCollapsed] = useState(false);
   // Local-only: which workoutExercise ids the user swapped this session, so
   // the active card can show the "rotated" badge. Not persisted — there's no
   // schema field for it, so it resets on a fresh app/screen mount.
@@ -123,11 +129,16 @@ export default function WorkoutScreen() {
 
   const isReadOnly = session.status === 'completed';
   const rotationKey = matchRotationKey(session.muscleGroupNames);
+  // Which exercise counts as "active" for progress-bar purposes — unaffected
+  // by isActiveCollapsed, so collapsing the card to scan the list doesn't
+  // make the progress bar drop back to empty.
   const activeIndex = isReadOnly
     ? -1
     : manualActiveId !== null
       ? session.exercises.findIndex((e) => e.id === manualActiveId)
       : session.exercises.findIndex((e) => !e.completed);
+  // Which exercise (if any) actually renders as the expanded ActiveExerciseCard.
+  const expandedIndex = isActiveCollapsed ? -1 : activeIndex;
 
   // Mirrors the post-workout summary screen's stats tiles (app/workout/[id]/summary.tsx)
   // — shown here too so reopening a completed session from history doesn't
@@ -186,7 +197,13 @@ export default function WorkoutScreen() {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm }}>
           <Text variant="caption" color="textSecondary">
-            {isReadOnly ? t('workout:completedWorkout') : t('workout:inProgress')}
+            {isReadOnly
+              ? `${t('workout:completedWorkout')} · ${session.startedAt.toLocaleDateString(i18n.language, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}`
+              : t('workout:inProgress')}
           </Text>
           {isReadOnly && session.feedback && (
             <Pill
@@ -227,7 +244,7 @@ export default function WorkoutScreen() {
             layout={LinearTransition}
             style={{ marginBottom: spacing.md }}
           >
-            {index === activeIndex ? (
+            {index === expandedIndex ? (
               <ActiveExerciseCard
                 workoutExercise={workoutExercise}
                 user={user}
@@ -266,6 +283,7 @@ export default function WorkoutScreen() {
                 onUndoLastSet={() => undoLastSet(workoutExercise.id)}
                 onToggleCompleted={(completed) => toggleCompleted(workoutExercise.id, completed)}
                 onSwap={() => handleSwap(workoutExercise.id)}
+                onCollapse={() => setIsActiveCollapsed(true)}
               />
             ) : (
               <ExerciseRow
@@ -276,7 +294,10 @@ export default function WorkoutScreen() {
                         router.push(
                           `/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`,
                         )
-                    : () => setManualActiveId(workoutExercise.id)
+                    : () => {
+                        setManualActiveId(workoutExercise.id);
+                        setIsActiveCollapsed(false);
+                      }
                 }
               />
             )}
@@ -393,6 +414,7 @@ type ActiveExerciseCardProps = {
   onUndoLastSet: () => Promise<void>;
   onToggleCompleted: (completed: boolean) => Promise<void>;
   onSwap: () => Promise<void>;
+  onCollapse: () => void;
 };
 
 // Synchronous first guess, before useLastPerformance's history query
@@ -431,6 +453,7 @@ function ActiveExerciseCard({
   onUndoLastSet,
   onToggleCompleted,
   onSwap,
+  onCollapse,
 }: ActiveExerciseCardProps) {
   const { t } = useTranslation(['workout', 'common', 'exercises']);
   const [weight, setWeight] = useState(() => initialWeight(workoutExercise, user, lastFeedback, deloadActive));
@@ -544,27 +567,39 @@ function ActiveExerciseCard({
             {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
           </Text>
         </Pressable>
-        <Pressable
-          onPress={handleSwap}
-          disabled={isSwapping}
-          accessibilityLabel={t('workout:swapAccessibility')}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: radii.pill,
-            paddingHorizontal: spacing.sm,
-            paddingVertical: spacing.xs,
-            opacity: isSwapping ? 0.5 : 1,
-          }}
-        >
-          <RotateIcon size={15} color={colors.textSecondary} />
-          <Text variant="caption" color="textSecondary">
-            {t('workout:swapShort')}
-          </Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <Pressable
+            onPress={handleSwap}
+            disabled={isSwapping}
+            accessibilityLabel={t('workout:swapAccessibility')}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: radii.pill,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: spacing.xs,
+              opacity: isSwapping ? 0.5 : 1,
+            }}
+          >
+            <RotateIcon size={15} color={colors.textSecondary} />
+            <Text variant="caption" color="textSecondary">
+              {t('workout:swapShort')}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={onCollapse}
+            accessibilityLabel={t('workout:collapseAccessibility')}
+            hitSlop={8}
+            style={{ padding: spacing.xs }}
+          >
+            <View style={{ transform: [{ rotate: '90deg' }] }}>
+              <ChevronIcon size={16} color={colors.textSecondary} />
+            </View>
+          </Pressable>
+        </View>
       </View>
 
       {wasSwapped && (
