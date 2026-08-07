@@ -13,6 +13,8 @@ import type { DeloadStatus } from '@/features/workout/deload';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useHomeWorkout, type NextRotationPreview } from '@/features/workout/hooks/useHomeWorkout';
+import { orderMuscleNamesByStatus } from '@/features/workout/muscleHeatmap';
+import type { MuscleHeatmapEntry } from '@/features/workout/muscleHeatmap';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
@@ -220,8 +222,8 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardPr
             marginBottom: spacing.sm,
           }}
         >
-          {nextRotation.muscleNames.map((name) => (
-            <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+          {orderMuscleNamesByStatus(nextRotation.muscleNames, nextRotation.muscleStatus).map((name) => (
+            <MusclePill key={name} name={name} status={nextRotation.muscleStatus} t={t} />
           ))}
         </View>
 
@@ -237,6 +239,31 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardPr
       </View>
     </View>
   );
+}
+
+type MusclePillProps = {
+  name: string;
+  status: MuscleHeatmapEntry[];
+  t: TFunc;
+};
+
+// 'fresh' renders as a plain neutral pill (unchanged from before muscleStatus
+// existed) — it's the expected default for a Push/Pull/Legs rotation, so
+// calling it out explicitly on every pill is exactly the "13 identical Fresh
+// chips" pattern ALGORITHM.md §7b's reverted first attempt read as noise.
+// Scoping to today's 3 muscles plus only ever surfacing the *exceptions*
+// (recovering/fatigued) keeps a fresh install's card unchanged and only adds
+// a signal when there's something worth the user's attention.
+function MusclePill({ name, status, t }: MusclePillProps) {
+  const label = t(`muscleGroups:${name}`, { defaultValue: name });
+  const bucket = status.find((entry) => entry.muscleName === name)?.bucket ?? 'fresh';
+
+  if (bucket === 'fresh') {
+    return <Pill tone="neutral" label={label} />;
+  }
+
+  const tone = bucket === 'fatigued' ? 'danger' : 'warning';
+  return <Pill tone={tone} label={`${label} · ${t(`home:muscleStatus.${bucket}`)}`} />;
 }
 
 type DeloadBannerProps = {

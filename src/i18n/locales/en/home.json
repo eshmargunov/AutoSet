@@ -13,6 +13,10 @@
   "weeklyFrequency": "This week",
   "weeklyProgress": "{{done}} of {{total}}",
   "volumeUnit": "kg volume",
+  "muscleStatus": {
+    "recovering": "Recovering",
+    "fatigued": "Fatigued"
+  },
   "deload": {
     "title": "Consider a deload week",
     "message": "Your recent sessions suggest backing off — lower volume and lighter weights for the next 7 days.",

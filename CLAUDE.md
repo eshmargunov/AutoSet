@@ -180,7 +180,9 @@ npm run typecheck    # type check
       There is deliberately **no live countdown** in the notification: a
       managed Expo app can't tick one without a running JS engine.
 - [x] Exercises tab — third bottom tab: searchable/filterable catalog of all
-      ~870 exercises (search box, muscle/equipment/category filter sheet,
+      750 exercises (873 in the raw dataset minus 123 removed for being
+      strongman/olympic-lifting/technically-complex, see ALGORITHM.md §6
+      item 1; search box, muscle/equipment/category filter sheet,
       favorites), tapping a row reuses the existing exercise detail screen
       rather than duplicating it. `app/(tabs)/exercises.tsx`,
       `src/features/exercises`. Favoriting is the same signal as the

@@ -38,7 +38,10 @@ export const colors = {
   onPrimary: '#FFFFFF',
   success: '#22C55E',
   successMuted: 'rgba(34, 197, 94, 0.16)',
+  warning: '#F59E0B',
+  warningMuted: 'rgba(245, 158, 11, 0.16)',
   danger: '#FF6B5C',
+  dangerMuted: 'rgba(255, 107, 92, 0.16)',
 } as const;
 
 // Scoped to labeling Push/Pull/Legs rotation entries only (e.g. a small

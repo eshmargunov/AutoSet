@@ -4,7 +4,7 @@ import { colors, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
-type Tone = 'primary' | 'success' | 'neutral';
+type Tone = 'primary' | 'success' | 'neutral' | 'warning' | 'danger';
 
 type Props = {
   label: string;
@@ -15,12 +15,16 @@ const backgroundByTone: Record<Tone, string> = {
   primary: colors.primaryMuted,
   success: colors.successMuted,
   neutral: colors.surfaceRaised,
+  warning: colors.warningMuted,
+  danger: colors.dangerMuted,
 };
 
 const foregroundByTone: Record<Tone, string> = {
   primary: colors.primary,
   success: colors.success,
   neutral: colors.textSecondary,
+  warning: colors.warning,
+  danger: colors.danger,
 };
 
 export function Pill({ label, tone = 'neutral' }: Props) {

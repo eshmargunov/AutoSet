@@ -122,6 +122,38 @@ describe('workout/api', () => {
     );
   });
 
+  describe('previewNextRotation.muscleStatus (ALGORITHM.md §7b)', () => {
+    test('every previewed muscle is fresh with no training history', async () => {
+      const userId = await seedDefaultWorld(3);
+      const preview = await previewNextRotation(userId);
+      expect(preview.muscleStatus).toEqual(
+        preview.muscleNames.map((muscleName) => ({ muscleName, bucket: 'fresh' })),
+      );
+    });
+
+    test('a muscle trained in the last completed session of the same rotation entry shows fatigued', async () => {
+      const userId = await seedDefaultWorld(3);
+
+      const s1 = await startWorkoutSession(userId);
+      const detail1 = await getWorkoutSession(s1);
+      const target = detail1!.exercises[0]; // one of MUSCLE_GROUP_ROTATION[0]'s (push) muscles
+      const trainedMuscle = target.exercise.name.split(' exercise')[0]; // insertExercisesForMuscleGroup's muscleLabel
+      await logSet(target.id, 40, 10);
+      await logSet(target.id, 40, 10);
+      await logSet(target.id, 40, 10);
+      await finishWorkoutSession(s1);
+
+      // Cycle through pull and legs (no logging needed) so the next preview
+      // lands back on push — the same entry `trainedMuscle` belongs to.
+      await finishWorkoutSession(await startWorkoutSession(userId));
+      await finishWorkoutSession(await startWorkoutSession(userId));
+
+      const preview = await previewNextRotation(userId);
+      expect(preview.key).toBe(MUSCLE_GROUP_ROTATION[0].key);
+      expect(preview.muscleStatus).toContainEqual({ muscleName: trainedMuscle, bucket: 'fatigued' });
+    });
+  });
+
   test('swapWorkoutExercise replaces the exercise and discards its logged sets', async () => {
     const userId = await seedDefaultWorld(3);
     const sessionId = await startWorkoutSession(userId);

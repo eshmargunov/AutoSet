@@ -133,7 +133,9 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        DATABASE.md.
 13. [x] **Exercises tab** (2026-07-25) — new third bottom tab
        (`app/(tabs)/exercises.tsx`, between Home and Profile): searchable,
-       filterable catalog of all ~870 exercises with a favorites shortlist.
+       filterable catalog of all 750 exercises (873 raw minus 123 removed —
+       see the "Manual human review" entry under Stage 5) with a favorites
+       shortlist.
        New `src/features/exercises` (catalog query with SQL-level
        search/filter/pagination, `useExerciseCatalog`, `ExerciseFilterSheet`
        bottom sheet for Muscles/Equipment/Category — 6 coarse muscle
@@ -184,6 +186,22 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        exercise from either screen now favorites/unfavorites it in the
        other. See DATABASE.md's `exercise_preferences` entry and PRODUCT.md's
        "Exercise catalog" / "Exercise likes/dislikes" sections.
+14. [x] **Today's-plan muscle recovery status** (2026-08-07, ALGORITHM.md
+       §7b) — `TodayPlanCard` on Home now colors a muscle's pill and appends
+       a status word ("Chest · Восстанавливается") only when that muscle
+       (scoped to just the day's own 3-4 rotation muscles) is `recovering`/
+       `fatigued`, off the already-shipped `getMuscleGroupRecoveryContext`
+       fatigue signal (§1g); `fresh` stays the same plain pill as before this
+       existed. A prior attempt — a standalone Home card of flat pills across
+       all 13 muscle groups — had shipped and was reverted for reading as
+       visual noise (everything "Fresh" on a new install); this rebuild's
+       narrower scope plus "only render the exception" rule is what actually
+       fixed that, not just a restyle. Non-fresh pills are also sorted to the
+       end of the row (`orderMuscleNamesByStatus`) so they don't crowd out
+       the plain ones. New `warning`/`danger` `Pill` tones and theme tokens.
+       `src/features/workout/muscleHeatmap.ts` (pure, unit-tested) +
+       `previewNextRotation`'s new `muscleStatus` field (integration-tested
+       against a real DB in `workoutApi.test.ts`).
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
@@ -232,20 +250,30 @@ backlog" entry for what's still deferred beyond this.
       `enrichment.ts` / ALGORITHM.md §6 item 1's last bullet. Stretching/
       cardio/plyometrics stay excluded-but-browsable as before; only these
       three specifically got the stricter treatment, on request.
-      **Follow-up not yet done**: `scripts/generate-exercise-seed.mjs`'s
-      duplicated `STAPLES`/`KEEP_EQUIPMENT` was synced to match, but the
-      *committed* `src/db/seed/imageMap.generated.ts` still reflects the old
-      staple set (bakes in local-vs-R2 image placement at generation time,
-      unlike `region`/`pattern`/`priority`/`excludeFromPool`, which
-      `seed.ts` computes fresh from `enrichAll()` at seed-insert time and
-      so already reflect the new rules with no regeneration needed). Running
-      `npm run seed:fetch` (+ `npm run upload:remote-images`, needs R2
-      credentials) would move `Hyperextensions_Back_Extensions`/
-      `Hanging_Leg_Raise` to a local bundle and `Barbell_Glute_Bridge`/
-      `Front_Barbell_Squat` to R2 (and simply skip downloading images for the
-      123 now-removed exercises) — low urgency (everything still works fine
-      either way, just not offline-/APK-size-optimized) so left for a
-      deliberate step rather than done as a side effect here.
+      **Follow-up — done (2026-08-07)**: `scripts/generate-exercise-seed.mjs`'s
+      duplicated `STAPLES`/`KEEP_EQUIPMENT` had been synced to match back on
+      2026-07-25, but the *committed* `src/db/seed/imageMap.generated.ts`
+      itself was never regenerated from that updated script (bakes in
+      local-vs-R2 image placement at generation time, unlike
+      `region`/`pattern`/`priority`/`excludeFromPool`, which `seed.ts`
+      computes fresh from `enrichAll()` at seed-insert time and so already
+      reflected the new rules with no regeneration needed). Ran
+      `npm run seed:fetch` (all 1457 images already on disk, so this only
+      rewrote the generated TS, no network refetch) then
+      `npm run upload:remote-images` against the real `.env.local` R2
+      credentials: `Hyperextensions_Back_Extensions`/`Hanging_Leg_Raise`
+      moved to a local bundle, `Barbell_Glute_Bridge`/`Front_Barbell_Squat`
+      moved to R2 (both newly uploaded, confirmed via a second idempotent
+      run reporting `skip (exists)` for them) — a 4-line diff in
+      `imageMap.generated.ts`, exactly the STAPLES delta. **Correction to
+      the original note**: `generate-exercise-seed.mjs` does *not* skip
+      downloading images for the 123 `seed.ts`-removed exercises — that
+      script has no knowledge of `shouldRemoveFromDatabase()` (only
+      `seed.ts` does), so it still fetches/bundles-or-uploads images for
+      them; harmless (nothing in the DB ever references those exercise ids
+      to resolve the image), just not the size optimization the original
+      note implied — left unaddressed, genuinely low urgency (nothing
+      downstream reads those images either way).
 - [x] **Session composition: exactly 2 staples first, exactly one ab exercise
       last** (2026-07-26) — from actually using the app: the abs exercise
       added to Push the day before was showing up first and doubled up
@@ -453,7 +481,11 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
   earlier-stage description that never got updated once the algorithm was
   built. The weighting itself is still an uncalibrated first guess, see
   ALGORITHM.md §6 item 2.
-- Russian localization of exercise instructions — deferred; if pursued, translate free-exercise-db's own instructions rather than reusing any other dataset's translated text
+- Russian localization of exercise instructions — **done** (PR #8,
+  "Localization ru"): `src/i18n/locales/ru/exerciseInstructions.json` covers
+  873 exercise ids, loaded via `exerciseInstructions:${exercise.id}` with a
+  fallback to the raw English DB text (`app/workout/[id]/exercise/[exerciseId].tsx`)
+  for anything missing a translation, same pattern as `exercises.json` names.
 - Styling: NativeWind vs. `src/theme/tokens.ts` + inline styles — **resolved**
   (2026-07-17): theme tokens are declared canonical in CLAUDE.md, matching
   what every screen actually does today; NativeWind stays installed but

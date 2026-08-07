@@ -50,11 +50,12 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 
 ## Non-MVP / backlog
 
-- Deeper progressive-overload automation beyond the current lightweight
-  feedback signal (see "Session feedback & autoregulation" below) — e.g.
-  per-exercise trends derived from actually-logged weight/reps history
-  rather than a single self-reported rating, deload detection, or
-  wearable-based recovery signals
+- Wearable-based recovery signals (heart-rate variability, sleep, etc.)
+  feeding into exercise selection or deload detection — everything else
+  originally listed under "progressive-overload automation" here is now
+  shipped: per-exercise weight progression reads actually-logged history
+  (`ALGORITHM.md` §1e), and rule-based deload detection surfaces a
+  dismissible "consider a deload week" banner (§1h)
 - Custom/manual program builder (user defines their own fixed routine)
 - Social features (sharing workouts, following friends)
 - Body measurements / photos tracking
@@ -64,7 +65,7 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 
 ## Data source
 
-**Exercise database**: seed from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain JSON, ~800 exercises). Import once into local SQLite at first app launch / build time — the app is offline-first, so no live API calls or rate-limited third-party services should be used for core exercise data.
+**Exercise database**: seed from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain JSON, 873 exercises — see `ALGORITHM.md` §2 for the exact figure and vocabulary gotchas). Import once into local SQLite at first app launch / build time — the app is offline-first, so no live API calls or rate-limited third-party services should be used for core exercise data.
 
 If muscle-group tagging from free-exercise-db turns out insufficient for the selection algorithm, consider supplementing with the muscle-group mapping from [exercemus/exercises](https://github.com/exercemus/exercises) (note: exercise data there is individually licensed per exercise — check terms before reusing beyond metadata/tagging structure).
 
@@ -105,8 +106,9 @@ was added later (2026-07-25) as a third tab, between Home and Profile.
   screen. Tapping a past session opens a read-only detail view (same shape as
   the workout screen, but showing what was actually logged).
 - **Exercises** — a searchable, filterable catalog of the full exercise
-  database (~870 movements), independent of any workout session — see
-  "Exercise catalog" below.
+  database (750 movements — 873 in the raw dataset minus 123 removed as
+  strongman/olympic-lifting/technically-complex, see `ALGORITHM.md` §6
+  item 1), independent of any workout session — see "Exercise catalog" below.
 - **Profile** — optional avatar photo (local-only, `src/features/profile/avatarStorage.ts`),
   name, height, weight, birth date (age is derived, not
   stored), gender, fitness level (beginner / intermediate / advanced), and
@@ -126,7 +128,7 @@ Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
-3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. There is no dedicated "swap this exercise" control on this screen — but see screen 4, where disliking an exercise does trigger a swap.
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. There is no dedicated "swap this exercise" control on this screen — but see screen 4, where disliking an exercise does trigger a swap.
 4. **Exercise detail** — opened from the workout screen, with two tabs:
    - **Instructions** — a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, target sets/reps, and Like / "Don't suggest again" buttons (see "Exercise likes/dislikes" below). Disliking an exercise that belongs to the *active* session immediately swaps it for a replacement — see "Exercise likes/dislikes" below and `ALGORITHM.md` §1c. A dedicated swap control independent of disliking is still out of MVP scope.
    - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the "basic progress view" MVP feature actually lives; there's no separate standalone Progress screen (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first).
@@ -140,7 +142,8 @@ Which muscle group(s) to train each session is chosen automatically from a
 fixed **Push / Pull / Legs** rotation, cycled by session order rather than
 calendar day:
 
-1. **Push** — chest, shoulders, triceps
+1. **Push** — chest, shoulders, triceps, abs (added 2026-07-25 once the
+   catalog review flagged staple-worthy ab exercises with nowhere to slot in)
 2. **Pull** — back (lats, middle back, lower back), biceps
 3. **Legs** — quads, hamstrings, glutes, calves, adductors, abductors
 
@@ -167,8 +170,9 @@ rather than breaking it.
 Every session is **5 to 7 exercises total** — never fewer, never more —
 spread as evenly as possible across the session's muscle groups so each one
 gets at least one exercise (e.g. a Push day picks roughly 2 chest + 2
-shoulders + 1 triceps; a Legs day, spanning more distinct muscle tags, picks
-close to 1 per tag). This replaced an earlier "2 exercises per muscle group,
+shoulders + 1 triceps + 1 abs; a Legs day, spanning more distinct muscle
+tags, picks close to 1 per tag). This replaced an earlier "2 exercises per
+muscle group,
 whatever that adds up to" rule, which produced session lengths anywhere from
 4 to 14 exercises purely as a side effect of how many muscle tags a given
 body region happens to have in the exercise database — not a real
@@ -195,10 +199,13 @@ duplicated here).
 A 60-second countdown starts automatically after every logged set, shown as
 a floating bar at the bottom of the workout screen (not a blocking modal —
 the exercise list stays scrollable and usable while resting). The user can
-add 15 seconds or skip it entirely; there's no per-exercise or per-user
-configurable default yet, and no on-device verification of the background
-notification path yet either (permission prompt, Android notification
-channel, actual background delivery) — see ROADMAP.md's Backlog.
+add 15 seconds or skip it entirely. The flat 60s duration is a deliberate
+final decision, not a placeholder: a goal/mechanic-aware table (strength +
+compound up to 180s) was tried and reverted per user feedback — a 3-minute
+timer read as broken/unfinished rather than intentional (see `ALGORITHM.md`
+§1f). On-device verification of the background notification path (permission
+prompt, Android notification channel, actual background delivery) is done —
+see ROADMAP.md's Backlog/P0.
 
 If the app is backgrounded or the screen locks before the timer ends, a
 local notification fires as a fallback so the user still knows when rest is
@@ -214,7 +221,7 @@ exercise-selection algorithm; see `CLAUDE.md`'s project structure
 ## Exercise catalog
 
 A third tab (**Exercises**, added 2026-07-25) lets the user browse the full
-~870-exercise database directly, independent of any workout session — for
+750-exercise database directly, independent of any workout session — for
 looking something up or bookmarking a movement for later, rather than only
 ever seeing exercises the selection algorithm happens to pick for a session.
 This tab doesn't feed or read from the selection algorithm in any way; it's a
@@ -246,7 +253,7 @@ pure browsing/reference feature.
 
 ## Exercise likes/dislikes
 
-The auto-selected exercise database has broad coverage (~870 movements), so
+The auto-selected exercise database has broad coverage (750 movements), so
 it inevitably includes plenty of legitimate but less-familiar variants
 (e.g. Good Morning, Floor Press) alongside the obvious defaults — not
 "wrong" exercises, just not what a given user personally wants to see. There
@@ -298,10 +305,11 @@ An average rating (or no rating yet, e.g. before the very first workout) is a
 no-op — the estimate is unchanged. This is deliberately a **light nudge, not
 a hard rule**: a single off day (poor sleep, stress, a bad lift) is noisy
 signal on its own, so one `poor` rating shouldn't swing the next session
-dramatically. Only the most recently completed session's rating is
-considered — there's no smoothing across a streak of ratings yet (see "Known
-limitations" below). Full detail and the exact scoring/adjustment constants
-are in `ALGORITHM.md` §1b.
+dramatically — the last 3 rated sessions are blended into a recency-weighted
+trend rather than reading only the most recent one, so a single bad session
+sandwiched between two good ones doesn't flip the next session by itself.
+Full detail and the exact scoring/adjustment constants are in `ALGORITHM.md`
+§1b.
 
 ## Known limitations (exercise-selection algorithm)
 
@@ -309,19 +317,17 @@ What the algorithm doesn't do yet, in product terms — technical detail and
 the full current list (including pure engineering debt) is in
 `ALGORITHM.md` §6:
 
-- **The staple/priority curation hasn't been reviewed by a human.** The 45
-  "staple movement" exercises and the ~289 excluded ones were assigned by
-  keyword rules, not eyeballed by someone with training knowledge — there's
-  a real chance something good got excluded or something mediocre got
-  curated as a staple.
 - **The goal/level scoring weights are a first guess, not validated** against
   training literature or real usage data — may need retuning once there's
   real usage to learn from.
 - **The session-feedback adjustment amounts are also a first guess** — the
   compound-selection bias, the ±1 target-set shift, and the ±5–10%
-  starting-weight scaling haven't been validated against real outcomes
-  either, and only the single most recently completed session's rating is
-  used (no smoothing across a streak of ratings).
+  starting-weight scaling haven't been validated against real outcomes.
+- **Volume, recovery, and deload thresholds are also first guesses** — the
+  weekly MEV/MAV/MRV set targets, the muscle-recovery fatigue window, and
+  every deload-trigger threshold (`ALGORITHM.md` §1g/§1h) are
+  literature-adjacent estimates, not tuned against this app's own outcome
+  data.
 
 ## Success metric
 

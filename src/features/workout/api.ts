@@ -25,6 +25,8 @@ import {
   oneRepMaxTrendsByExercise,
 } from './deload';
 import type { CompoundSetRow, DeloadStatus } from './deload';
+import { buildMuscleHeatmap } from './muscleHeatmap';
+import type { MuscleHeatmapEntry } from './muscleHeatmap';
 import { MUSCLE_GROUP_ROTATION } from './rotation';
 import type { RotationKey } from './rotation';
 import {
@@ -124,11 +126,19 @@ async function determineNextRotationEntry(userId: number) {
 // Start, unlike determineNextRotationEntry's own callers (startWorkoutSession)
 // which commit to it by creating a session. Returns just the display-relevant
 // fields rather than the full internal rotation entry.
+//
+// muscleStatus (ALGORITHM.md §7b) is scoped to just this entry's own muscle
+// groups (3, not all 17) — see muscleHeatmap.ts's module doc for why that
+// scoping matters. Reuses getMuscleGroupRecoveryContext, the same query
+// scoring.ts's recoveryFit reads for selection, so the card can't show
+// "fresh" for a muscle the algorithm itself is treating as fatigued.
 export async function previewNextRotation(
   userId: number,
-): Promise<{ key: RotationKey; muscleNames: string[] }> {
+): Promise<{ key: RotationKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] }> {
   const entry = await determineNextRotationEntry(userId);
-  return { key: entry.key, muscleNames: [...entry.muscleNames] };
+  const recoveryByMuscle = await getMuscleGroupRecoveryContext(userId, Date.now());
+  const muscleNames = [...entry.muscleNames];
+  return { key: entry.key, muscleNames, muscleStatus: buildMuscleHeatmap(muscleNames, recoveryByMuscle) };
 }
 
 // free-exercise-db's `level` vocabulary (see scoring.ts) uses 'expert' where

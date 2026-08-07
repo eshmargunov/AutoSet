@@ -434,7 +434,8 @@ particular priority, and vice versa.
   deterministic `classifyExercise`, `assertEnrichment` CI gate. Validated
   end-to-end: 100% region coverage, ~14 exotic movements with `pattern: null`
   (fall back to force + muscle overlap), priority split 45/rest.
-- **Pool exclusion** (§2a) — 584/873 selectable, all staples survive.
+- **Pool exclusion** (§2a) — 341/873 selectable, 44/45 staples survive (see
+  §6 item 2 for the one exclusion).
 - **Push/Pull/Legs rotation + 5–7 exercise volume** (§1a).
 - **Session feedback autoregulation + trend smoothing** (§1b).
 - **Exercise substitution (swap)** (§1c).
@@ -444,14 +445,17 @@ particular priority, and vice versa.
 - **Goal-driven rep ranges/rest, three-tier exercise feedback** (§1f).
 - **Muscle-group recovery + MEV/MAV/MRV volume landmarks** (§1g) —
   re-validated against the "recency/temperature tuning" dominance simulation
-  and the 584/873 pool after landing, since `recoveryFit` touches
+  and the pool (§2a) after landing, since `recoveryFit` touches
   `scoring.ts`'s core scoring path.
 - **Rule-based deload detection** (§1h) — migration `0011_ambitious_wrecker.sql`.
+- **Today's-plan muscle recovery status** (§7b) — `TodayPlanCard` on Home
+  surfaces recovering/fatigued muscles from the day's own rotation entry.
 
 All covered by unit/integration tests (`__tests__/`) — `scoring.test.ts`,
 `weightEstimation.test.ts`, `volumeLandmarks.test.ts`, `deload.test.ts`,
-`restDuration.test.ts`, `enrichment.test.ts`, `seed-enrichment.integration.test.ts`,
-`workoutApi.test.ts` (against a real in-memory SQLite DB), `date.test.ts`.
+`muscleHeatmap.test.ts`, `restDuration.test.ts`, `enrichment.test.ts`,
+`seed-enrichment.integration.test.ts`, `workoutApi.test.ts` (against a real
+in-memory SQLite DB), `date.test.ts`.
 
 **MVP scope reminder:** softmax sampling + `priority` + coverage
 (region/pattern) + equipment filter delivers ~80% of the value cheaply.
@@ -575,11 +579,13 @@ Ordered roughly by product impact.
    - Does **not** retroactively update an already-seeded install, same
      caveat as item 1's DB-removal change — needs a fresh install or dev DB
      reset (`reset_local_dev_db` procedure).
-   - Not synced to the local/remote image-bundling split
-     (`scripts/generate-exercise-seed.mjs`'s own `STAPLES` duplicate,
-     `imageMap.generated.ts`) — moot now that `STAPLES` priority is
-     preserved; the bundled set already matches `STAPLES` (mod its own
-     staleness noted in ROADMAP.md).
+   - The local/remote image-bundling split (`scripts/generate-exercise-
+     seed.mjs`'s own `STAPLES` duplicate, `imageMap.generated.ts`) needed no
+     changes from this review — `STAPLES` priority is preserved regardless of
+     pool membership, so the bundled set already matched `STAPLES`. The
+     *committed* `imageMap.generated.ts` had separately drifted from an
+     earlier `STAPLES` edit (2026-07-25) until a regeneration fixed it
+     2026-08-07 — see ROADMAP.md's Stage 5 entry.
 3. **`goalFit`/`levelFit` are constant stubs** — directionally reasonable,
    never calibrated against training literature or outcome data.
 4. ~~Equipment hard-filter no-op~~ — **resolved.** `user_equipment` table +
@@ -632,19 +638,39 @@ streak before returning the next link in the chain.
 **Status:** needs concrete exercise pairs supplied for review, or stays
 backlogged.
 
-### 7b. Muscle heatmap UI (data ready, UI reverted)
+### 7b. Muscle heatmap UI — done (2026-08-07), scoped to `TodayPlanCard`
 
-A body-map visualization (color-coded by recovery/volume state) is purely
-presentational — a read-only view over §1g's `getMuscleGroupRecoveryContext`/
-`getWeeklyVolumeByMuscleGroup`, both shipped. Not blocked on data — deferred
-on **design**.
+A first attempt (Home-screen card of flat `Pill` chips, one per muscle,
+"Chest · Fresh", across all 13 muscle groups) was reverted for reading as a
+visually noisy wall of same-colored chips — worst for a new user, where all
+13 muscles show identical "Fresh" and the card was just 13 repeated green
+pills with zero information density.
 
-A first attempt shipped and was reverted: a Home-screen card of flat `Pill`
-chips (one per muscle, "Chest · Fresh") read as a visually noisy wall of
-same-colored chips — worst for a new user, where all 13 muscles show
-identical "Fresh" and the card is just 13 repeated green pills with zero
-information density. Needs an actual visual form before trying again (real
-body-map silhouette, compact grid, or folding into `TodayPlanCard` scoped to
-just that day's 3 muscles) — not a restyle of the same chip-wall.
+Rebuilt scoped to **just the day's own rotation muscles (3, or 4 with
+`abdominals` on Push)**, inside the existing `TodayPlanCard` on Home, instead
+of a standalone 13-muscle card or a body-map silhouette:
+`src/features/workout/muscleHeatmap.ts`'s `buildMuscleHeatmap` classifies
+each of `previewNextRotation`'s muscle names into `'fresh' | 'recovering' |
+'fatigued'` off the existing `getMuscleGroupRecoveryContext` fatigue value
+(tertile split — `RECOVERING_THRESHOLD`/`FATIGUED_THRESHOLD`, an
+uncalibrated first guess like every other constant in §6).
+`previewNextRotation` now returns `muscleStatus: MuscleHeatmapEntry[]`
+alongside `muscleNames`. `orderMuscleNamesByStatus` reorders the pills for
+display — fresh muscles first, recovering/fatigued pushed to the end — so
+the exceptions don't crowd out the plain ones ahead of them.
 
-**Status:** data dependency satisfied; UI needs a real design pass.
+**What actually fixed the noise problem, not just the scoping:** `'fresh'`
+still renders as the same plain neutral `Pill` as before this feature
+existed — the status word is only appended (`"Chest · Recovering"`,
+warning/danger `Pill` tone) for the two *exception* buckets. A fresh
+install's card is byte-for-byte what it was before; existing users only see
+new information exactly when it's actionable. New `warning`/`danger` `Pill`
+tones and `colors.warning`/`warningMuted`/`dangerMuted` theme tokens (WCAG
+text contrast checked against `colors.surface`, all ≥ 6.2:1) support this.
+Weekly volume status (MEV/MAV/MRV) was deliberately left out of this pass to
+keep the signal to one dimension — recovery is the more directly actionable
+"should I expect this to feel off today" signal for a same-day plan card.
+
+**Status:** shipped — `muscleHeatmap.test.ts` (pure) +
+`workoutApi.test.ts`'s `previewNextRotation.muscleStatus` describe block
+(integration, real DB).

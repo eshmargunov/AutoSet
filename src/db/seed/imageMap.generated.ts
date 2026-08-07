@@ -104,7 +104,7 @@ export function getExerciseImages(exerciseId: string): ImageSource[] | undefined
     case "Barbell_Full_Squat":
       return [require('../../../assets/exercises/Barbell_Full_Squat.webp'), require('../../../assets/exercises/Barbell_Full_Squat_end.webp')];
     case "Barbell_Glute_Bridge":
-      return [require('../../../assets/exercises/Barbell_Glute_Bridge.webp'), require('../../../assets/exercises/Barbell_Glute_Bridge_end.webp')];
+      return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Barbell_Glute_Bridge.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Barbell_Glute_Bridge_end.webp"}];
     case "Barbell_Guillotine_Bench_Press":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Barbell_Guillotine_Bench_Press.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Barbell_Guillotine_Bench_Press_end.webp"}];
     case "Barbell_Hack_Squat":
@@ -576,7 +576,7 @@ export function getExerciseImages(exerciseId: string): ImageSource[] | undefined
     case "Frog_Sit-Ups":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Frog_Sit-Ups.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Frog_Sit-Ups_end.webp"}];
     case "Front_Barbell_Squat":
-      return [require('../../../assets/exercises/Front_Barbell_Squat.webp'), require('../../../assets/exercises/Front_Barbell_Squat_end.webp')];
+      return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Front_Barbell_Squat.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Front_Barbell_Squat_end.webp"}];
     case "Front_Barbell_Squat_To_A_Bench":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Front_Barbell_Squat_To_A_Bench.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Front_Barbell_Squat_To_A_Bench_end.webp"}];
     case "Front_Box_Jump":
@@ -644,7 +644,7 @@ export function getExerciseImages(exerciseId: string): ImageSource[] | undefined
     case "Hanging_Bar_Good_Morning":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Bar_Good_Morning.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Bar_Good_Morning_end.webp"}];
     case "Hanging_Leg_Raise":
-      return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Leg_Raise.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Leg_Raise_end.webp"}];
+      return [require('../../../assets/exercises/Hanging_Leg_Raise.webp'), require('../../../assets/exercises/Hanging_Leg_Raise_end.webp')];
     case "Hanging_Pike":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Pike.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hanging_Pike_end.webp"}];
     case "Heaving_Snatch_Balance":
@@ -668,7 +668,7 @@ export function getExerciseImages(exerciseId: string): ImageSource[] | undefined
     case "Hurdle_Hops":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hurdle_Hops.webp"}];
     case "Hyperextensions_Back_Extensions":
-      return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hyperextensions_Back_Extensions.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hyperextensions_Back_Extensions_end.webp"}];
+      return [require('../../../assets/exercises/Hyperextensions_Back_Extensions.webp'), require('../../../assets/exercises/Hyperextensions_Back_Extensions_end.webp')];
     case "Hyperextensions_With_No_Hyperextension_Bench":
       return [{"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hyperextensions_With_No_Hyperextension_Bench.webp"}, {"uri":"https://pub-af82626b28684a99b6e44e3105e8dac7.r2.dev/Hyperextensions_With_No_Hyperextension_Bench_end.webp"}];
     case "IT_Band_and_Glute_Stretch":

@@ -3,11 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { getCompletedSessions, getInProgressSession, previewNextRotation, startWorkoutSession } from '../api';
+import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { createRefreshCoordinator } from '../refreshCoordinator';
 import type { RotationKey } from '../rotation';
 import type { CompletedSessionSummary } from '../types';
 
-export type NextRotationPreview = { key: RotationKey; muscleNames: string[] };
+export type NextRotationPreview = { key: RotationKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] };
 
 export type UseHomeWorkout = {
   inProgressSessionId: number | null;
