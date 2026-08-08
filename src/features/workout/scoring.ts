@@ -477,7 +477,7 @@ export function splitPreferences(
 //
 // Resolves ALGORITHM.md §6 item 8: previously only the single most-recent
 // completed session's feedback drove FEEDBACK_COMPOUND_BIAS /
-// FEEDBACK_SET_ADJUSTMENT / FEEDBACK_WEIGHT_MULTIPLIER, so one noisy rating
+// FEEDBACK_REP_ADJUSTMENT / FEEDBACK_WEIGHT_MULTIPLIER, so one noisy rating
 // (a bad night's sleep, one off lift) could swing the next session on its
 // own. This instead recency-weights a short streak of ratings — same
 // window length as RECENCY_HISTORY_LENGTH (the two aren't the same array

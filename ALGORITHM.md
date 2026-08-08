@@ -154,8 +154,21 @@ into the *next* session:
 | Signal | Where | Effect |
 |---|---|---|
 | Exercise selection | `scoreExercise` via `ctx.recentFeedback` | `FEEDBACK_COMPOUND_BIAS`: `poor` −0.3, `excellent` +0.3, on the compound bonus. |
-| Target sets | `estimateTargetSetsReps` | `FEEDBACK_SET_ADJUSTMENT`: −1/0/+1, floored at 1 set. |
+| Target reps | `estimateTargetSetsReps` | `FEEDBACK_REP_ADJUSTMENT`: −1/0/+1 reps. |
 | Starting weight | `estimateStartingWeightKg`/`estimateProgressedWeightKg` | `FEEDBACK_WEIGHT_MULTIPLIER`: 0.9×/1×/1.05×. |
+
+**Feedback nudges reps, not sets** (changed 2026-08-08): originally
+`FEEDBACK_SET_ADJUSTMENT` added/removed a whole *set*. Since rest is a flat
+60s per set regardless of goal (§1f), and `recentFeedback` is session-wide
+(every exercise in a good session picks up the same nudge at once), a whole
+extra set on several exercises compounded into a noticeably longer session —
+reported directly from real usage: an advanced/hypertrophy deadlift showing
+7×6 instead of the base 5×6 (excellent-feedback `+1` stacked with an
+under-MEV-volume `+1`, both landing on sets). Moving the feedback term to
+reps keeps the same "you can handle a bit more" signal without adding a
+rest-plus-working-time tax per exercise — the muscle-group weekly-volume
+nudge (`VOLUME_SET_ADJUSTMENT`, §1g) still lands on sets, since MEV/MAV/MRV
+landmarks are literally counted in sets, not reps.
 
 **Trend smoothing:** the last `RECENCY_HISTORY_LENGTH` (3) rated sessions are
 scored (`poor: -1, average: 0, excellent: 1`), recency-weighted
@@ -365,8 +378,9 @@ Home screen `DeloadBanner`: dismissible "Consider a deload week" when
 
 **Multipliers, only while `'active'`** (bigger, planned cuts, so
 multiplicative rather than additive):
-- `DELOAD_SET_MULTIPLIER` (0.6×) — applied after the additive feedback/age/
-  volume stack in `estimateTargetSetsReps`, floored at 1.
+- `DELOAD_SET_MULTIPLIER` (0.6×) — applied after the additive age/volume
+  stack in `estimateTargetSetsReps`, floored at 1 (feedback no longer feeds
+  this stack — see §1b).
 - `DELOAD_WEIGHT_MULTIPLIER` (0.9×) — in `estimateStartingWeightKg`/
   `estimateProgressedWeightKg`. Unlike sets, weight suggestions are computed
   **client-side, live** (§1e), so this needed its own `useDeloadStatus` hook

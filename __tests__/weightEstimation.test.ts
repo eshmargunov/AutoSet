@@ -285,22 +285,14 @@ describe('estimateTargetSetsReps', () => {
     expect(estimateTargetSetsReps(exercise, user, null)).toEqual(estimateTargetSetsReps(exercise, user, 'average'));
   });
 
-  test('feedback shifts the target set count by -1 / 0 / +1', () => {
+  test('feedback shifts the target rep count by -1 / 0 / +1, not the set count', () => {
     // intermediate compound base: { sets: 4, reps: 8 } (BASE_SETS_REPS).
     const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
     const user = makeUser({ fitnessLevel: 'intermediate' });
 
-    expect(estimateTargetSetsReps(exercise, user, 'poor').sets).toBe(3);
-    expect(estimateTargetSetsReps(exercise, user, 'average').sets).toBe(4);
-    expect(estimateTargetSetsReps(exercise, user, 'excellent').sets).toBe(5);
-  });
-
-  test('feedback never drops the set count below 1', () => {
-    // beginner isolation base is { sets: 2, reps: 12 } — the lowest base in
-    // the table — so a "poor" rating (-1) lands exactly on the floor.
-    const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
-    const user = makeUser({ fitnessLevel: 'beginner' });
-    expect(estimateTargetSetsReps(exercise, user, 'poor').sets).toBe(1);
+    expect(estimateTargetSetsReps(exercise, user, 'poor')).toEqual({ sets: 4, reps: 7 });
+    expect(estimateTargetSetsReps(exercise, user, 'average')).toEqual({ sets: 4, reps: 8 });
+    expect(estimateTargetSetsReps(exercise, user, 'excellent')).toEqual({ sets: 4, reps: 9 });
   });
 
   test('age 55+ backs the set count off by one, below 55 is unaffected', () => {
@@ -312,10 +304,12 @@ describe('estimateTargetSetsReps', () => {
     expect(estimateTargetSetsReps(exercise, older).sets).toBe(3);
   });
 
-  test('age set reduction never drops the set count below 1, stacked with a poor rating', () => {
+  test('age set reduction never drops the set count below 1', () => {
+    // beginner isolation base is { sets: 2, reps: 12 } — the lowest base in
+    // the table — so the age-55+ adjustment (-1) alone lands on the floor.
     const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
     const user = makeUser({ fitnessLevel: 'beginner', birthDate: birthDateForAge(60) });
-    expect(estimateTargetSetsReps(exercise, user, 'poor').sets).toBe(1);
+    expect(estimateTargetSetsReps(exercise, user).sets).toBe(1);
   });
 
   test('gender does not affect target sets or reps', () => {
@@ -325,22 +319,22 @@ describe('estimateTargetSetsReps', () => {
     expect(male).toEqual(female);
   });
 
-  test('feedback does not affect target reps for loaded (non-bodyweight) exercises', () => {
+  test('feedback does not affect the set count for loaded (non-bodyweight) exercises', () => {
     const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
     const user = makeUser();
     const poor = estimateTargetSetsReps(exercise, user, 'poor');
     const excellent = estimateTargetSetsReps(exercise, user, 'excellent');
-    expect(poor.reps).toBe(excellent.reps);
+    expect(poor.sets).toBe(excellent.sets);
   });
 
-  test('feedback still adjusts sets for bodyweight exercises, independent of the BMI-based rep adjustment', () => {
+  test('feedback shifts reps for bodyweight exercises too, composed with the BMI-based rep adjustment', () => {
     const exercise = makeExercise({ equipment: null, mechanic: 'compound' });
-    const user = makeUser({ fitnessLevel: 'intermediate' }); // BMI-neutral, so reps == base reps
+    const user = makeUser({ fitnessLevel: 'intermediate' }); // BMI-neutral (buildAdjustment == 1)
     const poor = estimateTargetSetsReps(exercise, user, 'poor');
     const excellent = estimateTargetSetsReps(exercise, user, 'excellent');
-    expect(poor.sets).toBe(3);
-    expect(excellent.sets).toBe(5);
-    expect(poor.reps).toBe(excellent.reps); // reps track BMI, not feedback
+    expect(poor.sets).toBe(excellent.sets); // sets track age/volume, not feedback
+    expect(poor.reps).toBe(7); // base 8 - 1, BMI-neutral so no further scaling
+    expect(excellent.reps).toBe(9); // base 8 + 1
   });
 
   test('goal drives rep range: strength < hypertrophy < endurance, at the same level/mechanic', () => {
@@ -387,17 +381,24 @@ describe('estimateTargetSetsReps', () => {
     expect(estimateTargetSetsReps(exercise, user, null, 'over_mrv').sets).toBe(3);
   });
 
-  test('volumeStatus never drops the set count below 1, stacked with a poor rating and 55+ age', () => {
+  test('volumeStatus never drops the set count below 1, stacked with 55+ age', () => {
     const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
     const user = makeUser({ fitnessLevel: 'beginner', birthDate: birthDateForAge(60) });
-    expect(estimateTargetSetsReps(exercise, user, 'poor', 'over_mrv').sets).toBe(1);
+    expect(estimateTargetSetsReps(exercise, user, null, 'over_mrv').sets).toBe(1);
   });
 
-  test('volumeStatus stacks additively with feedback and age adjustments rather than overriding them', () => {
-    // intermediate compound base: 4. excellent (+1) + under_mev (+1) = 6.
+  test('volumeStatus stacks additively with the age adjustment rather than overriding it', () => {
+    // intermediate compound base: 4. 55+ age (-1) + over_mrv (-1) = 2.
+    const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
+    const user = makeUser({ fitnessLevel: 'intermediate', birthDate: birthDateForAge(60) });
+    expect(estimateTargetSetsReps(exercise, user, null, 'over_mrv').sets).toBe(2);
+  });
+
+  test('feedback and volumeStatus land on independent axes: feedback moves reps, volumeStatus moves sets', () => {
+    // intermediate compound base: { sets: 4, reps: 8 }.
     const exercise = makeExercise({ equipment: 'barbell', mechanic: 'compound' });
     const user = makeUser({ fitnessLevel: 'intermediate' });
-    expect(estimateTargetSetsReps(exercise, user, 'excellent', 'under_mev').sets).toBe(6);
+    expect(estimateTargetSetsReps(exercise, user, 'excellent', 'under_mev')).toEqual({ sets: 5, reps: 9 });
   });
 
   test('deloadActive multiplicatively backs off the final set count by ~DELOAD_SET_MULTIPLIER (0.6x), applied after the additive adjustments', () => {
@@ -409,9 +410,9 @@ describe('estimateTargetSetsReps', () => {
   });
 
   test('deloadActive never drops the set count below 1', () => {
-    // beginner isolation base 2, poor (-1) -> 1 before deload; deload still floors at 1, not 0 or negative.
+    // beginner isolation base 2 -> 2 * 0.6 = 1.2 -> rounds to 1, floor holds regardless.
     const exercise = makeExercise({ equipment: 'dumbbell', mechanic: 'isolation' });
     const user = makeUser({ fitnessLevel: 'beginner' });
-    expect(estimateTargetSetsReps(exercise, user, 'poor', null, true).sets).toBe(1);
+    expect(estimateTargetSetsReps(exercise, user, null, null, true).sets).toBe(1);
   });
 });

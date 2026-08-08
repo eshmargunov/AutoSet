@@ -262,10 +262,16 @@ const BASE_SETS_REPS: Record<Goal, Record<FitnessLevel, { compound: TargetSetsRe
   },
 };
 
-// Nudges the target set count by the same autoregulation signal as the
-// weight estimate above: back off a set on a 'poor' last session, add one on
-// 'excellent', clamped so a set count never drops below 1.
-const FEEDBACK_SET_ADJUSTMENT: Record<WorkoutFeedback, number> = {
+// Nudges target reps (not sets) by the same autoregulation signal as the
+// weight estimate above: -1 rep on a 'poor' last session, +1 on 'excellent'.
+// Deliberately on the reps axis rather than sets: rest is a flat 60s per set
+// regardless of goal (restDuration.ts), so an extra *set* is a fixed
+// rest-plus-working-time tax on every exercise that catches the signal —
+// and since feedback is session-wide, a good session nudges every exercise
+// in it at once, compounding noticeably on a multi-exercise session. An
+// extra rep in the existing sets delivers the same "handle a bit more"
+// signal without that per-exercise time cost.
+const FEEDBACK_REP_ADJUSTMENT: Record<WorkoutFeedback, number> = {
   poor: -1,
   average: 0,
   excellent: 1,
@@ -288,7 +294,7 @@ function ageSetAdjustment(age: number): number {
 // this week's logged volume for the group hasn't reached MEV yet, back off
 // once it's past MRV. 'near_mrv' (the MAV..MRV sweet-spot band) is a no-op —
 // still adaptive, nothing to correct for. Same shape/magnitude as
-// FEEDBACK_SET_ADJUSTMENT and ageSetAdjustment above.
+// FEEDBACK_REP_ADJUSTMENT and ageSetAdjustment above.
 const VOLUME_SET_ADJUSTMENT: Record<VolumeStatus, number> = {
   under_mev: 1,
   in_range: 0,
@@ -306,28 +312,26 @@ export function estimateTargetSetsReps(
   const isIsolation = exercise.mechanic === 'isolation';
   const base = BASE_SETS_REPS[user.goal][user.fitnessLevel][isIsolation ? 'isolation' : 'compound'];
   const beforeDeload =
-    base.sets +
-    FEEDBACK_SET_ADJUSTMENT[lastFeedback ?? 'average'] +
-    ageSetAdjustment(calculateAge(user.birthDate)) +
-    VOLUME_SET_ADJUSTMENT[volumeStatus ?? 'in_range'];
+    base.sets + ageSetAdjustment(calculateAge(user.birthDate)) + VOLUME_SET_ADJUSTMENT[volumeStatus ?? 'in_range'];
   // Deload is a bigger, planned cut (~40%) on top of the small ±1 nudges
   // above, so it's multiplicative rather than another additive term — same
-  // reasoning as DELOAD_WEIGHT_MULTIPLIER vs. the additive feedback/age/
-  // volume terms in this file.
+  // reasoning as DELOAD_WEIGHT_MULTIPLIER vs. the additive age/volume terms
+  // in this file.
   const sets = Math.max(1, deloadActive ? Math.round(beforeDeload * DELOAD_SET_MULTIPLIER) : beforeDeload);
+  const targetReps = base.reps + FEEDBACK_REP_ADJUSTMENT[lastFeedback ?? 'average'];
 
   // Bodyweight-loaded movements (push-ups, pull-ups, dips...) get harder to
   // rep out the heavier a lifter is relative to their height, since there's
   // no external load to scale down the way estimateStartingWeightKg scales
-  // one up — nudge reps for build instead, same coarse BMI proxy and clamp
-  // band as the weight estimate above.
+  // one up — nudge reps for build on top of the feedback adjustment, same
+  // coarse BMI proxy and clamp band as the weight estimate above.
   const isBodyweight = exercise.equipment === null || exercise.equipment === 'body only';
-  if (!isBodyweight) return { sets, reps: base.reps };
+  if (!isBodyweight) return { sets, reps: targetReps };
 
   const heightM = user.heightCm / 100;
   const bmi = user.weightKg / (heightM * heightM);
   const buildAdjustment = clamp(23 / bmi, 0.85, 1.15);
-  return { sets, reps: Math.round(base.reps * buildAdjustment) };
+  return { sets, reps: Math.round(targetReps * buildAdjustment) };
 }
 
 function clamp(value: number, min: number, max: number): number {
