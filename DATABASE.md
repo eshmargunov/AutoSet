@@ -94,6 +94,24 @@ rather than filtering everything out — not "user has no equipment."
 | user_id | FK → users | part of the composite PK (user_id, equipment) |
 | equipment | string | matches `exercises.equipment`'s values, e.g. "barbell" |
 
+### user_deload_state
+Rule-based deload recommendation state — one row per user (like `users`
+itself; MVP is single-user, so no composite key needed). See ALGORITHM.md
+§1h: `detectDeloadNeed` evaluates volume/feedback/1RM-regression rules and,
+when triggered, flips a `'none'` row to `'recommended'` — surfaced as a
+dismissible banner rather than applied silently, so this state has to
+persist across app opens/session-generation calls (unlike everything else in
+this file that's derived at read time). Added in migration
+`0011_ambitious_wrecker.sql`.
+
+| Field | Type | Notes |
+|---|---|---|
+| user_id | FK → users, PK | |
+| status | enum(none, recommended, active) | |
+| recommended_at | timestamp, nullable | set when detection flips to `recommended` |
+| active_until | timestamp, nullable | while `active` and in the future, deload multipliers apply (`DELOAD_SET_MULTIPLIER`/`DELOAD_WEIGHT_MULTIPLIER`); once it passes, the next read lazily resets status to `none` — no cron |
+| dismissed_until | timestamp, nullable | set when the user dismisses a `recommended` row, so detection doesn't immediately re-flag the same still-true rule |
+
 ### workout_sessions
 One row per gym visit. This **is** the "workout history" — history is just a query over completed sessions, not a separate table.
 

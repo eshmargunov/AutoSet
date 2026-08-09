@@ -348,6 +348,8 @@ export default function ProfileScreen() {
                 justifyContent: 'space-between',
                 paddingHorizontal: spacing.lg,
                 paddingVertical: spacing.md,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
               }}
             >
               <Text color="textSecondary">{t('profile:equipment')}</Text>
@@ -359,6 +361,21 @@ export default function ProfileScreen() {
                 )}
                 <ChevronIcon color={colors.textTertiary} />
               </View>
+            </View>
+          </Pressable>
+
+          <Pressable onPress={() => router.push('/profile/trends')}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.md,
+              }}
+            >
+              <Text color="textSecondary">{t('profile:trends.title')}</Text>
+              <ChevronIcon color={colors.textTertiary} />
             </View>
           </Pressable>
         </Card>

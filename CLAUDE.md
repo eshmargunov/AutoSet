@@ -39,8 +39,15 @@ gym-app/
 │   │   └── profile.tsx      # Profile: view/edit, workout count, language
 │   ├── workout/[id]/
 │   │   ├── index.tsx         # Active/completed workout screen (exercise list + logging)
+│   │   ├── add.tsx            # Search the full catalog and add extra exercises to the
+│   │   │                      # in-progress session, beyond the auto-generated list
 │   │   ├── summary.tsx       # Post-workout summary + feedback rating
 │   │   └── exercise/[exerciseId].tsx  # Exercise detail (Instructions / History tabs, like/dislike)
+│   ├── profile/
+│   │   ├── equipment.tsx     # Equipment chip picker, pushed from the Profile screen
+│   │   └── trends.tsx         # Cross-exercise progress dashboard (strength trend per
+│   │                           # compound lift, weekly volume vs. MEV/MAV/MRV per muscle
+│   │                           # group), pushed from the Profile screen — see src/features/progress
 │   ├── onboarding.tsx        # First-launch profile setup
 │   └── _layout.tsx          # Root layout
 ├── src/
@@ -50,7 +57,9 @@ gym-app/
 │   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
 │   │   ├── profile/            # profile CRUD, validation, stats
 │   │   ├── onboarding/          # onboarding wizard state
-│   │   ├── progress/             # per-exercise history/trend (the exercise detail "History" tab)
+│   │   ├── progress/             # per-exercise history/trend (exercise detail "History" tab) +
+│   │   │                          # the cross-exercise trends dashboard (app/profile/trends.tsx):
+│   │   │                          # strength trend per compound lift, weekly volume vs. landmarks
 │   │   └── exercises/              # catalog query (search/filter/pagination), useExerciseCatalog,
 │   │                                # ExerciseFilterSheet — powers app/(tabs)/exercises.tsx.
 │   │                                # Its favorite heart reads/writes exercisePreferences
@@ -162,8 +171,14 @@ npm run typecheck    # type check
 - [x] Create/run a workout
 - [x] Save history
 - [x] Progress view — per-exercise history/trend on the exercise detail screen's
-      "History" tab, not a standalone Progress tab (that tab was removed and
-      folded in here — see PRODUCT.md)
+      "History" tab (not a standalone Progress *tab* — that was tried and
+      dropped, see PRODUCT.md), plus a cross-exercise **Progress trends**
+      screen (2026-08-09) pushed from Profile: estimated-1RM trend per
+      compound lift and weekly volume vs. MEV/MAV/MRV per muscle group,
+      reshaping data the deload system (ALGORITHM.md §1g/§1h) already
+      computes from real logs instead of collapsing it into a single
+      recommend/don't-recommend banner. `app/profile/trends.tsx`,
+      `src/features/progress`.
 - [x] Rest timer — auto-starts after each logged set (`src/features/workout/hooks/useRestTimer.ts`
       + `src/store/restTimerStore.ts`), floating bar with +15s/skip
       (`src/components/ui/RestTimerBar.tsx`)

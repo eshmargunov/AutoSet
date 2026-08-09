@@ -374,7 +374,12 @@ user can understand and override.
 **Surfaced, not silently applied** — a week-long cut needs explicit opt-in.
 Home screen `DeloadBanner`: dismissible "Consider a deload week" when
 `'recommended'`, a lighter "active" notice through `activeUntil` when
-`'active'`, nothing for `'none'`.
+`'active'`, nothing for `'none'`. The same two ingredients that feed this
+gate — weekly volume-vs-landmark status (§1g) and per-compound-exercise 1RM
+trend — are also reshaped for direct display (not just a binary gate) on the
+**Progress trends** screen pushed from Profile (2026-08-09,
+`app/profile/trends.tsx`, `src/features/progress/api.ts`'s
+`getVolumeTrend`/`getStrengthTrends`) — see PRODUCT.md "Progress trends".
 
 **Multipliers, only while `'active'`** (bigger, planned cuts, so
 multiplicative rather than additive):

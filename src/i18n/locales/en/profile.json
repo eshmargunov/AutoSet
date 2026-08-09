@@ -17,5 +17,25 @@
   "deleteProfile": "Delete profile",
   "deleteConfirmTitle": "Delete profile?",
   "deleteConfirmMessage": "This will permanently delete your profile and all workout history. This cannot be undone.",
-  "deleteConfirmConfirm": "Delete"
+  "deleteConfirmConfirm": "Delete",
+  "trends": {
+    "title": "Progress trends",
+    "hint": "Trends across your logged workouts, not just one rating after a session.",
+    "strengthSection": "Strength trend",
+    "strengthEmpty": "Log a compound exercise (squat, bench, deadlift, row...) across two or more workouts to see a trend here.",
+    "volumeEmpty": "Log a workout this week to see volume by muscle group here.",
+    "weekOverline": "This week",
+    "recommendation": "Add volume: {{groups}} — a set or two each.",
+    "allOnTarget": "Volume on target across all groups.",
+    "needsAttention": "Needs attention · {{count}}",
+    "onTargetCount": "On target · {{count}}",
+    "volumeNeed": "{{sets}} / need {{target}}",
+    "volumeOver": "{{sets}} / limit {{limit}}",
+    "status": {
+      "under_mev": "Under target",
+      "in_range": "On target",
+      "near_mrv": "Near limit",
+      "over_mrv": "Over limit"
+    }
+  }
 }

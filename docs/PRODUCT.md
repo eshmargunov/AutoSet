@@ -38,9 +38,11 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 4. Workout logging: sets, reps, weight per exercise
 5. Rest timer between sets
 6. Workout history (past sessions, what was done and when)
-7. Basic progress view — per-exercise weight trend (PR, latest, session count,
-   chart), shown as a "History" tab on that exercise's detail screen rather
-   than a standalone Progress screen (see "Screens" below)
+7. Progress view — per-exercise weight trend (PR, latest, session count,
+   chart) as a "History" tab on that exercise's detail screen, plus a
+   cross-exercise **Progress trends** screen (strength trend per compound
+   lift, weekly volume vs. targets per muscle group) pushed from Profile —
+   see "Screens" and "Progress trends" below
 8. Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent), which
    autoregulates the *next* session's exercise selection, target sets, and
    starting-weight estimate — see "Session feedback & autoregulation" below
@@ -59,7 +61,6 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 - Custom/manual program builder (user defines their own fixed routine)
 - Social features (sharing workouts, following friends)
 - Body measurements / photos tracking
-- Advanced analytics (volume load, muscle group balance over time)
 - Cloud sync / multi-device support
 - iOS version (comes after Android MVP is validated)
 
@@ -104,7 +105,10 @@ was added later (2026-07-25) as a third tab, between Home and Profile.
   reverse-chronological list of past sessions (date, muscle groups trained,
   duration) — this **is** workout history, there's no separate history
   screen. Tapping a past session opens a read-only detail view (same shape as
-  the workout screen, but showing what was actually logged).
+  the workout screen, but showing what was actually logged). The history list
+  is grouped by ISO week (2026-08-07); only the current week is expanded by
+  default so the list doesn't grow unbounded as history accumulates, with
+  older weeks one tap away.
 - **Exercises** — a searchable, filterable catalog of the full exercise
   database (750 movements — 873 in the raw dataset minus 123 removed as
   strongman/olympic-lifting/technically-complex, see `ALGORITHM.md` §6
@@ -128,10 +132,10 @@ Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
-3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. There is no dedicated "swap this exercise" control on this screen — but see screen 4, where disliking an exercise does trigger a swap.
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. The active (expanded) exercise card can be collapsed back to a plain row (2026-08-07) to scan the rest of the list without losing track of which exercise is active; tapping any row re-expands it. An "Add exercise" affordance at the bottom of the list (2026-08-05) opens a search over the full catalog to append extra exercises to the in-progress session, beyond the auto-generated 5–7 — a manual escape hatch, not routed through the selection algorithm's scoring. There is a "swap this exercise" control on the active card itself (machine busy/broken) — see "Exercise likes/dislikes" below for the other way a swap can trigger (disliking).
 4. **Exercise detail** — opened from the workout screen, with two tabs:
    - **Instructions** — a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, target sets/reps, and Like / "Don't suggest again" buttons (see "Exercise likes/dislikes" below). Disliking an exercise that belongs to the *active* session immediately swaps it for a replacement — see "Exercise likes/dislikes" below and `ALGORITHM.md` §1c. A dedicated swap control independent of disliking is still out of MVP scope.
-   - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the "basic progress view" MVP feature actually lives; there's no separate standalone Progress screen (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first).
+   - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the per-exercise half of the "progress view" MVP feature lives; there's no standalone Progress *tab* (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first) — but see "Progress trends" below for the separate cross-exercise screen pushed from Profile.
 
    Returns to screen 3.
 5. **Workout summary** — shown after all exercises are marked complete. Summarizes the session (duration, total volume, etc.) and lets the user rate how the session felt (🙁 poor / 😐 average / 🙂 excellent) before closing the workout loop — see "Session feedback & autoregulation" below.
@@ -292,8 +296,10 @@ three axes the rest of the algorithm already tunes:
   toward lower-fatigue isolation work; an excellent rating leans further into
   compound movements, since progressive overload is the primary driver of
   results.
-- **Target sets** — nudged down by one set after a poor session, up by one
-  after an excellent one (never below 1 set).
+- **Target reps** — nudged down by one rep after a poor session, up by one
+  after an excellent one (changed 2026-08-08 from a whole extra/fewer *set*
+  — that stacked with the weekly-volume nudge and made good sessions
+  noticeably longer; see `ALGORITHM.md` §1b).
 - **Starting weight** — the prefilled weight for a new exercise scales down
   slightly after a poor session, up slightly after an excellent one. This
   only applies to the cold-start estimate (an exercise the user has never
@@ -310,6 +316,29 @@ trend rather than reading only the most recent one, so a single bad session
 sandwiched between two good ones doesn't flip the next session by itself.
 Full detail and the exact scoring/adjustment constants are in `ALGORITHM.md`
 §1b.
+
+## Progress trends
+
+A second progress surface, pushed from the Profile screen (2026-08-09) — not
+a new bottom tab, and deliberately not another "pick an exercise, then see
+its chart" flow (that's what the exercise detail screen's History tab
+already is; PRODUCT.md's own screens history above documents a standalone
+Progress tab being tried and dropped for exactly that shape). Instead it
+aggregates **across** exercises and muscle groups, the thing a single
+exercise's History tab can't show:
+
+- **Strength trend** — one card per compound exercise with two or more
+  logged sessions: an estimated-1RM line chart plus a delta badge (latest vs.
+  first point).
+- **Weekly volume vs. targets** — this week's logged sets per muscle group
+  against its MEV/MAV/MRV landmark, with a status pill.
+
+Both reshape data the rule-based deload system already computes from real
+logs (see `ALGORITHM.md` §1g/§1h) for direct display, instead of leaving it
+locked inside a single binary "consider a deload week" banner. This is the
+concrete answer to "trends from real logs, not just one rating after a
+workout" — deeper than the single post-session 🙁/😐/🙂 feedback above, built
+from every logged set rather than one self-reported number.
 
 ## Known limitations (exercise-selection algorithm)
 

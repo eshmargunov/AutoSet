@@ -5,10 +5,10 @@ Tracks the overall project plan and current status. See [PRODUCT.md](./PRODUCT.m
 ## Stage 0 — Concept ✅ done
 
 > The bullets below capture the *original* concept-stage decisions as a
-> historical record. Several were superseded during Stage 4 build-out —
-> see "Open decisions carried forward" at the bottom of this doc for what
-> actually shipped instead (navigation, rotation, and selection algorithm all
-> changed from what's described here).
+> historical record. Several were superseded during Stage 4 build-out — see
+> Stage 4 items 4-6 and ALGORITHM.md §1/§1a for what actually shipped instead
+> (navigation, rotation, and selection algorithm all changed from what's
+> described here).
 
 - Problem, target audience, value proposition — defined in PRODUCT.md
 - Competitors — explicitly skipped for now, revisit later with real Google Play review data
@@ -73,7 +73,7 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
 5. [x] Post-workout feedback (🙁 poor / 😐 average / 🙂 excellent) on the summary screen, persisted as `workout_sessions.feedback` (migration `0005_loose_blink.sql`), and used to autoregulate the *next* session: nudges exercise selection toward/away from compound movements, shifts target sets by ±1, and scales the starting-weight estimate by ±5–10% (see ALGORITHM.md §1b and PRODUCT.md "Session feedback & autoregulation"). Covered by unit tests in `__tests__/scoring.test.ts` and the new `__tests__/weightEstimation.test.ts`.
 6. [x] Workout history & profile — built as two bottom tabs (Home, Profile) instead of the originally planned drawer menu: workout history turned out to fit naturally as an inline list on the Home tab, so no drawer or separate history screen was built. Profile screen also grew beyond the original PRODUCT.md field list — now collects gender and birth date (age is derived, not stored) alongside height/weight/fitness level/goal, with form validation. See PRODUCT.md "Navigation" (updated) for the current shape.
 7. [x] Exercise substitution — disliking an exercise that's part of the *active* session triggers `swapWorkoutExercise`, swapping it for a same-priority-tier replacement (see ALGORITHM.md §1c). A standalone swap control independent of disliking is also built: the active exercise card has its own swap button (`RotateIcon` next to "Finish set", `app/workout/[id]/index.tsx`'s `handleSwap`) for "machine busy or broken" without recording a dislike.
-8. [x] Exercise detail screen consolidation — merged the standalone Progress tab into the exercise detail screen as a second "History" tab (PR weight, latest weight, session count, line chart via react-native-gifted-charts), alongside the existing "Instructions" tab. There is no separate Progress screen anymore.
+8. [x] Exercise detail screen consolidation — merged the standalone Progress tab into the exercise detail screen as a second "History" tab (PR weight, latest weight, session count, line chart via react-native-gifted-charts), alongside the existing "Instructions" tab. There is no separate Progress *tab* anymore (superseded item 17 below adds a cross-exercise Progress *screen*, pushed from Profile rather than a tab — a different shape from what was removed here).
 9. [x] Rest timer + local notifications (2026-07-17, default changed to 60s
        on 2026-07-18) — auto-starts a countdown after each logged set,
        floating bar on the workout screen
@@ -186,7 +186,15 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        exercise from either screen now favorites/unfavorites it in the
        other. See DATABASE.md's `exercise_preferences` entry and PRODUCT.md's
        "Exercise catalog" / "Exercise likes/dislikes" sections.
-14. [x] **Today's-plan muscle recovery status** (2026-08-07, ALGORITHM.md
+14. [x] **Add exercise mid-session** (2026-08-05) — an "Add exercise" row at
+       the bottom of the workout screen's exercise list opens
+       `app/workout/[id]/add.tsx`: search/filter over the full catalog
+       (reuses `useExerciseCatalog`) to append extra exercises to the
+       in-progress session, beyond the auto-generated 5–7. A manual escape
+       hatch, not routed through `scoring.ts` — appended exercises get
+       default target sets/reps rather than a scored pick. New
+       `addExercises` on `useWorkoutSession` / `workout/api.ts`.
+15. [x] **Today's-plan muscle recovery status** (2026-08-07, ALGORITHM.md
        §7b) — `TodayPlanCard` on Home now colors a muscle's pill and appends
        a status word ("Chest · Восстанавливается") only when that muscle
        (scoped to just the day's own 3-4 rotation muscles) is `recovering`/
@@ -202,6 +210,26 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        `src/features/workout/muscleHeatmap.ts` (pure, unit-tested) +
        `previewNextRotation`'s new `muscleStatus` field (integration-tested
        against a real DB in `workoutApi.test.ts`).
+16. [x] **Weekly history grouping + collapsible active exercise card**
+       (2026-08-07) — Home tab's session history list now groups completed
+       sessions by ISO week (Monday-start), with only the current week
+       expanded by default ("This week"/"Last week"/date-range label) so the
+       list doesn't grow unbounded as history accumulates — older weeks
+       collapse to a header, one tap to expand. Separately, the active
+       (expanded) exercise card on the workout screen can now collapse back
+       to a plain row to scan the rest of the list without losing track of
+       which exercise is active (the progress bar is unaffected); tapping
+       any row re-expands it. `app/(tabs)/index.tsx`,
+       `app/workout/[id]/index.tsx`.
+17. [x] **Progress trends dashboard** (2026-08-09) — new screen pushed from
+       Profile (`app/profile/trends.tsx`), not a bottom tab: strength trend
+       (estimated-1RM line chart per compound exercise with 2+ logged
+       sessions) and weekly volume vs. MEV/MAV/MRV per muscle group.
+       Reshapes data the deload system already computes (ALGORITHM.md
+       §1g/§1h) for direct display, instead of only a binary deload banner.
+       New `getStrengthTrends`/`getVolumeTrend`
+       (`src/features/progress/api.ts`), `useProgressDashboard`,
+       `StrengthTrendCard`. See PRODUCT.md "Progress trends".
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
@@ -455,50 +483,16 @@ Concrete publishing sequence (from the 2026-07-17 planning session):
 
 ## Stage 7 — Post-launch — not started
 
-## Open decisions carried forward (not blocking, but worth revisiting)
+## Historical notes
 
-- **Abs/core has no slot in the Push/Pull/Legs rotation** — surfaced by the
-  2026-07-25 manual review, **resolved same day**: `abdominals` added to the
-  Push rotation entry (`rotation.ts`), `Hanging_Leg_Raise` promoted to
-  `STAPLES` (see ALGORITHM.md §6 item 1). Push sessions now distribute their
-  5-7 exercises across 4 muscle groups instead of 3 — no code changes needed
-  beyond the rotation entry itself, since `distributeExerciseCounts` already
-  generalizes to N groups (Pull already exercises this path with 4 groups)
-  and `abdominals` already had a volume-landmark tier and null-pattern
-  fallback from before this change.
-- Equipment-availability filtering in the exercise algorithm — **resolved**
-  (2026-07-18) — see the Backlog/P1 entry above and ALGORITHM.md §6 item 3.
-- Exercise substitution on the workout screen — **resolved, this note was
-  stale**: alongside the dislike-triggered swap (ALGORITHM.md §1c), the
-  active exercise card on the workout screen also has its own standalone
-  swap button (`RotateIcon`, `workout:swapAccessibility` — "Machine busy or
-  broken? Replace exercise"), calling the same `swapWorkoutExercise` with no
-  dependency on disliking. Confirmed in code (`app/workout/[id]/index.tsx`'s
-  `handleSwap`) and on-device. Nothing further needed here.
-- Fitness level influencing the selection algorithm — **resolved, was stale**:
-  `fitness_level` actively feeds `levelFit` (penalizes exercises above the
-  user's level), it is not "informational only" — that phrasing was an
-  earlier-stage description that never got updated once the algorithm was
-  built. The weighting itself is still an uncalibrated first guess, see
-  ALGORITHM.md §6 item 2.
-- Russian localization of exercise instructions — **done** (PR #8,
-  "Localization ru"): `src/i18n/locales/ru/exerciseInstructions.json` covers
-  873 exercise ids, loaded via `exerciseInstructions:${exercise.id}` with a
-  fallback to the raw English DB text (`app/workout/[id]/exercise/[exerciseId].tsx`)
-  for anything missing a translation, same pattern as `exercises.json` names.
-- Styling: NativeWind vs. `src/theme/tokens.ts` + inline styles — **resolved**
-  (2026-07-17): theme tokens are declared canonical in CLAUDE.md, matching
-  what every screen actually does today; NativeWind stays installed but
-  isn't the pattern to write new screens against.
-- Dark-only vs. dual (light/dark) theme, and the accent color choice —
-  **resolved** (2026-07-22, see Stage 3 above): dark-only for MVP, keep the
-  current blue/green "New design 2" palette in `src/theme/tokens.ts`. No
-  further design decisions blocking Stage 3.
-- Workout selection algorithm — **resolved, was stale**: the Stage 0 bullet
-  above (fixed 3-way rotation Back+Biceps / Chest+Triceps / Legs+Shoulders,
-  2-random-exercises-per-group selection) describes the *original* MVP
-  concept, not what shipped. It was superseded during Stage 4 by the
-  Push/Pull/Legs rotation (`rotation.ts`) and the softmax/MMR scoring
-  algorithm (`scoring.ts`) — see ALGORITHM.md §1/§1a and Stage 4 items 4-5.
-  Kept here as a pointer so the Stage 0 draft isn't mistaken for current
-  behavior.
+Everything previously tracked here as an "open decision" has since been
+resolved and folded into the stage/backlog entries above (rotation
+muscle-group coverage → ALGORITHM.md §6 item 1; equipment filtering →
+Backlog/P1; workout-screen swap button → Stage 4 item 7; fitness-level
+weighting → ALGORITHM.md §6 item 2; styling convention → CLAUDE.md; dark-only
+theme → Stage 3; Push/Pull/Legs rotation superseding the Stage 0 draft →
+Stage 4 items 4-5). One fact not recorded elsewhere: **Russian localization
+of exercise instructions** shipped 2026-07-12 (PR #8) —
+`src/i18n/locales/ru/exerciseInstructions.json` covers all 873 exercise ids,
+loaded via `exerciseInstructions:${exercise.id}` with a fallback to the raw
+English DB text for anything missing a translation.
