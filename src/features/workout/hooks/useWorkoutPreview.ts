@@ -1,6 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
 
 import { previewWorkoutSession, startWorkoutSession, type WorkoutPreview, type WorkoutSessionComposition } from '../api';
 import { createRefreshCoordinator } from '../refreshCoordinator';
@@ -45,16 +43,18 @@ export function useWorkoutPreview(userId: number | undefined): UseWorkoutPreview
     [userId],
   );
 
-  // Refetches on every focus (not just mount), same reasoning as
-  // useHomeWorkout — e.g. coming back to this screen after the composition
-  // may have gone stale.
-  useFocusEffect(
-    useCallback(() => {
-      coordinator.refresh();
-    }, [coordinator]),
-  );
-
-  useEffect(() => coordinator.subscribeAppState(AppState), [coordinator]);
+  // Deliberately fetched once per userId, NOT on every focus/foreground like
+  // useHomeWorkout — previewWorkoutSession's selection samples with
+  // Math.random (see api.ts's buildSessionComposition doc comment), so
+  // refetching on focus would silently swap in a different exercise list
+  // every time the user navigates back from an exercise's detail screen,
+  // even though nothing about their session changed. The preview is meant to
+  // be a stable snapshot for the lifetime of this screen; navigating away to
+  // Home and reopening "View plan" (a fresh mount) is the only thing that
+  // should reroll it.
+  useEffect(() => {
+    coordinator.refresh();
+  }, [coordinator]);
 
   async function start(): Promise<number> {
     if (!userId) throw new Error('No current user');

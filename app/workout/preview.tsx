@@ -12,6 +12,15 @@ import { useWorkoutPreview } from '@/features/workout/hooks/useWorkoutPreview';
 import { tCount } from '@/i18n';
 import { colors, spacing } from '@/theme/tokens';
 
+// The exercise detail screen (app/workout/[id]/exercise/[exerciseId].tsx) is
+// nested under an active workout session route and is reused here rather
+// than duplicated — same reasoning/sentinel as app/(tabs)/exercises.tsx's
+// NO_SESSION_ID: session id 0 never exists (autoIncrement starts at 1), so
+// useWorkoutSession(0, ...) resolves no session and the screen falls back to
+// its session-independent paths (live-estimated targets, "common:back"
+// label, no workoutExerciseId means the swap/dislike flow no-ops).
+const NO_SESSION_ID = 0;
+
 // Read-only preview of the session startWorkoutSession would create, shown
 // before the user commits to it — see design_handoff_workout_preview/README.md
 // (raскладка 2b «по группам мышц»). Reached from the home screen's
@@ -76,8 +85,9 @@ export default function WorkoutPreviewScreen() {
                 </Text>
                 <Card padded={false}>
                   {group.exercises.map((exercise, index) => (
-                    <View
+                    <Pressable
                       key={exercise.exerciseId}
+                      onPress={() => router.push(`/workout/${NO_SESSION_ID}/exercise/${exercise.exerciseId}`)}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -98,7 +108,7 @@ export default function WorkoutPreviewScreen() {
                       >
                         {exercise.targetSets} × {exercise.targetReps}
                       </Text>
-                    </View>
+                    </Pressable>
                   ))}
                 </Card>
               </View>

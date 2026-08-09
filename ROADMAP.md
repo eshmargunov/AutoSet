@@ -275,7 +275,13 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        sets" summary line, then one section per DB muscle group (uppercase
        header, "{{muscle}} · {{count}}") listing its exercises with target
        "{{sets}} × {{reps}}", and a pinned "Start workout" button at the
-       bottom. Backing out via "Back" creates nothing.
+       bottom. Backing out via "Back" creates nothing. Each exercise row is
+       tappable, opening the same exercise detail screen the workout/
+       Exercises-tab screens use, via the `NO_SESSION_ID` (0) sentinel
+       session id `app/(tabs)/exercises.tsx` already established for
+       "no active session yet" — same graceful-degradation path (live-
+       estimated targets, plain "Back" label, swap/dislike no-ops without a
+       real `workoutExerciseId`).
        - **Consistency between preview and the real session** — `pickForGroup`
          (`scoring.ts`) samples with `Math.random`, so calling the selection
          logic twice for the same user is not guaranteed to return the same
