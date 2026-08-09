@@ -22,7 +22,7 @@ const FEEDBACK_OPTIONS: { value: WorkoutFeedback; emoji: string }[] = [
 ];
 
 export default function WorkoutSummaryScreen() {
-  const { t } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups']);
+  const { t, i18n } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups']);
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
@@ -60,8 +60,8 @@ export default function WorkoutSummaryScreen() {
             </Text>
           </Tile>
           <Tile label={t('workout:summary.volumeLabel')}>
-            <Text variant="numeric">
-              {totalVolumeKg}
+            <Text variant="numeric" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {Math.round(totalVolumeKg).toLocaleString(i18n.language)}
               <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
             </Text>
           </Tile>

@@ -17,6 +17,8 @@
   "addCommit_other": "Добавить {{count}} упражнения",
   "addEmptyTitle": "Ничего не найдено",
   "addEmptyHint": "Проверьте написание названия упражнения.",
+  "addSelectAccessibility": "Добавить в выбор",
+  "addDeselectAccessibility": "Убрать из выбора",
   "targetPrefix": "Цель:",
   "setsCount_one": "{{count}} подход",
   "setsCount_few": "{{count}} подхода",
@@ -42,6 +44,28 @@
   "setProgress": "Подход {{current}} / {{total}}",
   "swapShort": "Замена",
   "stepHint": "шаг {{step}}",
+  "preview": {
+    "exercisesCount_one": "{{count}} упражнение",
+    "exercisesCount_few": "{{count}} упражнения",
+    "exercisesCount_many": "{{count}} упражнений",
+    "exercisesCount_other": "{{count}} упражнения"
+  },
+  "weightHero": {
+    "perHand": "на каждую руку",
+    "oneHand": "в одну руку",
+    "totalLine": "{{count}} {{implement}} · всего <b>{{total}} {{unit}}</b><tail> · шаг {{step}}</tail>",
+    "singleLine": "{{count}} {{implement}} · шаг {{step}}",
+    "implement": {
+      "dumbbell_one": "гантель",
+      "dumbbell_few": "гантели",
+      "dumbbell_many": "гантелей",
+      "dumbbell_other": "гантели",
+      "kettlebell_one": "гиря",
+      "kettlebell_few": "гири",
+      "kettlebell_many": "гирь",
+      "kettlebell_other": "гири"
+    }
+  },
   "toRecord": "к рекорду",
   "toLast": "к прошлому",
   "newRecord": "Новый рекорд!",

@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -39,6 +39,7 @@ import { useLastPerformance } from '@/features/workout/hooks/useLastPerformance'
 import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets';
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
+import { loadLayout, type LoadLayout } from '@/features/workout/loadLayout';
 import { matchRotationKey } from '@/features/workout/rotation';
 import { getSessionStats } from '@/features/workout/sessionStats';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
@@ -203,7 +204,10 @@ export default function WorkoutScreen() {
                   month: 'long',
                   year: 'numeric',
                 })}`
-              : t('workout:inProgress')}
+              : `${t('workout:inProgress')} · ${session.startedAt.toLocaleTimeString(i18n.language, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}`}
           </Text>
           {isReadOnly && session.feedback && (
             <Pill
@@ -222,8 +226,8 @@ export default function WorkoutScreen() {
               </Text>
             </Tile>
             <Tile label={t('workout:summary.volumeLabel')}>
-              <Text variant="numeric">
-                {totalVolumeKg}
+              <Text variant="numeric" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {Math.round(totalVolumeKg).toLocaleString(i18n.language)}
                 <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
               </Text>
             </Tile>
@@ -557,7 +561,8 @@ function ActiveExerciseCard({
     }
   }
 
-  const currentSetNumber = Math.min(workoutExercise.sets.length + 1, workoutExercise.targetSets);
+  const totalSetsForDisplay = Math.max(workoutExercise.targetSets, workoutExercise.sets.length);
+  const currentSetNumber = Math.min(workoutExercise.sets.length + 1, totalSetsForDisplay);
 
   return (
     <Card raised>
@@ -662,6 +667,7 @@ function ActiveExerciseCard({
         <WeightHero
           weight={weight}
           step={2.5}
+          layout={loadLayout(workoutExercise.exercise)}
           onChange={(value) => {
             setHasEditedWeight(true);
             setWeight(value);
@@ -682,10 +688,10 @@ function ActiveExerciseCard({
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.lg }}>
         <Text variant="caption" style={{ color: colors.textSecondary, fontWeight: '600' }}>
-          {t('workout:setProgress', { current: currentSetNumber, total: workoutExercise.targetSets })}
+          {t('workout:setProgress', { current: currentSetNumber, total: totalSetsForDisplay })}
         </Text>
         <View style={{ flex: 1, flexDirection: 'row', gap: 5 }}>
-          {Array.from({ length: workoutExercise.targetSets }, (_, i) => (
+          {Array.from({ length: totalSetsForDisplay }, (_, i) => (
             <View
               key={i}
               style={{
@@ -716,6 +722,7 @@ function ActiveExerciseCard({
 type WeightHeroProps = {
   weight: number;
   step: number;
+  layout: LoadLayout | null;
   onChange: (value: number) => void;
 };
 
@@ -723,7 +730,14 @@ type WeightHeroProps = {
 // of sharing a NumericStepper tile with reps — see the design audit's block
 // 2a: weight progression is the primary signal on this screen, so it gets
 // visual priority over reps.
-function WeightHero({ weight, step, onChange }: WeightHeroProps) {
+//
+// For dumbbell/kettlebell exercises used with two implements, the DB stores
+// (and this whole component still edits/logs) the weight of a *single*
+// implement — see loadLayout.ts and weightEstimation.ts's "Dumbbell/
+// kettlebell figures are per-hand" comment. `layout` only adds a caption
+// ("per hand" / "one hand") and a derived total-weight line under the
+// number; it never changes what's entered, stepped, or logged.
+function WeightHero({ weight, step, layout, onChange }: WeightHeroProps) {
   const { t } = useTranslation(['workout', 'common']);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -757,12 +771,17 @@ function WeightHero({ weight, step, onChange }: WeightHeroProps) {
     setIsEditing(false);
   }
 
+  // Under-number caption + accessibility context: "per hand" for a
+  // two-implement exercise, "one hand" for a single-implement one, or null
+  // for anything loadLayout doesn't apply to (barbell/machine/bodyweight/...),
+  // which keeps rendering the plain step hint exactly as before.
+  const implementLabel = layout
+    ? t(layout.implementCount === 2 ? 'workout:weightHero.perHand' : 'workout:weightHero.oneHand')
+    : null;
+
   return (
     <View
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
         backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.border,
@@ -770,86 +789,164 @@ function WeightHero({ weight, step, onChange }: WeightHeroProps) {
         padding: spacing.md,
       }}
     >
-      <Pressable
-        onPress={() => bump(-step)}
-        hitSlop={8}
-        accessibilityLabel={`${t('workout:weightLabel')} -${step}`}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          backgroundColor: colors.surfaceRaised,
-          borderWidth: 1,
-          borderColor: colors.border,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text color="textPrimary" style={{ fontSize: 22 }}>
-          –
-        </Text>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Pressable
+          onPress={() => bump(-step)}
+          hitSlop={8}
+          accessibilityLabel={`${t('workout:weightLabel')} -${step}${implementLabel ? ` (${implementLabel})` : ''}`}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 10,
+            backgroundColor: colors.surfaceRaised,
+            borderWidth: 1,
+            borderColor: colors.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text color="textPrimary" style={{ fontSize: 22 }}>
+            –
+          </Text>
+        </Pressable>
 
-      <View style={{ alignItems: 'center' }}>
-        {isEditing ? (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-            <TextInput
-              autoFocus
-              selectTextOnFocus
-              value={draft}
-              onChangeText={handleDraftChange}
-              onBlur={commitEdit}
-              onSubmitEditing={commitEdit}
-              keyboardType="decimal-pad"
-              returnKeyType="done"
-              accessibilityLabel={t('workout:weightInputAccessibility')}
-              style={{
-                fontSize: 40,
-                lineHeight: 44,
-                fontWeight: '700',
-                color: colors.textPrimary,
-                minWidth: 70,
-                textAlign: 'center',
-                padding: 0,
-              }}
-            />
-            <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
-              {` ${t('common:kg')}`}
-            </Text>
-          </View>
-        ) : (
-          <Pressable onPress={startEditing} hitSlop={8} accessibilityLabel={t('workout:weightInputAccessibility')}>
-            <Text color="textPrimary" style={{ fontSize: 40, lineHeight: 44, fontWeight: '700' }}>
-              {formatWeightValue(weight)}
+        <View style={{ alignItems: 'center' }}>
+          {isEditing ? (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+              <TextInput
+                autoFocus
+                selectTextOnFocus
+                value={draft}
+                onChangeText={handleDraftChange}
+                onBlur={commitEdit}
+                onSubmitEditing={commitEdit}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                accessibilityLabel={t('workout:weightInputAccessibility')}
+                style={{
+                  fontSize: 40,
+                  lineHeight: 44,
+                  fontWeight: '700',
+                  color: colors.textPrimary,
+                  minWidth: 70,
+                  textAlign: 'center',
+                  padding: 0,
+                }}
+              />
               <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
                 {` ${t('common:kg')}`}
               </Text>
+            </View>
+          ) : (
+            <Pressable onPress={startEditing} hitSlop={8} accessibilityLabel={t('workout:weightInputAccessibility')}>
+              <Text color="textPrimary" style={{ fontSize: 40, lineHeight: 44, fontWeight: '700' }}>
+                {formatWeightValue(weight)}
+                <Text variant="body" color="textSecondary" style={{ fontSize: 15, fontWeight: '400' }}>
+                  {` ${t('common:kg')}`}
+                </Text>
+              </Text>
+            </Pressable>
+          )}
+          {implementLabel ? (
+            <Text variant="caption" color="textPrimary" style={{ fontWeight: '600', marginTop: 4 }}>
+              {implementLabel}
             </Text>
-          </Pressable>
-        )}
-        <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 3 }}>
-          {t('workout:stepHint', { step: formatWeightValue(step) })}
-        </Text>
+          ) : (
+            <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 3 }}>
+              {t('workout:stepHint', { step: formatWeightValue(step) })}
+            </Text>
+          )}
+        </View>
+
+        <Pressable
+          onPress={() => bump(step)}
+          hitSlop={8}
+          accessibilityLabel={`${t('workout:weightLabel')} +${step}${implementLabel ? ` (${implementLabel})` : ''}`}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 10,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text color="onPrimary" style={{ fontSize: 22 }}>
+            +
+          </Text>
+        </Pressable>
       </View>
 
-      <Pressable
-        onPress={() => bump(step)}
-        hitSlop={8}
-        accessibilityLabel={`${t('workout:weightLabel')} +${step}`}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 10,
-          backgroundColor: colors.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Text color="onPrimary" style={{ fontSize: 22 }}>
-          +
-        </Text>
-      </Pressable>
+      {layout && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing.sm,
+            marginTop: spacing.md,
+            paddingTop: 11,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+          }}
+        >
+          <WeightHeroSummaryLine weight={weight} step={step} layout={layout} />
+        </View>
+      )}
     </View>
+  );
+}
+
+type WeightHeroSummaryLineProps = {
+  weight: number;
+  step: number;
+  layout: LoadLayout;
+};
+
+// Split out of WeightHero purely so the two-implement branch's <Trans> call
+// (which needs a translated, pluralized implement word already resolved
+// into `values`) doesn't clutter the main render — see loadLayout.ts for
+// what `layout` means and weightEstimation.ts for why the underlying
+// `weight` is always per-implement.
+function WeightHeroSummaryLine({ weight, step, layout }: WeightHeroSummaryLineProps) {
+  const { t, i18n } = useTranslation(['workout', 'common']);
+  const implement = tCount(
+    t,
+    i18n.language,
+    `workout:weightHero.implement.${layout.implementKey}`,
+    layout.implementCount,
+  );
+
+  if (layout.implementCount === 1) {
+    return (
+      <Text variant="caption" color="textTertiary" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>
+        {t('workout:weightHero.singleLine', {
+          count: layout.implementCount,
+          implement,
+          step: formatWeightValue(step),
+        })}
+      </Text>
+    );
+  }
+
+  return (
+    <Text variant="caption" color="textSecondary" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>
+      <Trans
+        ns="workout"
+        i18nKey="weightHero.totalLine"
+        values={{
+          count: layout.implementCount,
+          implement,
+          total: formatWeightValue(weight * layout.implementCount),
+          unit: t('common:kg'),
+          step: formatWeightValue(step),
+        }}
+        components={{
+          b: <Text style={{ fontWeight: '600', color: colors.textPrimary }} />,
+          tail: <Text style={{ color: colors.textTertiary }} />,
+        }}
+      />
+    </Text>
   );
 }
 

@@ -101,7 +101,9 @@ out to fit naturally as part of the Home tab instead of needing its own
 drawer entry, so the drawer was dropped rather than built. The Exercises tab
 was added later (2026-07-25) as a third tab, between Home and Profile.
 
-- **Home** — start/resume the active workout, and below that, a
+- **Home** — start/resume the active workout (plus a quiet "View plan" link
+  to preview the next session before starting it — see "Workout preview"
+  below), and below that, a
   reverse-chronological list of past sessions (date, muscle groups trained,
   duration) — this **is** workout history, there's no separate history
   screen. Tapping a past session opens a read-only detail view (same shape as
@@ -131,8 +133,8 @@ was added later (2026-07-25) as a third tab, between Home and Profile.
 Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
-2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation.
-3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. The active (expanded) exercise card can be collapsed back to a plain row (2026-08-07) to scan the rest of the list without losing track of which exercise is active; tapping any row re-expands it. An "Add exercise" affordance at the bottom of the list (2026-08-05) opens a search over the full catalog to append extra exercises to the in-progress session, beyond the auto-generated 5–7 — a manual escape hatch, not routed through the selection algorithm's scoring. There is a "swap this exercise" control on the active card itself (machine busy/broken) — see "Exercise likes/dislikes" below for the other way a swap can trigger (disliking).
+2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation. Optionally, before committing to it, the user can tap "View plan" on the Home tab's plan card to see this same generated list read-only — see "Workout preview" below; the session is only actually created once "Start workout" is pressed, from the card or from that preview.
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. For dumbbell/kettlebell exercises, the weight entry is labeled "per hand" or "one hand" and, for two-implement exercises, shows a derived combined-weight line underneath (2026-08-09) — the app has always logged the per-implement figure, but a bare number was ambiguous about whether it meant one dumbbell or the pair. The active (expanded) exercise card can be collapsed back to a plain row (2026-08-07) to scan the rest of the list without losing track of which exercise is active; tapping any row re-expands it. An "Add exercise" affordance at the bottom of the list (2026-08-05) opens a search over the full catalog to append extra exercises to the in-progress session, beyond the auto-generated 5–7 — a manual escape hatch, not routed through the selection algorithm's scoring. Tapping a row there opens that exercise's detail screen (2026-08-09), matching the Exercises tab's catalog; adding/removing it from the selection is a separate button on the row. There is a "swap this exercise" control on the active card itself (machine busy/broken) — see "Exercise likes/dislikes" below for the other way a swap can trigger (disliking).
 4. **Exercise detail** — opened from the workout screen, with two tabs:
    - **Instructions** — a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, target sets/reps, and Like / "Don't suggest again" buttons (see "Exercise likes/dislikes" below). Disliking an exercise that belongs to the *active* session immediately swaps it for a replacement — see "Exercise likes/dislikes" below and `ALGORITHM.md` §1c. A dedicated swap control independent of disliking is still out of MVP scope.
    - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the per-exercise half of the "progress view" MVP feature lives; there's no standalone Progress *tab* (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first) — but see "Progress trends" below for the separate cross-exercise screen pushed from Profile.
@@ -197,6 +199,32 @@ complement rather than duplicate the first (e.g. not two flat-bench
 variations back to back). Full detail, scoring weights, and the underlying
 research/tuning are in `ALGORITHM.md` (engineering design doc, not
 duplicated here).
+
+## Workout preview
+
+Before committing to a session, the user can see exactly what the algorithm
+above picked without starting it: a "View plan · 5–7 exercises" link sits
+below the Home tab's plan card's "Start workout" button (2026-08-09) —
+deliberately quiet (small eye icon, muted secondary text, no fill/border) so
+it never gets mistaken for the primary action. Tapping it opens a read-only
+preview screen: rotation title, an "N exercises · ≈ M min · S sets" summary,
+then the exercise list grouped by muscle group (a header per group, e.g.
+"Back · 2") showing each exercise's target sets × reps — no weights, since
+those are only estimated once the session actually starts. A "Start workout"
+button is pinned at the bottom; backing out instead creates nothing.
+
+This only exists because it's essentially free: exercise selection was
+already fully read-only up to the point a session gets written to the
+database, so the preview screen reuses that exact same selection rather than
+running a separate "preview mode." The one subtlety is that selection isn't
+deterministic (candidates are sampled, not always the single best match, so
+that variety survives without forcing a swap every session — see "Exercise
+selection algorithm" above), so starting a session **from the preview**
+reuses the precise list already shown rather than re-running selection and
+risking a different result. Starting from the Home card directly (without
+ever opening the preview) still selects fresh, same as before this existed —
+there was nothing previously shown that a fresh selection could disagree
+with.
 
 ## Rest timer
 

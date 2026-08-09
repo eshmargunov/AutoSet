@@ -37,12 +37,16 @@ gym-app/
 │   │   ├── exercises.tsx    # Exercises: searchable/filterable catalog of all exercises,
 │   │   │                    # favorites toggle per row — see src/features/exercises
 │   │   └── profile.tsx      # Profile: view/edit, workout count, language
-│   ├── workout/[id]/
-│   │   ├── index.tsx         # Active/completed workout screen (exercise list + logging)
-│   │   ├── add.tsx            # Search the full catalog and add extra exercises to the
-│   │   │                      # in-progress session, beyond the auto-generated list
-│   │   ├── summary.tsx       # Post-workout summary + feedback rating
-│   │   └── exercise/[exerciseId].tsx  # Exercise detail (Instructions / History tabs, like/dislike)
+│   ├── workout/
+│   │   ├── preview.tsx        # Read-only preview of the next auto-generated session
+│   │   │                      # (exercises grouped by muscle group, targets, time estimate),
+│   │   │                      # reached via Home's "View plan" link — creates no session
+│   │   └── [id]/
+│   │       ├── index.tsx         # Active/completed workout screen (exercise list + logging)
+│   │       ├── add.tsx            # Search the full catalog and add extra exercises to the
+│   │       │                      # in-progress session, beyond the auto-generated list
+│   │       ├── summary.tsx       # Post-workout summary + feedback rating
+│   │       └── exercise/[exerciseId].tsx  # Exercise detail (Instructions / History tabs, like/dislike)
 │   ├── profile/
 │   │   ├── equipment.tsx     # Equipment chip picker, pushed from the Profile screen
 │   │   └── trends.tsx         # Cross-exercise progress dashboard (strength trend per
@@ -169,6 +173,19 @@ npm run typecheck    # type check
 - [x] Navigation scaffold
 - [x] Exercise database
 - [x] Create/run a workout
+- [x] Workout preview — a "View plan" link on the Home card's quiet
+      second action (2026-08-09) opens `app/workout/preview.tsx`: the next
+      auto-generated session, read-only, grouped by muscle group with target
+      sets/reps and a time estimate — before any session/DB row exists.
+      "Start workout" (there or the card's primary button) is still the only
+      thing that creates one. `previewWorkoutSession` in
+      `src/features/workout/api.ts` shares its selection code with
+      `startWorkoutSession` (`buildSessionComposition`) and hands back the
+      exact composition it displayed; starting from the preview passes that
+      composition through rather than letting `startWorkoutSession`
+      reselect — exercise picking samples with `Math.random`, so a second
+      independent call is not guaranteed to agree with what was shown.
+      `useWorkoutPreview` (`src/features/workout/hooks`).
 - [x] Save history
 - [x] Progress view — per-exercise history/trend on the exercise detail screen's
       "History" tab (not a standalone Progress *tab* — that was tried and

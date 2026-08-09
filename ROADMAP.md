@@ -230,6 +230,81 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        New `getStrengthTrends`/`getVolumeTrend`
        (`src/features/progress/api.ts`), `useProgressDashboard`,
        `StrengthTrendCard`. See PRODUCT.md "Progress trends".
+18. [x] **Active workout screen polish** (2026-08-09):
+       - **Dumbbell/kettlebell "per hand" clarity** — `WeightHero` now shows a
+         caption ("per hand" / "one hand") and, for two-implement exercises, a
+         derived total-weight line under the number, since a bare "25 kg" on a
+         two-dumbbell row was ambiguous about whether that's per implement or
+         combined (the DB has always stored/logged the per-implement figure,
+         see `weightEstimation.ts`). New `src/features/workout/loadLayout.ts`
+         infers implement count (1 or 2) from the exercise's equipment field
+         plus id-name patterns ("Two-Arm_...", "One-Arm_...", "Alternate_...")
+         with a curated exception list for names that carry no such marker
+         (e.g. `Goblet_Squat`, `Plyo_Kettlebell_Pushups`); purely a display
+         concern, never fed back into scoring, logging, or the DB. Unit-tested
+         in `__tests__/loadLayout.test.ts`. Barbell/machine/cable/bodyweight
+         exercises are unaffected (`loadLayout` returns `null`, same rendering
+         as before).
+       - **Add-exercise row: tap to preview, not toggle** — rows in
+         `app/workout/[id]/add.tsx`'s catalog search now open the exercise
+         detail screen on tap (reusing the same
+         `workout/[id]/exercise/[exerciseId]` screen the workout list and the
+         Exercises tab already use), matching how the Exercises tab's own
+         catalog rows behave. Adding/removing from the selection moved to its
+         own icon button on the row (with explicit accessibility labels),
+         since a single tap could no longer mean both "toggle" and "view".
+       - **Fixed set-progress display when a completed exercise gets extra
+         sets** — tapping a completed exercise card to re-expand it and log
+         more sets (already possible via `manualActiveId`) used to leave the
+         "Set X / Y" label and progress pips capped at `targetSets`, so extra
+         logged sets stopped advancing the display. `ActiveExerciseCard` now
+         sizes both off `Math.max(targetSets, sets.length)`.
+       - **Minor formatting** — the in-progress header now appends the
+         session's start time next to "In progress"; the duration/volume/sets
+         summary tiles (workout screen and the summary screen) round volume
+         to whole kg, locale-format the thousands separator, and shrink to
+         fit rather than overflow for large numbers.
+19. [x] **Workout preview screen** (2026-08-09, `design_handoff_workout_preview`,
+       layout 2b "by muscle group") — additive read-only preview of the
+       next auto-generated session, shown *before* a session/DB row exists.
+       Home's `TodayPlanCard` keeps its one-tap "Start workout" button
+       unchanged and gains a quiet second action below it, "View plan · 5–7
+       exercises" (eye icon, `textSecondary` — deliberately low-contrast so
+       it never competes with Start), pushing new `app/workout/preview.tsx`:
+       rotation title, a "{{count}} exercises · ≈ {{minutes}} min · {{count}}
+       sets" summary line, then one section per DB muscle group (uppercase
+       header, "{{muscle}} · {{count}}") listing its exercises with target
+       "{{sets}} × {{reps}}", and a pinned "Start workout" button at the
+       bottom. Backing out via "Back" creates nothing.
+       - **Consistency between preview and the real session** — `pickForGroup`
+         (`scoring.ts`) samples with `Math.random`, so calling the selection
+         logic twice for the same user is not guaranteed to return the same
+         exercises. Fixed at the source: `startWorkoutSession`'s pre-transaction
+         selection logic was extracted into `buildSessionComposition`
+         (`src/features/workout/api.ts`), and a new `previewWorkoutSession`
+         calls it once and returns both the display-shaped preview and the
+         raw composition object. The preview screen's "Start workout" passes
+         that composition into `startWorkoutSession(userId, precomputed)`,
+         which then only persists it — no reselection — so what the user saw
+         is exactly what gets written. The home card's own quick-start button
+         still calls `startWorkoutSession(userId)` with no precomputed
+         composition (selects fresh) since it never showed a preview to stay
+         consistent with.
+       - Target sets/reps are computed once per exercise inside
+         `buildSessionComposition` (a pure calculation off `targetsFor`) and
+         reused by both the preview's display and the persisted insert,
+         rather than recomputed at insert time — same reasoning as the
+         selection reuse above.
+       - New `src/features/workout/hooks/useWorkoutPreview.ts` (same
+         focus/AppState refresh pattern as `useHomeWorkout`) and
+         `EyeIcon` (`src/components/ui`). `estimateSessionMinutes`
+         (`restDuration.ts`): target sets × (a rough 30s working-time
+         estimate + the 60s rest constant), rounded and always shown with
+         "≈" — not meant to be precise.
+       - `workoutApi.test.ts` (existing, unchanged) continues to cover
+         `startWorkoutSession`'s persisted shape end-to-end against a real
+         in-memory DB — all 291 tests, lint, and typecheck pass after the
+         refactor.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 

@@ -15,6 +15,8 @@
   "addCommit_other": "Add {{count}} exercises",
   "addEmptyTitle": "Nothing found",
   "addEmptyHint": "Check the spelling of the exercise name.",
+  "addSelectAccessibility": "Add to selection",
+  "addDeselectAccessibility": "Remove from selection",
   "targetPrefix": "Target:",
   "setsCount_one": "{{count}} set",
   "setsCount_other": "{{count}} sets",
@@ -36,6 +38,22 @@
   "setProgress": "Set {{current}} / {{total}}",
   "swapShort": "Swap",
   "stepHint": "step {{step}}",
+  "preview": {
+    "exercisesCount_one": "{{count}} exercise",
+    "exercisesCount_other": "{{count}} exercises"
+  },
+  "weightHero": {
+    "perHand": "per hand",
+    "oneHand": "one hand",
+    "totalLine": "{{count}} {{implement}} · <b>{{total}} {{unit}}</b><tail> total · step {{step}}</tail>",
+    "singleLine": "{{count}} {{implement}} · step {{step}}",
+    "implement": {
+      "dumbbell_one": "dumbbell",
+      "dumbbell_other": "dumbbells",
+      "kettlebell_one": "kettlebell",
+      "kettlebell_other": "kettlebells"
+    }
+  },
   "toRecord": "to PR",
   "toLast": "vs last",
   "newRecord": "New PR!",

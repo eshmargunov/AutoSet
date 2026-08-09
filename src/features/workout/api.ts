@@ -27,6 +27,7 @@ import {
 import type { CompoundSetRow, DeloadStatus } from './deload';
 import { buildMuscleHeatmap } from './muscleHeatmap';
 import type { MuscleHeatmapEntry } from './muscleHeatmap';
+import { estimateSessionMinutes } from './restDuration';
 import { MUSCLE_GROUP_ROTATION } from './rotation';
 import type { RotationKey } from './rotation';
 import {
@@ -628,7 +629,34 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
   }));
 }
 
-export async function startWorkoutSession(userId: number): Promise<number> {
+export type WorkoutPreviewExercise = { exerciseId: string; name: string; targetSets: number; targetReps: number };
+export type WorkoutPreviewGroup = { groupName: string; exercises: WorkoutPreviewExercise[] };
+
+// Opaque handle produced by buildSessionComposition and threaded back into
+// startWorkoutSession by the preview screen (see previewWorkoutSession's
+// doc comment for why this matters — reusing it, rather than recomputing, is
+// what guarantees the preview and the persisted session actually match).
+export type WorkoutSessionComposition = {
+  rotationKey: RotationKey;
+  muscleGroupIds: number[];
+  orderedExerciseIds: string[];
+  combinedPoolById: Map<string, Exercise>;
+  targetsByExerciseId: Map<string, { targetSets: number; targetReps: number }>;
+  groups: WorkoutPreviewGroup[];
+};
+
+// The read-only exercise-selection half of session creation — everything
+// startWorkoutSession used to do before its `db.transaction` call, pulled
+// out so previewWorkoutSession (no transaction, nothing written) and
+// startWorkoutSession (writes it) can share exactly one code path instead of
+// two copies that could drift apart.
+//
+// Note pickForGroup samples with Math.random, so calling this twice for the
+// same user is NOT guaranteed to return the same exercises — callers that
+// need the preview and the persisted session to match must reuse the single
+// composition object this returns rather than calling this again (see
+// previewWorkoutSession).
+async function buildSessionComposition(userId: number): Promise<WorkoutSessionComposition> {
   const entry = await determineNextRotationEntry(userId);
   // Paired id+name (not just getMuscleGroupIdsByNames' ids) so each group's
   // weekly-volume landmark lookup below can key off its name — see
@@ -641,10 +669,9 @@ export async function startWorkoutSession(userId: number): Promise<number> {
   const deloadState = await getDeloadState(userId);
   const counts = distributeExerciseCounts(muscleGroupIds.length);
 
-  // Selection is read-only (and awaits the pool/preference queries), so it
-  // happens before the transaction below. usedExerciseIds is threaded
-  // through the loop so a later group in the same session can't re-pick an
-  // exercise an earlier group already claimed.
+  // Selection is read-only (and awaits the pool/preference queries). usedExerciseIds
+  // is threaded through the loop so a later group in the same session can't
+  // re-pick an exercise an earlier group already claimed.
   const usedExerciseIds = new Set<string>();
   const groupSelections: GroupSelection[] = [];
   const combinedPoolById = new Map<string, Exercise>();
@@ -678,6 +705,77 @@ export async function startWorkoutSession(userId: number): Promise<number> {
     userBody ? classifyVolume(weeklyVolume.get(group.name) ?? 0, getVolumeLandmark(group.name, userBody.fitnessLevel)) : null,
   );
 
+  // Computed once here (pure function, no DB access) and reused by both the
+  // preview screen's display and startWorkoutSession's insert below — so a
+  // precomputed composition persists exactly the targets it showed, not a
+  // freshly recomputed value.
+  const targetsByExerciseId = new Map<string, { targetSets: number; targetReps: number }>();
+  for (const exerciseId of orderedExerciseIds) {
+    const exercise = combinedPoolById.get(exerciseId)!;
+    const groupIdx = groupIndexByExerciseId.get(exerciseId)!;
+    targetsByExerciseId.set(
+      exerciseId,
+      targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[groupIdx], deloadState.status === 'active'),
+    );
+  }
+
+  // Display grouping for the preview screen: one section per DB muscle
+  // group, in the rotation entry's group order, each listing its exercises
+  // in the same relative order they'll be persisted in (orderedExerciseIds,
+  // filtered — not resorted).
+  const groups: WorkoutPreviewGroup[] = muscleGroupRows.map((group, gi) => ({
+    groupName: group.name,
+    exercises: orderedExerciseIds
+      .filter((id) => groupIndexByExerciseId.get(id) === gi)
+      .map((id) => ({ exerciseId: id, name: combinedPoolById.get(id)!.name, ...targetsByExerciseId.get(id)! })),
+  }));
+
+  return { rotationKey: entry.key, muscleGroupIds, orderedExerciseIds, combinedPoolById, targetsByExerciseId, groups };
+}
+
+export type WorkoutPreview = {
+  key: RotationKey;
+  groups: WorkoutPreviewGroup[];
+  totalExercises: number;
+  totalTargetSets: number;
+  estimatedMinutes: number;
+};
+
+// Read-only preview of the full session startWorkoutSession would create —
+// same exercise selection, grouped by muscle group for display — for the
+// workout preview screen (app/workout/preview.tsx), shown before the user
+// commits to a session. Returns the WorkoutPreview alongside the internal
+// composition it was built from; pass that composition straight into
+// startWorkoutSession to persist exactly what was previewed instead of
+// resampling (buildSessionComposition's doc comment explains why a second
+// call isn't guaranteed to agree with the first).
+export async function previewWorkoutSession(
+  userId: number,
+): Promise<{ preview: WorkoutPreview; composition: WorkoutSessionComposition }> {
+  const composition = await buildSessionComposition(userId);
+  const totalExercises = composition.orderedExerciseIds.length;
+  const totalTargetSets = [...composition.targetsByExerciseId.values()].reduce((sum, t) => sum + t.targetSets, 0);
+  return {
+    preview: {
+      key: composition.rotationKey,
+      groups: composition.groups,
+      totalExercises,
+      totalTargetSets,
+      estimatedMinutes: estimateSessionMinutes(totalTargetSets),
+    },
+    composition,
+  };
+}
+
+// `precomputed` is a WorkoutSessionComposition from a prior previewWorkoutSession
+// call (the preview screen's "Start workout" button) — when passed, this only
+// persists it (no re-selection), guaranteeing the created session matches
+// exactly what the user previewed. Without it (the home screen's quick-start
+// "Start workout" button, which never showed a preview), selection runs fresh
+// via buildSessionComposition — the pre-existing behavior.
+export async function startWorkoutSession(userId: number, precomputed?: WorkoutSessionComposition): Promise<number> {
+  const composition = precomputed ?? (await buildSessionComposition(userId));
+
   // Writes are wrapped in a transaction so a crash/kill mid-session-creation
   // can't leave an orphaned in_progress session with a partial exercise
   // list. The expo-sqlite driver runs transactions synchronously (see
@@ -692,19 +790,20 @@ export async function startWorkoutSession(userId: number): Promise<number> {
       .all();
 
     tx.insert(workoutSessionMuscleGroups)
-      .values(muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })))
+      .values(composition.muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })))
       .run();
 
     let position = 0;
-    for (const exerciseId of orderedExerciseIds) {
-      const exercise = combinedPoolById.get(exerciseId)!;
-      const groupIdx = groupIndexByExerciseId.get(exerciseId)!;
+    for (const exerciseId of composition.orderedExerciseIds) {
+      const exercise = composition.combinedPoolById.get(exerciseId)!;
+      const targets = composition.targetsByExerciseId.get(exerciseId)!;
       tx.insert(workoutExercises)
         .values({
           sessionId: session.id,
           exerciseId: exercise.id,
           position: position++,
-          ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[groupIdx], deloadState.status === 'active'),
+          targetSets: targets.targetSets,
+          targetReps: targets.targetReps,
           completed: false,
         })
         .run();

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
+import { EyeIcon } from '@/components/ui/EyeIcon';
 import { Pill } from '@/components/ui/Pill';
 import { Text } from '@/components/ui/Text';
 import type { DeloadStatus } from '@/features/workout/deload';
@@ -191,6 +192,7 @@ export default function WorkoutsScreen() {
                 nextRotation={nextRotation}
                 isStarting={isStarting}
                 onPress={handlePress}
+                onViewPlan={() => router.push('/workout/preview')}
                 t={t}
               />
             ) : (
@@ -251,6 +253,7 @@ type TodayPlanCardProps = {
   nextRotation: NextRotationPreview;
   isStarting: boolean;
   onPress: () => void;
+  onViewPlan: () => void;
   t: TFunc;
 };
 
@@ -258,7 +261,7 @@ type TodayPlanCardProps = {
 // audit: startWorkoutSession already computes the same rotation entry
 // internally, but the user previously only found out which day it was after
 // pressing Start. previewNextRotation surfaces it here read-only.
-function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardProps) {
+function TodayPlanCard({ nextRotation, isStarting, onPress, onViewPlan, t }: TodayPlanCardProps) {
   return (
     <View
       style={{
@@ -273,23 +276,13 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardPr
     >
       <View style={{ width: 4, backgroundColor: rotationAccent[nextRotation.key] }} />
       <View style={{ flex: 1, padding: spacing.md }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: spacing.sm,
-          }}
+        <Text
+          variant="caption"
+          color="textSecondary"
+          style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginBottom: spacing.sm }}
         >
-          <Text
-            variant="caption"
-            color="textSecondary"
-            style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600' }}
-          >
-            {t('home:today')}
-          </Text>
-          <Pill tone="primary" label={t(`workout:rotationLabel.${nextRotation.key}`)} />
-        </View>
+          {t('home:next')}
+        </Text>
 
         <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '700', color: colors.textPrimary }}>
           {t(`workout:rotationLabel.${nextRotation.key}`)}
@@ -318,6 +311,25 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, t }: TodayPlanCardPr
           onPress={onPress}
           disabled={isStarting}
         />
+
+        <Pressable
+          onPress={onViewPlan}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 5,
+            minHeight: 44,
+            marginTop: spacing.xs,
+          }}
+        >
+          <EyeIcon size={14} color={colors.textSecondary} />
+          <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
+            {t('home:viewPlan')} · {t('home:exerciseRange')}
+          </Text>
+        </Pressable>
       </View>
     </View>
   );

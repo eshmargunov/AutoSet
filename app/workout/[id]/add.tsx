@@ -173,6 +173,7 @@ export default function AddExerciseScreen() {
               isSelected={selected.has(item.id)}
               isAlreadyInSession={existingIds.has(item.id)}
               onToggle={() => toggle(item.id)}
+              onView={() => router.push(`/workout/${sessionId}/exercise/${item.id}`)}
             />
           )}
           ListFooterComponent={
@@ -235,18 +236,18 @@ type ExerciseSelectRowProps = {
   isSelected: boolean;
   isAlreadyInSession: boolean;
   onToggle: () => void;
+  onView: () => void;
 };
 
-function ExerciseSelectRow({ item, isSelected, isAlreadyInSession, onToggle }: ExerciseSelectRowProps) {
-  const { t } = useTranslation(['exercises', 'muscleGroups']);
+function ExerciseSelectRow({ item, isSelected, isAlreadyInSession, onToggle, onView }: ExerciseSelectRowProps) {
+  const { t } = useTranslation(['exercises', 'muscleGroups', 'workout']);
   const frames = getExerciseImages(item.id);
   const displayName = t(`exercises:${item.id}`, { defaultValue: item.name });
   const meta = item.primaryMuscles.map((name) => t(`muscleGroups:${name}`, { defaultValue: name })).join(', ');
 
   return (
     <Pressable
-      onPress={onToggle}
-      disabled={isAlreadyInSession}
+      onPress={onView}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -290,7 +291,11 @@ function ExerciseSelectRow({ item, isSelected, isAlreadyInSession, onToggle }: E
         )}
       </View>
 
-      <View
+      <Pressable
+        onPress={onToggle}
+        disabled={isAlreadyInSession}
+        hitSlop={10}
+        accessibilityLabel={isSelected ? t('workout:addDeselectAccessibility') : t('workout:addSelectAccessibility')}
         style={{
           width: 30,
           height: 30,
@@ -307,7 +312,7 @@ function ExerciseSelectRow({ item, isSelected, isAlreadyInSession, onToggle }: E
         ) : (
           <PlusIcon size={16} color={colors.textSecondary} />
         )}
-      </View>
+      </Pressable>
     </Pressable>
   );
 }
