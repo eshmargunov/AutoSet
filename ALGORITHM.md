@@ -199,12 +199,25 @@ session was built around), excludes exercises already in the session, and
 picks an "equal cost" candidate — same `priority` tier — via `pickForGroup`,
 falling back to the full pool if no same-tier candidate survives equipment/
 dislike filters. Logged sets on the replaced row are discarded.
-`NoReplacementAvailableError` when the pool is exhausted.
 
-Only entry point: the exercise detail screen's **dislike** button — disliking
-an exercise in the *active* session both hard-excludes it going forward and
-immediately swaps it in the current session. No standalone "swap" button
-independent of disliking.
+For a muscle group with a small real-world candidate pool (e.g. "lower back"
+has only a couple of eligible exercises app-wide once niche/duplicate
+variants are excluded — see §6 item 1), that fallback can still come up
+empty two swaps in: the same-tier subset is non-empty but every member of it
+fails the equipment/dislike filter, so `candidatePool` never widens to the
+full pool even though a different-tier candidate there would pass. Rather
+than surface `NoReplacementAvailableError` in that case, `swapWorkoutExercise`
+falls back to `workoutExercises.originalExerciseId` — the exercise this slot
+was first assigned when the row was created, tracked separately from
+`exerciseId` and never touched by later swaps — cycling back to it instead of
+dead-ending. Only when that's already the exercise showing (nothing left to
+offer) or the row predates the `originalExerciseId` column (pre-migration
+rows, null) does the error still surface.
+
+Two entry points: a standalone **swap** button on each exercise card in the
+active workout screen, and the exercise detail screen's **dislike** button —
+disliking an exercise in the *active* session both hard-excludes it going
+forward and immediately swaps it in the current session.
 
 ---
 

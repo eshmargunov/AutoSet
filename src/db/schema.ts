@@ -188,6 +188,13 @@ export const workoutExercises = sqliteTable('workout_exercises', {
   exerciseId: text('exercise_id')
     .notNull()
     .references(() => exercises.id),
+  // The exercise this slot was assigned when the row was first created,
+  // untouched by later swaps (unlike exerciseId above). Lets swapWorkoutExercise
+  // fall back to "show the exercise this slot started with" instead of an
+  // error once a muscle group's tiny candidate pool is exhausted — see
+  // ALGORITHM.md's swap section. Null on rows created before this column
+  // existed; swapWorkoutExercise treats null the same as "no fallback available".
+  originalExerciseId: text('original_exercise_id').references(() => exercises.id),
   position: integer('position').notNull(),
   targetSets: integer('target_sets').notNull(),
   targetReps: integer('target_reps').notNull(),

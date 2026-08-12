@@ -233,7 +233,9 @@ export default function ExerciseDetailScreen() {
                 label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
                 variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
                 onPress={preference.like}
-                icon={(color) => <HeartIcon color={color} />}
+                icon={(color) => (
+                  <HeartIcon color={preference.preference === 'liked' ? colors.danger : color} />
+                )}
               />
             </View>
 

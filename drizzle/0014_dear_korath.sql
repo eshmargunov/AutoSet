@@ -1,0 +1,1 @@
+ALTER TABLE `workout_exercises` ADD `original_exercise_id` text REFERENCES exercises(id);

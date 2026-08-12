@@ -801,6 +801,7 @@ export async function startWorkoutSession(userId: number, precomputed?: WorkoutS
         .values({
           sessionId: session.id,
           exerciseId: exercise.id,
+          originalExerciseId: exercise.id,
           position: position++,
           targetSets: targets.targetSets,
           targetReps: targets.targetReps,
@@ -1000,10 +1001,13 @@ export class NoReplacementAvailableError extends Error {
 // equal 'cost' (same priority tier — see ALGORITHM.md's priority field) that
 // trains the same muscle group, so the user can route around a machine
 // that's busy or broken that day without losing the session's intended
-// training stimulus. Falls back to the full muscle-group pool if no
-// same-tier candidate survives the hard filters. Any sets already logged
-// against the old exercise are discarded — they belong to a movement this
-// workoutExercise row no longer represents.
+// training stimulus. Falls back to the full muscle-group pool only when no
+// exercise shares that priority tier at all — a same-tier candidate that
+// exists but fails the equipment/dislike hard filter does NOT trigger that
+// fallback (a known gap, see ALGORITHM.md §1c), which is what the
+// originalExerciseId fallback further down covers instead. Any sets already
+// logged against the old exercise are discarded — they belong to a movement
+// this workoutExercise row no longer represents.
 export async function swapWorkoutExercise(
   userId: number,
   sessionId: number,
@@ -1058,18 +1062,32 @@ export async function swapWorkoutExercise(
 
   const ctx = await buildWorkoutContext(userId);
   const { scoringPool, poolById } = await buildScoringPool(targetGroupId, excludeIds);
-  if (scoringPool.length === 0) throw new NoReplacementAvailableError();
 
-  // "Equal cost" = same priority tier as the exercise being replaced (see
-  // ALGORITHM.md: priority is the curated "how staple is this movement"
-  // signal). Falls back to the full pool if no same-tier candidate survives
-  // pickForGroup's hard equipment/dislike filters.
-  const samePriorityPool = scoringPool.filter((e) => (e.priority ?? 1) === (originalExercise.priority ?? 1));
-  const candidatePool = samePriorityPool.length > 0 ? samePriorityPool : scoringPool;
+  let newExercise: Exercise | undefined;
+  if (scoringPool.length > 0) {
+    // "Equal cost" = same priority tier as the exercise being replaced (see
+    // ALGORITHM.md: priority is the curated "how staple is this movement"
+    // signal). Falls back to the full pool if no same-tier candidate survives
+    // pickForGroup's hard equipment/dislike filters.
+    const samePriorityPool = scoringPool.filter((e) => (e.priority ?? 1) === (originalExercise.priority ?? 1));
+    const candidatePool = samePriorityPool.length > 0 ? samePriorityPool : scoringPool;
+    const [replacement] = pickForGroup(candidatePool, ctx, 1);
+    if (replacement) newExercise = poolById.get(replacement.id)!;
+  }
 
-  const [replacement] = pickForGroup(candidatePool, ctx, 1);
-  if (!replacement) throw new NoReplacementAvailableError();
-  const newExercise = poolById.get(replacement.id)!;
+  // A muscle group's real candidate pool is often tiny (e.g. "lower back"
+  // has only a couple of exercises app-wide once niche/duplicate variants
+  // are excluded — see ALGORITHM.md §6 item 1), so a session can cycle
+  // through every eligible exercise within a swap or two. Rather than
+  // dead-ending with NoReplacementAvailableError once the pool is
+  // exhausted, cycle back to whatever this slot started with — unless
+  // that's exactly what's already showing (nothing left to offer) or this
+  // row predates the originalExerciseId column (null, no fallback known).
+  if (!newExercise && current.originalExerciseId && current.originalExerciseId !== current.exerciseId) {
+    [newExercise] = await db.select().from(exercises).where(eq(exercises.id, current.originalExerciseId));
+  }
+
+  if (!newExercise) throw new NoReplacementAvailableError();
   const userBody = await getUserBody(userId);
 
   const [targetGroup] = await db.select({ name: muscleGroups.name }).from(muscleGroups).where(eq(muscleGroups.id, targetGroupId));
@@ -1173,6 +1191,7 @@ export async function addWorkoutExercises(
         .values({
           sessionId,
           exerciseId: exercise.id,
+          originalExerciseId: exercise.id,
           position: position++,
           ...targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatus, deloadState.status === 'active'),
           completed: false,

@@ -188,6 +188,63 @@ describe('workout/api', () => {
     );
   });
 
+  test('swapWorkoutExercise falls back to the original exercise once the equal-cost pool is exhausted', async () => {
+    // Reproduces the real-world case: a muscle group whose only same-
+    // priority-tier candidate fails the equipment hard filter. Before the
+    // fallback, candidatePool committing to that (ineligible) same-tier
+    // subset — instead of falling back to the full pool — meant a second
+    // swap threw NoReplacementAvailableError even though the exercise this
+    // slot started with (a different priority tier, but eligible) was free
+    // again.
+    const userId = await insertUser();
+    await setUserEquipment(userId, ['barbell']);
+    const muscleGroupIds = await insertMuscleGroups(['back']);
+    const backGroupId = muscleGroupIds.get('back')!;
+
+    const [original] = await insertExercisesForMuscleGroup(backGroupId, 'back-original', 1, {
+      priority: 2,
+      equipment: 'barbell',
+    });
+    const [sameEquipment] = await insertExercisesForMuscleGroup(backGroupId, 'back-same-equipment', 1, {
+      priority: 3,
+      equipment: 'barbell',
+    });
+    // Same priority tier as `sameEquipment`, but its equipment isn't
+    // available — the candidate that must fail the hard filter.
+    await insertExercisesForMuscleGroup(backGroupId, 'back-other-equipment', 1, {
+      priority: 3,
+      equipment: 'other',
+    });
+
+    const [session] = await db
+      .insert(workoutSessions)
+      .values({ userId, startedAt: new Date(), status: 'in_progress' })
+      .returning();
+    await db.insert(workoutSessionMuscleGroups).values({ sessionId: session.id, muscleGroupId: backGroupId });
+    const [workoutExercise] = await db
+      .insert(workoutExercises)
+      .values({
+        sessionId: session.id,
+        exerciseId: original,
+        originalExerciseId: original,
+        position: 0,
+        targetSets: 3,
+        targetReps: 10,
+        completed: false,
+      })
+      .returning();
+
+    // Swap 1: the barbell candidate beats the equipment-locked one.
+    const first = await swapWorkoutExercise(userId, session.id, workoutExercise.id);
+    expect(first.id).toBe(sameEquipment);
+
+    // Swap 2: the only same-tier candidate left (otherEquipment) fails the
+    // equipment filter, so it should cycle back to the original exercise
+    // instead of throwing.
+    const second = await swapWorkoutExercise(userId, session.id, workoutExercise.id);
+    expect(second.id).toBe(original);
+  });
+
   test('addWorkoutExercises appends new exercises to the end of the session and skips ones already in it', async () => {
     const userId = await seedDefaultWorld(3);
     const sessionId = await startWorkoutSession(userId);

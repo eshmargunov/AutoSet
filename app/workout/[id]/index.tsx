@@ -510,21 +510,32 @@ function ActiveExerciseCard({
   }
 
   const delta = lastPerformance ? weight - lastPerformance.weight : null;
+  // prWeight only reflects history from before this session (see
+  // useExercisePr) and never changes once a set here beats it — so once a
+  // set clears it, the raw prWeight would stay "beaten" for every remaining
+  // set at the same weight, re-firing "New record" on each one. Fold in the
+  // best weight already logged this session so the bar rises after each PR.
+  const sessionBestWeight = workoutExercise.sets.reduce<number | null>(
+    (max, set) => (max === null || set.weight > max ? set.weight : max),
+    null,
+  );
+  const effectivePrWeight =
+    sessionBestWeight === null ? prWeight : Math.max(prWeight ?? -Infinity, sessionBestWeight);
   // Only claim "to PR" once there's an actual historical max to beat —
   // otherwise (no completed-session history yet) every number would
   // trivially be "a record", which isn't a meaningful signal.
   const deltaLabel =
-    prWeight !== null && weight > prWeight ? t('workout:toRecord') : t('workout:toLast');
+    effectivePrWeight !== null && weight > effectivePrWeight ? t('workout:toRecord') : t('workout:toLast');
 
   async function handleFinishSet() {
     if (weight < 0 || reps <= 0 || isLogging) return;
     setIsLogging(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      const isNewPr = prWeight !== null && weight > prWeight;
+      const isNewPr = effectivePrWeight !== null && weight > effectivePrWeight;
       await onLogSet(weight, reps);
       if (isNewPr) {
-        setPrDelta(Math.round((weight - prWeight!) * 10) / 10);
+        setPrDelta(Math.round((weight - effectivePrWeight!) * 10) / 10);
         setShowPr(true);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         prOpacity.setValue(1);
