@@ -21,6 +21,7 @@
   "addEmptyHint": "Проверьте написание названия упражнения.",
   "addSelectAccessibility": "Добавить в выбор",
   "addDeselectAccessibility": "Убрать из выбора",
+  "addAlreadyInSession": "Уже в тренировке",
   "targetPrefix": "Цель:",
   "setsCount_one": "{{count}} подход",
   "setsCount_few": "{{count}} подхода",
@@ -111,6 +112,7 @@
     }
   },
   "detail": {
+    "appBarLabel": "Упражнение",
     "instructionsTab": "Инструкция",
     "instructions": "Инструкции",
     "showMore": "Показать полностью",
@@ -140,7 +142,14 @@
       "prWeight": "Рекорд (кг)",
       "latestWeight": "Последний (кг)",
       "sessions": "Тренировок",
-      "trendHint": "Выполните это упражнение ещё раз, чтобы увидеть тренд"
+      "trendHint": "Выполните это упражнение ещё раз, чтобы увидеть тренд",
+      "maxWeightLabel": "Максимальный вес",
+      "trendWeeks_one": "{{count}} неделя",
+      "trendWeeks_few": "{{count}} недели",
+      "trendWeeks_many": "{{count}} недель",
+      "trendWeeks_other": "{{count}} недели",
+      "recentSessions": "Последние тренировки",
+      "prBadge": "Рекорд"
     }
   }
 }

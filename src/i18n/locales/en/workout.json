@@ -19,6 +19,7 @@
   "addEmptyHint": "Check the spelling of the exercise name.",
   "addSelectAccessibility": "Add to selection",
   "addDeselectAccessibility": "Remove from selection",
+  "addAlreadyInSession": "Already in workout",
   "targetPrefix": "Target:",
   "setsCount_one": "{{count}} set",
   "setsCount_other": "{{count}} sets",
@@ -99,6 +100,7 @@
     }
   },
   "detail": {
+    "appBarLabel": "Exercise",
     "instructionsTab": "Instructions",
     "instructions": "Instructions",
     "showMore": "Show more",
@@ -128,7 +130,12 @@
       "prWeight": "PR (kg)",
       "latestWeight": "Latest (kg)",
       "sessions": "Sessions",
-      "trendHint": "Log this exercise in one more workout to see a trend"
+      "trendHint": "Log this exercise in one more workout to see a trend",
+      "maxWeightLabel": "Max weight",
+      "trendWeeks_one": "{{count}} week",
+      "trendWeeks_other": "{{count}} weeks",
+      "recentSessions": "Recent sessions",
+      "prBadge": "PR"
     }
   }
 }
