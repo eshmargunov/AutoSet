@@ -7,6 +7,8 @@
     "legs": "Ноги"
   },
   "finishWorkout": "Завершить тренировку",
+  "upNext": "Далее",
+  "exerciseProgress": "{{current}} из {{total}}",
   "addExercise": "Добавить упражнение",
   "addTitle": "Добавить упражнение",
   "addContext": "В тренировку «{{name}}» · сейчас {{count}} упражнений",

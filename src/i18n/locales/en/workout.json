@@ -7,6 +7,8 @@
     "legs": "Legs"
   },
   "finishWorkout": "Finish Workout",
+  "upNext": "Up next",
+  "exerciseProgress": "{{current}} of {{total}}",
   "addExercise": "Add exercise",
   "addTitle": "Add exercise",
   "addContext": "To \"{{name}}\" · {{count}} exercises now",
