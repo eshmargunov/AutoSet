@@ -53,7 +53,7 @@ export function BottomLiveActivity({ remainingSeconds, durationSeconds, onAddTim
           </Text>
         </View>
 
-        <View style={{ flex: 1, height: 4, backgroundColor: 'rgba(10, 11, 10, 0.18)', borderRadius: radii.pill, overflow: 'hidden' }}>
+        <View style={{ flex: 1, height: 4, backgroundColor: colors.progressTrackOnLight, borderRadius: radii.pill, overflow: 'hidden' }}>
           <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: colors.onPrimary }} />
         </View>
 

@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
-
 import { Text } from './Text';
 
 type Props = {
@@ -11,20 +9,15 @@ type Props = {
   trailing?: ReactNode;
 };
 
+// 2px past spacing.sm — this row anatomy is specific to SectionHeader, so it
+// stays a local named constant rather than a new global spacing step.
+const HEADER_MARGIN_BOTTOM = 10;
+
 // Uppercase micro label + optional trailing value/action (HANDOFF.md §4).
 export function SectionHeader({ label, trailing }: Props) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm + 2 }}>
-      <Text
-        style={{
-          fontSize: 11,
-          lineHeight: 15,
-          fontWeight: '700',
-          letterSpacing: 1.1,
-          textTransform: 'uppercase',
-          color: colors.textTertiary,
-        }}
-      >
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: HEADER_MARGIN_BOTTOM }}>
+      <Text variant="sectionLabel" color="textTertiary" style={{ textTransform: 'uppercase' }}>
         {label}
       </Text>
       {trailing}

@@ -1,7 +1,7 @@
 import { Children, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, opacity, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -9,6 +9,15 @@ type GroupProps = {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
+
+// Row anatomy shared by both grouping mechanisms below: ListGroup (wraps
+// non-virtualized children and owns one shared surface + inter-row
+// dividers) and ListRow's own `groupedPosition` prop (a virtualized
+// FlatList can't be wrapped in ListGroup, so a row rendered there has to
+// own its own surface/rounding/divider — see handoff §6). Both still read
+// from these same two constants so the two mechanisms can never drift.
+const LIST_ROW_HORIZONTAL_PADDING = spacing.md + 2;
+const LIST_ROW_MIN_HEIGHT = 62;
 
 // One surface with separators between rows — not one Card per row
 // (HANDOFF.md §4/§5). Inserts a divider before every row after the first.
@@ -26,6 +35,20 @@ export function ListGroup({ children, style }: GroupProps) {
   );
 }
 
+// A row's place within a *virtualized* group it renders inside on its own
+// (see `groupedPosition` below) — 'only' is both the first and last row.
+export type GroupedPosition = 'first' | 'middle' | 'last' | 'only';
+
+// Shared by every FlatList that renders grouped rows (exercise catalog,
+// add-exercise flow, …) so "first row in a virtualized list" always maps to
+// the same position value instead of each screen re-deriving it.
+export function toGroupedPosition(isFirst: boolean, isLast: boolean): GroupedPosition {
+  if (isFirst && isLast) return 'only';
+  if (isFirst) return 'first';
+  if (isLast) return 'last';
+  return 'middle';
+}
+
 type RowProps = {
   leading?: ReactNode;
   title: ReactNode;
@@ -34,13 +57,36 @@ type RowProps = {
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  // Set only when this row is rendered outside a ListGroup (e.g. inside a
+  // FlatList) and needs to own its own surface color, corner rounding and
+  // top divider instead of inheriting them from ListGroup's wrapper.
+  // Omit entirely for a normal ListGroup child.
+  groupedPosition?: GroupedPosition;
 };
 
-export function ListRow({ leading, title, subtitle, trailing, onPress, disabled, accessibilityLabel }: RowProps) {
+export function ListRow({
+  leading,
+  title,
+  subtitle,
+  trailing,
+  onPress,
+  disabled,
+  accessibilityLabel,
+  groupedPosition,
+}: RowProps) {
   const [pressed, setPressed] = useState(false);
 
   const content = (
-    <View style={[styles.row, pressed && !disabled && styles.pressed]}>
+    <View
+      style={[
+        styles.row,
+        groupedPosition && styles.groupedSurface,
+        groupedPosition && (groupedPosition === 'first' || groupedPosition === 'only') && styles.groupedTopRadius,
+        groupedPosition && (groupedPosition === 'last' || groupedPosition === 'only') && styles.groupedBottomRadius,
+        groupedPosition && (groupedPosition === 'middle' || groupedPosition === 'last') && styles.groupedDivider,
+        pressed && !disabled && styles.pressed,
+      ]}
+    >
       {leading}
       <View style={styles.flex}>
         {typeof title === 'string' ? (
@@ -88,23 +134,38 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: colors.borderSubtle,
-    marginHorizontal: spacing.md + 2,
+    marginHorizontal: LIST_ROW_HORIZONTAL_PADDING,
   },
   row: {
-    minHeight: 62,
-    paddingHorizontal: spacing.md + 2,
+    minHeight: LIST_ROW_MIN_HEIGHT,
+    paddingHorizontal: LIST_ROW_HORIZONTAL_PADDING,
     paddingVertical: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
   pressed: {
-    opacity: 0.6,
+    opacity: opacity.pressed,
   },
   flex: {
     flex: 1,
   },
   subtitle: {
     marginTop: spacing.xs,
+  },
+  groupedSurface: {
+    backgroundColor: colors.surface,
+  },
+  groupedTopRadius: {
+    borderTopLeftRadius: radii.card,
+    borderTopRightRadius: radii.card,
+  },
+  groupedBottomRadius: {
+    borderBottomLeftRadius: radii.card,
+    borderBottomRightRadius: radii.card,
+  },
+  groupedDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
   },
 });

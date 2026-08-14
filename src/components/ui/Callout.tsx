@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -24,10 +24,14 @@ const backgroundByTone: Record<Tone, string> = {
 
 const borderByTone: Record<Tone, string> = {
   neutral: colors.borderSubtle,
-  success: 'rgba(117, 213, 138, 0.2)',
-  warning: 'rgba(216, 174, 103, 0.22)',
-  danger: 'rgba(255, 125, 112, 0.22)',
+  success: colors.successBorder,
+  warning: colors.warningBorder,
+  danger: colors.dangerBorder,
 };
+
+// 2px past spacing.md — Callout's own anatomy, not a repeated system rule,
+// so it stays a local named constant rather than a new global spacing step.
+const CALLOUT_PADDING = spacing.md + 2;
 
 // Deload, PR, recommendation and validation-summary messaging (HANDOFF.md
 // §4) — replaces bespoke bordered-Card banners with one shared tone system.
@@ -36,8 +40,8 @@ export function Callout({ tone = 'neutral', title, children, action, style }: Pr
     <View
       style={[
         {
-          borderRadius: 17,
-          padding: spacing.md + 2,
+          borderRadius: radii.card,
+          padding: CALLOUT_PADDING,
           backgroundColor: backgroundByTone[tone],
           borderWidth: 1,
           borderColor: borderByTone[tone],

@@ -49,7 +49,7 @@ import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features/workout/weightEstimation';
 import { tCount, translateMuscleGroupNames } from '@/i18n';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, controlSize, opacity, radii, spacing, typography } from '@/theme/tokens';
 
 // Mirrors the emoji set on the post-workout summary screen's feedback picker
 // (app/workout/[id]/summary.tsx) — shown read-only here once a completed
@@ -682,7 +682,7 @@ function ActiveExerciseCard({
               width: 36,
               height: 36,
               borderRadius: 10,
-              backgroundColor: 'rgba(117, 213, 138, 0.2)',
+              backgroundColor: colors.successStrong,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -829,15 +829,10 @@ function WeightHero({ weight, step, layout, onChange }: WeightHeroProps) {
                 keyboardType="decimal-pad"
                 returnKeyType="done"
                 accessibilityLabel={t('workout:weightInputAccessibility')}
-                style={{
-                  fontSize: 56,
-                  lineHeight: 58,
-                  fontWeight: '700',
-                  color: colors.textPrimary,
-                  minWidth: 90,
-                  textAlign: 'center',
-                  padding: 0,
-                }}
+                style={[
+                  typography.numericHero,
+                  { color: colors.textPrimary, minWidth: 90, textAlign: 'center', padding: 0 },
+                ]}
               />
               <Text variant="body" color="textSecondary" style={{ marginBottom: 8 }}>
                 {` ${t('common:kg')}`}
@@ -898,13 +893,13 @@ function RoundControl({
       hitSlop={4}
       accessibilityLabel={accessibilityLabel}
       style={{
-        width: 52,
-        height: 52,
-        borderRadius: 26,
+        width: controlSize.large,
+        height: controlSize.large,
+        borderRadius: controlSize.large / 2,
         backgroundColor: colors.surfaceRaised,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? opacity.pressed : 1,
       }}
     >
       <Text variant="sectionTitle" color="textSecondary">

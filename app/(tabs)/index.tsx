@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
@@ -234,11 +235,7 @@ export default function WorkoutsScreen() {
       <SectionHeader label={t('home:history')} />
 
       {weekGroups.length === 0 ? (
-        <View style={{ paddingVertical: spacing.xl, alignItems: 'center' }}>
-          <Text variant="body" color="textSecondary">
-            {t('home:noWorkouts')}
-          </Text>
-        </View>
+        <EmptyState compact title={t('home:noWorkouts')} />
       ) : (
         weekGroups.map((group, index) => {
           const expanded = isWeekExpanded(group.key);
@@ -259,7 +256,7 @@ export default function WorkoutsScreen() {
                       key={item.id}
                       leading={
                         matchRotationKey(item.muscleGroupNames) ? (
-                          <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: '#575B55' }} />
+                          <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: colors.historyIndicator }} />
                         ) : undefined
                       }
                       title={historyTitle(item, t)}
@@ -307,10 +304,6 @@ type WorkoutHeroProps = {
   t: TFunc;
 };
 
-// Neutral (no hue bias) so it can't pick up a color tint at low alpha the
-// way the previous near-black tokens (all faintly green-leaning) did.
-const HERO_CARD_BASE_COLOR = '#242424';
-
 // The "what's waiting for me today" preview — see annotation 1 in the design
 // audit: startWorkoutSession already computes the same rotation entry
 // internally, but the user previously only found out which day it was after
@@ -331,7 +324,7 @@ function WorkoutHero({ nextRotation, gender, isStarting, onPress, onViewPlan, t 
         // edges had to fade into a shade that shifts across the card, which
         // banded/tinted visibly on some renderers; a single flat color is
         // both simpler and exactly matchable everywhere.
-        backgroundColor: HERO_CARD_BASE_COLOR,
+        backgroundColor: colors.surfaceHero,
       }}
     >
       {heroImage && (
@@ -352,7 +345,7 @@ function WorkoutHero({ nextRotation, gender, isStarting, onPress, onViewPlan, t 
               right: 0,
               bottom: 0,
               height: '32%',
-              backgroundColor: HERO_CARD_BASE_COLOR,
+              backgroundColor: colors.surfaceHero,
               opacity: 0.8,
             }}
           />
@@ -361,16 +354,7 @@ function WorkoutHero({ nextRotation, gender, isStarting, onPress, onViewPlan, t 
 
       <View style={{ padding: spacing.lg + 2 }}>
         <View style={heroImage ? { maxWidth: '58%' } : undefined}>
-          <Text
-            style={{
-              fontSize: 11,
-              lineHeight: 15,
-              fontWeight: '700',
-              letterSpacing: 1.1,
-              textTransform: 'uppercase',
-              color: colors.textTertiary,
-            }}
-          >
+          <Text variant="sectionLabel" color="textTertiary" style={{ textTransform: 'uppercase' }}>
             {t('home:next')}
           </Text>
 
@@ -517,6 +501,10 @@ type WeeklyFrequencyProps = {
   t: TFunc;
 };
 
+// One step below `micro` (10) — this row packs 7 columns, so it needs to be
+// smaller than any shared typography variant goes; not a reusable decision.
+const WEEKDAY_LABEL_FONT_SIZE = 9;
+
 // Lightweight motivation loop under the 2x/week retention metric the app's
 // training logic already targets (MUSCLE_GROUP_ROTATION.length) — see
 // annotation 2 in the design audit.
@@ -562,11 +550,11 @@ function WeeklyFrequency({ history, t }: WeeklyFrequencyProps) {
               <View
                 style={
                   isFuture
-                    ? { width: 5, height: 5, marginVertical: 7.5, borderRadius: 3, backgroundColor: colors.textDisabled }
+                    ? { width: 5, height: 5, marginVertical: 7.5, borderRadius: radii.pill, backgroundColor: colors.textDisabled }
                     : {
                         width: 20,
                         height: 20,
-                        borderRadius: 10,
+                        borderRadius: radii.pill,
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: dotBackground,
@@ -579,7 +567,7 @@ function WeeklyFrequency({ history, t }: WeeklyFrequencyProps) {
               </View>
               <Text
                 style={{
-                  fontSize: 9,
+                  fontSize: WEEKDAY_LABEL_FONT_SIZE,
                   color: isToday ? colors.textSecondary : colors.textTertiary,
                   fontWeight: isToday ? '600' : '400',
                 }}

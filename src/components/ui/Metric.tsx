@@ -39,9 +39,7 @@ export function Metric({ variant = 'compact', label, value, unit, tone = 'neutra
     return (
       <View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-          <Text variant="numericHero" style={{ letterSpacing: -1.5 }}>
-            {value}
-          </Text>
+          <Text variant="numericHero">{value}</Text>
           {unit && (
             <Text variant="body" color="textTertiary" style={{ marginLeft: 4, marginBottom: 8 }}>
               {unit}

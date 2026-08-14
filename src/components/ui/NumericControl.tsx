@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { colors, radii, spacing } from '@/theme/tokens';
+import { colors, controlSize, opacity, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
@@ -152,13 +152,13 @@ function RoundStepButton({
       hitSlop={4}
       accessibilityLabel={accessibilityLabel}
       style={{
-        width: 52,
-        height: 52,
-        borderRadius: 26,
+        width: controlSize.large,
+        height: controlSize.large,
+        borderRadius: controlSize.large / 2,
         backgroundColor: colors.surfaceRaised,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
+        opacity: pressed ? opacity.pressed : 1,
       }}
     >
       <Text variant="sectionTitle" color="textSecondary">

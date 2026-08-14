@@ -20,6 +20,7 @@ const styles = StyleSheet.create({
   body: typography.body,
   caption: typography.caption,
   micro: typography.micro,
+  sectionLabel: typography.sectionLabel,
   numeric: typography.numeric,
   numericHero: typography.numericHero,
 });

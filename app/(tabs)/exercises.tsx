@@ -1,17 +1,19 @@
 import type BottomSheet from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, TextInput, View } from 'react-native';
+import { useRef } from 'react';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppBar } from '@/components/ui/AppBar';
 import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { CloseIcon } from '@/components/ui/CloseIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { FilterIcon } from '@/components/ui/FilterIcon';
 import { HeartIcon } from '@/components/ui/HeartIcon';
+import { ListRow, toGroupedPosition } from '@/components/ui/ListGroup';
 import { Screen } from '@/components/ui/Screen';
-import { SearchIcon } from '@/components/ui/SearchIcon';
+import { SearchField } from '@/components/ui/SearchField';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { getExerciseImages } from '@/db/seed/imageMap.generated';
@@ -42,7 +44,6 @@ export default function ExercisesScreen() {
   const { user } = useCurrentUser();
   const catalog = useExerciseCatalog(user?.id);
   const sheetRef = useRef<BottomSheet>(null);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const activeChips: ActiveFilterChip[] = [
     ...Array.from(catalog.muscleClusters).map((cluster) => ({
@@ -88,9 +89,6 @@ export default function ExercisesScreen() {
         <SearchField
           value={catalog.query}
           onChangeText={catalog.setQuery}
-          isFocused={isSearchFocused}
-          onFocus={() => setIsSearchFocused(true)}
-          onBlur={() => setIsSearchFocused(false)}
           placeholder={t('catalog:search_placeholder')}
           onClear={() => catalog.setQuery('')}
           clearAccessibilityLabel={t('catalog:search_clear')}
@@ -157,14 +155,10 @@ export default function ExercisesScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={{ paddingVertical: spacing.xxxl, alignItems: 'center' }}>
-              <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xs }}>
-                {t('catalog:empty_title')}
-              </Text>
-              <Text variant="caption" color="textTertiary" style={{ textAlign: 'center' }}>
-                {catalog.query ? t('catalog:empty_hint_query') : t('catalog:empty_hint_default')}
-              </Text>
-            </View>
+            <EmptyState
+              title={t('catalog:empty_title')}
+              description={catalog.query ? t('catalog:empty_hint_query') : t('catalog:empty_hint_default')}
+            />
           }
         />
       )}
@@ -183,54 +177,6 @@ export default function ExercisesScreen() {
         previewCount={catalog.previewCount}
       />
     </Screen>
-  );
-}
-
-type SearchFieldProps = {
-  value: string;
-  onChangeText: (text: string) => void;
-  isFocused: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
-  placeholder: string;
-  onClear: () => void;
-  clearAccessibilityLabel: string;
-};
-
-// One low-contrast interactive surface (HANDOFF.md §6 "Exercises") — the
-// border only lifts a shade on focus/content, never to the primary accent.
-function SearchField({ value, onChangeText, isFocused, onFocus, onBlur, placeholder, onClear, clearAccessibilityLabel }: SearchFieldProps) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        minHeight: 48,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: isFocused || value ? colors.border : colors.borderSubtle,
-        borderRadius: radii.control,
-        paddingHorizontal: spacing.md,
-        marginTop: spacing.md,
-      }}
-    >
-      <SearchIcon size={16} color={colors.textTertiary} />
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textTertiary}
-        style={{ flex: 1, color: colors.textPrimary, fontSize: 15, padding: 0 }}
-      />
-      {value.length > 0 && (
-        <Pressable onPress={onClear} hitSlop={8} accessibilityLabel={clearAccessibilityLabel}>
-          <CloseIcon size={16} color={colors.textTertiary} />
-        </Pressable>
-      )}
-    </View>
   );
 }
 
@@ -333,80 +279,54 @@ type ExerciseRowProps = {
 
 // A long virtualized list can't be wrapped in one ListGroup surface (that
 // component inserts dividers by iterating actual React children, which
-// doesn't work against FlatList's virtualization) — so each row replicates
-// ListGroup/ListRow's visual language itself: shared surface color, a top
-// divider between rows, and card rounding bookending only the true first and
-// last rows (see isLastRow above) so the whole list still reads as one
-// continuous grouped surface (HANDOFF.md §6 "Exercises").
+// doesn't work against FlatList's virtualization) — so each row renders a
+// standalone ListRow with its position in the (virtual) group passed in,
+// owning its own surface/rounding/divider instead of relying on a wrapper
+// (design-system hardening pass, see
+// AutoSet_esign_System_Hardening_Handoff.md §6 "Priority 4").
 function ExerciseRow({ item, language, isFirst, isLast, onPress, onToggleFavorite }: ExerciseRowProps) {
   const { t } = useTranslation(['exercises', 'muscleGroups', 'catalog']);
-  const [pressed, setPressed] = useState(false);
   const frames = getExerciseImages(item.id);
   const displayName = t(`exercises:${item.id}`, { defaultValue: item.name });
   const meta = item.primaryMuscles.map((name) => t(`muscleGroups:${name}`, { defaultValue: name })).join(', ');
 
   return (
-    <Pressable
+    <ListRow
+      groupedPosition={toGroupedPosition(isFirst, isLast)}
       onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.md,
-          minHeight: 62,
-          paddingHorizontal: spacing.md + 2,
-          paddingVertical: spacing.md,
-          backgroundColor: colors.surface,
-          borderTopLeftRadius: isFirst ? radii.card : 0,
-          borderTopRightRadius: isFirst ? radii.card : 0,
-          borderBottomLeftRadius: isLast ? radii.card : 0,
-          borderBottomRightRadius: isLast ? radii.card : 0,
-        },
-        !isFirst && { borderTopWidth: 1, borderTopColor: colors.borderSubtle },
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <View
-        style={{
-          width: 46,
-          height: 46,
-          borderRadius: radii.control - 2,
-          backgroundColor: colors.surfaceRaised,
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {frames?.[0] ? (
-          <Image source={frames[0]} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
-        ) : (
-          <BarbellIcon size={20} color={colors.textTertiary} />
-        )}
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {displayName}
-        </Text>
-        {meta.length > 0 && (
-          <Text variant="caption" color="textSecondary" numberOfLines={1} style={{ marginTop: 4 }}>
-            {meta}
-          </Text>
-        )}
-      </View>
-
-      <Pressable
-        onPress={onToggleFavorite}
-        hitSlop={10}
-        accessibilityLabel={
-          item.isFavorite ? t('catalog:favoriteRemoveAccessibility') : t('catalog:favoriteAddAccessibility')
-        }
-        style={{ padding: spacing.xs }}
-      >
-        <HeartIcon size={19} color={item.isFavorite ? colors.textPrimary : colors.textTertiary} filled={item.isFavorite} />
-      </Pressable>
-    </Pressable>
+      leading={
+        <View
+          style={{
+            width: 46,
+            height: 46,
+            borderRadius: radii.control - 2,
+            backgroundColor: colors.surfaceRaised,
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+          }}
+        >
+          {frames?.[0] ? (
+            <Image source={frames[0]} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
+          ) : (
+            <BarbellIcon size={20} color={colors.textTertiary} />
+          )}
+        </View>
+      }
+      title={displayName}
+      subtitle={meta.length > 0 ? meta : undefined}
+      trailing={
+        <Pressable
+          onPress={onToggleFavorite}
+          hitSlop={10}
+          accessibilityLabel={
+            item.isFavorite ? t('catalog:favoriteRemoveAccessibility') : t('catalog:favoriteAddAccessibility')
+          }
+          style={{ padding: spacing.xs }}
+        >
+          <HeartIcon size={19} color={item.isFavorite ? colors.textPrimary : colors.textTertiary} filled={item.isFavorite} />
+        </Pressable>
+      }
+    />
   );
 }

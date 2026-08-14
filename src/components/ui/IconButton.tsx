@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
 import { Pressable } from 'react-native';
 
-import { colors, radii } from '@/theme/tokens';
+import { colors, controlSize, opacity, radii } from '@/theme/tokens';
 
 type Variant = 'plain' | 'surface';
 type Size = 'default' | 'small';
@@ -16,8 +16,12 @@ type Props = {
   disabled?: boolean;
 };
 
-const dimensionBySize: Record<Size, number> = { default: 40, small: 34 };
-const radiusBySize: Record<Size, number> = { default: radii.control, small: 11 };
+const dimensionBySize: Record<Size, number> = { default: controlSize.default, small: controlSize.small };
+// 11 is specific to the small IconButton's own proportions (not a shape
+// reused elsewhere), so it stays a local constant rather than a new global
+// radii step — same reasoning as ListGroup's row-anatomy constants.
+const SMALL_RADIUS = 11;
+const radiusBySize: Record<Size, number> = { default: radii.control, small: SMALL_RADIUS };
 
 // Shared `.icon-btn` / `.icon-btn.surface` / `.icon-btn.small` treatment from
 // the design handoff — back/overflow/close/swap actions across the app.
@@ -58,8 +62,8 @@ export function IconButton({
           justifyContent: 'center',
           backgroundColor: variant === 'surface' ? colors.surface : 'transparent',
         },
-        disabled && { opacity: 0.4 },
-        pressed && !disabled && { opacity: 0.6 },
+        disabled && { opacity: opacity.disabled },
+        pressed && !disabled && { opacity: opacity.pressed },
       ]}
     >
       {children(colors.textPrimary)}

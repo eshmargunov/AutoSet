@@ -19,7 +19,7 @@ export function BottomAction({ children }: Props) {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="box-none">
       <LinearGradient
-        colors={['transparent', 'rgba(9, 10, 9, 0.94)', colors.background]}
+        colors={['transparent', colors.overlayStrong, colors.background]}
         locations={[0, 0.32, 1]}
         style={{
           paddingHorizontal: spacing.screen,

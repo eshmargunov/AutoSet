@@ -104,5 +104,5 @@ const variantStyles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   // Muted treatment, not a solid danger fill — matches the danger button in
   // autoset_minimal_handoff/00_ui-kit.html (dangerMuted bg, danger text/border).
-  danger: { backgroundColor: colors.dangerMuted, borderWidth: 1, borderColor: 'rgba(255, 125, 112, 0.28)' },
+  danger: { backgroundColor: colors.dangerMuted, borderWidth: 1, borderColor: colors.dangerBorder },
 });

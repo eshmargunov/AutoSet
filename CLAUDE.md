@@ -4,7 +4,7 @@ This file is an instruction guide for Claude Code, opencode, and other AI assist
 
 ## About the project
 
-See [PRODUCT.md](./docs/PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design.
+See [PRODUCT.md](./docs/PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design. See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for the design tokens, shared UI components, and the lint guardrail that enforces using them.
 
 A mobile app for gym workouts. It allows users to:
 - log workouts (exercises, sets, weight, reps)
@@ -21,7 +21,7 @@ Platforms: Android (priority), iOS (later). Single codebase.
 - **Navigation**: expo-router (file-based routing — routes match the folder structure in `app/`)
 - **Local DB**: expo-sqlite (with drizzle-orm on top for type-safe queries)
 - **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). First real usage: `src/store/restTimerStore.ts` (rest-timer countdown, ephemeral — needs to survive navigating from the workout screen to the exercise detail screen and back, which local component state can't do). Add further stores only when a screen has a similar cross-component/cross-navigation UI-state need, not preemptively.
-- **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
+- **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`, `typography`, `motion`, `opacity`, `controlSize`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for the full token reference and the shared `src/components/ui/*` primitives (a lint guardrail flags raw hex colors / font sizes / radii creeping back into that layer — see its §7). NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
 - **Charts**: react-native-gifted-charts (used for the per-exercise weight-trend line chart, see `src/features/progress`)
 - **Images**: expo-image (`src/components/ExerciseAnimatedImage.tsx`), disk-cached (`cachePolicy="memory-disk"`) — needed because most exercise photos are loaded remotely, not bundled; see "Exercise images (Cloudflare R2)" below. Note `className` does **not** work on it (NativeWind only patches core RN host components) — use `style` with theme tokens.
 - **Testing**: Jest + React Native Testing Library
