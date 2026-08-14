@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import {
   Pressable,
@@ -12,10 +11,15 @@ import { useTranslation } from 'react-i18next';
 
 import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
+import { Callout } from '@/components/ui/Callout';
+import { CloseIcon } from '@/components/ui/CloseIcon';
 import { DateField } from '@/components/ui/DateField';
+import { IconButton } from '@/components/ui/IconButton';
 import { InfoIcon } from '@/components/ui/InfoIcon';
 import { Input } from '@/components/ui/Input';
-import { NumericStepper } from '@/components/ui/NumericStepper';
+import { NumericControl } from '@/components/ui/NumericControl';
+import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
@@ -53,124 +57,209 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <StepDots step={wizard.step} total={ONBOARDING_FORM_STEPS} />
+    <Screen variant="pushed" scroll contentContainerStyle={{ paddingTop: spacing.xl, paddingBottom: spacing.xxxl }}>
+      <StepDots step={wizard.step} total={ONBOARDING_FORM_STEPS} />
 
-        {wizard.step === 1 ? (
-          <>
-            <Text variant="display" style={{ marginBottom: spacing.xs }}>
-              {t('onboarding:title')}
-            </Text>
-            <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-              {t('onboarding:subtitle')}
-            </Text>
+      {wizard.step === 1 ? (
+        <>
+          <Text variant="pageTitle">{t('onboarding:title')}</Text>
+          <Text variant="body" color="textSecondary" style={{ marginTop: spacing.sm, marginBottom: spacing.xl }}>
+            {t('onboarding:subtitle')}
+          </Text>
 
-            <Input
-              label={t('common:firstName')}
-              value={wizard.profile.firstName}
-              onChangeText={wizard.setFirstName}
-              error={wizard.profileErrors.firstName}
+          <Input
+            label={t('common:firstName')}
+            value={wizard.profile.firstName}
+            onChangeText={wizard.setFirstName}
+            error={wizard.profileErrors.firstName}
+          />
+
+          <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.lg }}>
+            <LabeledStepper
+              label={t('common:heightCm')}
+              value={Number(wizard.profile.heightCm) || DEFAULT_HEIGHT_CM}
+              min={MIN_HEIGHT_CM}
+              max={MAX_HEIGHT_CM}
+              step={HEIGHT_STEP}
+              onChange={(n) => wizard.setHeightCm(String(n))}
             />
-            <View style={{ marginBottom: spacing.lg }}>
-              <NumericStepper
-                label={t('common:heightCm')}
-                value={Number(wizard.profile.heightCm) || DEFAULT_HEIGHT_CM}
-                min={MIN_HEIGHT_CM}
-                max={MAX_HEIGHT_CM}
-                step={HEIGHT_STEP}
-                onChange={(n) => wizard.setHeightCm(String(n))}
-              />
-            </View>
-            <View style={{ marginBottom: spacing.lg }}>
-              <NumericStepper
-                label={t('common:weightKg')}
-                value={Number(wizard.profile.weightKg) || DEFAULT_WEIGHT_KG}
-                min={MIN_WEIGHT_KG}
-                max={MAX_WEIGHT_KG}
-                step={WEIGHT_STEP}
-                onChange={(n) => wizard.setWeightKg(String(n))}
-              />
-            </View>
-            <DateField
-              label={t('common:birthDate')}
-              value={wizard.profile.birthDate}
-              onChange={wizard.setBirthDate}
-              error={wizard.profileErrors.birthDate}
-              maximumDate={new Date()}
-              minimumDate={MIN_BIRTH_DATE}
-              formatValue={(date) => date.toLocaleDateString(i18n.language)}
+            <LabeledStepper
+              label={t('common:weightKg')}
+              value={Number(wizard.profile.weightKg) || DEFAULT_WEIGHT_KG}
+              min={MIN_WEIGHT_KG}
+              max={MAX_WEIGHT_KG}
+              step={WEIGHT_STEP}
+              onChange={(n) => wizard.setWeightKg(String(n))}
             />
+          </View>
 
-            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-              {t('common:gender')}
-            </Text>
-            <View style={{ marginBottom: spacing.xl }}>
-              <SegmentedControl options={genderOptions} value={wizard.profile.gender} onChange={wizard.setGender} />
-            </View>
+          <DateField
+            label={t('common:birthDate')}
+            value={wizard.profile.birthDate}
+            onChange={wizard.setBirthDate}
+            error={wizard.profileErrors.birthDate}
+            maximumDate={new Date()}
+            minimumDate={MIN_BIRTH_DATE}
+            formatValue={(date) => date.toLocaleDateString(i18n.language)}
+          />
 
-            <Button label={t('onboarding:next')} onPress={wizard.goNext} />
-          </>
-        ) : (
-          <>
-            <Text variant="display" style={{ marginBottom: spacing.xs }}>
-              {t('onboarding:step2Title')}
-            </Text>
-            <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-              {t('onboarding:step2Subtitle')}
-            </Text>
+          <SectionHeader label={t('common:gender')} />
+          <View style={{ marginBottom: spacing.xl }}>
+            <SegmentedControl options={genderOptions} value={wizard.profile.gender} onChange={wizard.setGender} />
+          </View>
 
-            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-              {t('common:fitnessLevel')}
-            </Text>
-            <View style={{ marginBottom: spacing.lg }}>
-              <SegmentedControl
-                options={fitnessLevelOptions}
-                value={wizard.profile.fitnessLevel}
-                onChange={wizard.setFitnessLevel}
-              />
-              <HintRow text={t(`enums:fitnessLevelHint.${wizard.profile.fitnessLevel}`)} />
-            </View>
+          <Button label={t('onboarding:next')} onPress={wizard.goNext} />
+        </>
+      ) : (
+        <>
+          <Text variant="pageTitle">{t('onboarding:step2Title')}</Text>
+          <Text variant="body" color="textSecondary" style={{ marginTop: spacing.sm, marginBottom: spacing.xl }}>
+            {t('onboarding:step2Subtitle')}
+          </Text>
 
-            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-              {t('common:goal')}
-            </Text>
-            <View style={{ marginBottom: spacing.xl }}>
-              <SegmentedControl options={goalOptions} value={wizard.profile.goal} onChange={wizard.setGoal} />
-              <HintRow text={t(`enums:goalHint.${wizard.profile.goal}`)} />
-            </View>
+          <SectionHeader label={t('common:fitnessLevel')} />
+          <View style={{ marginBottom: spacing.lg }}>
+            <ChoiceCardGroup
+              options={fitnessLevelOptions}
+              value={wizard.profile.fitnessLevel}
+              onChange={wizard.setFitnessLevel}
+            />
+            <HintRow text={t(`enums:fitnessLevelHint.${wizard.profile.fitnessLevel}`)} />
+          </View>
 
-            {wizard.submitError && (
-              <Text color="danger" style={{ marginBottom: spacing.lg }}>
-                {wizard.submitError}
-              </Text>
-            )}
+          <SectionHeader label={t('common:goal')} />
+          <View style={{ marginBottom: spacing.xl }}>
+            <SegmentedControl options={goalOptions} value={wizard.profile.goal} onChange={wizard.setGoal} />
+            <HintRow text={t(`enums:goalHint.${wizard.profile.goal}`)} />
+          </View>
 
+          {wizard.submitError && (
+            <Callout tone="danger" style={{ marginBottom: spacing.lg }}>
+              {wizard.submitError}
+            </Callout>
+          )}
+
+          <Button
+            label={wizard.isSubmitting ? t('common:saving') : t('onboarding:finish')}
+            onPress={wizard.submit}
+            disabled={wizard.isSubmitting}
+          />
+          <View style={{ marginTop: spacing.md }}>
             <Button
-              label={wizard.isSubmitting ? t('common:saving') : t('onboarding:finish')}
-              onPress={wizard.submit}
+              label={t('onboarding:back')}
+              onPress={wizard.goBack}
+              variant="ghost"
               disabled={wizard.isSubmitting}
             />
-            <View style={{ marginTop: spacing.md }}>
-              <Button
-                label={t('onboarding:back')}
-                onPress={wizard.goBack}
-                variant="ghost"
-                disabled={wizard.isSubmitting}
-              />
-            </View>
-          </>
-        )}
-      </ScrollView>
+          </View>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+// Caption above a bare NumericControl (compact, no internal `label`) rather
+// than passing the label into NumericControl itself — the existing
+// common:heightCm/weightKg strings ("Height (cm)"/"Рост (см)") are too long
+// to share a single row with the −/value/+ cluster at half screen width
+// (two side by side, per 02_onboarding_profile.html); stacked as its own
+// Text above, a long label just wraps instead of overflowing the row.
+function LabeledStepper({
+  label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Text variant="caption" color="textTertiary" style={{ marginBottom: spacing.xs }}>
+        {label}
+      </Text>
+      <NumericControl value={value} min={min} max={max} step={step} onChange={onChange} />
     </View>
   );
 }
 
-// Small "what this choice does" caption under a level/goal segment — see the
-// design audit's rationale: these two fields directly steer the selection
-// algorithm (level penalizes advanced movements, goal shifts the compound/
-// isolation balance) but were previously picked blind.
+type ChoiceOption<T extends string> = { value: T; label: string };
+
+// Vertical radio-card list (04_onboarding_training.html's fitness-level
+// choice cards) — selected state uses a neutral raised surface + border, not
+// a primary fill (HANDOFF.md §4/§5), same rule EquipmentPicker's rows
+// follow. Goal stays on SegmentedControl (matches the mockup's horizontal
+// segmented control for that field) — only fitness level moves to cards,
+// since its options carry enough explanatory weight to want a full row each.
+function ChoiceCardGroup<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: ChoiceOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={{ gap: spacing.sm }} accessibilityRole="radiogroup">
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => onChange(option.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              minHeight: 44,
+              paddingVertical: spacing.md,
+              paddingHorizontal: spacing.md + 3,
+              borderRadius: radii.card - 2,
+              backgroundColor: selected ? colors.surfaceRaised : colors.surface,
+              borderWidth: 1,
+              borderColor: selected ? colors.textTertiary : 'transparent',
+            }}
+          >
+            <Text variant="bodyStrong">{option.label}</Text>
+            <ChoiceDot selected={selected} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function ChoiceDot({ selected }: { selected: boolean }) {
+  return (
+    <View
+      style={{
+        width: 18,
+        height: 18,
+        borderRadius: 9,
+        borderWidth: 1.5,
+        borderColor: selected ? colors.textPrimary : colors.textTertiary,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {selected && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.textPrimary }} />}
+    </View>
+  );
+}
+
+// Small "what this choice does" caption under a level/goal choice group —
+// see the design audit's rationale: these two fields directly steer the
+// selection algorithm (level penalizes advanced movements, goal shifts the
+// compound/isolation balance) but were previously picked blind.
 function HintRow({ text }: { text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: spacing.sm }}>
@@ -196,37 +285,32 @@ function EquipmentStep({ userId, onNext }: { userId: number | undefined; onNext:
   const { t } = useTranslation(['onboarding', 'common', 'equipment']);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <StepDots step={3} total={ONBOARDING_FORM_STEPS} />
+    <Screen variant="pushed" scroll contentContainerStyle={{ paddingTop: spacing.xl, paddingBottom: spacing.xxxl }}>
+      <StepDots step={3} total={ONBOARDING_FORM_STEPS} />
 
-        <Text variant="display" style={{ marginBottom: spacing.xs }}>
-          {t('onboarding:step3Title')}
-        </Text>
-        <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-          {t('onboarding:step3Subtitle')}
-        </Text>
+      <Text variant="pageTitle">{t('onboarding:step3Title')}</Text>
+      <Text variant="body" color="textSecondary" style={{ marginTop: spacing.sm, marginBottom: spacing.xl }}>
+        {t('onboarding:step3Subtitle')}
+      </Text>
 
-        <View style={{ marginBottom: spacing.xl }}>
-          <EquipmentPicker userId={userId} />
-        </View>
+      <View style={{ marginBottom: spacing.xl }}>
+        <EquipmentPicker userId={userId} />
+      </View>
 
-        <Button label={t('onboarding:next')} onPress={onNext} />
-      </ScrollView>
-    </View>
+      <Button label={t('onboarding:next')} onPress={onNext} />
+    </Screen>
   );
 }
 
 function StepDots({ step, total }: { step: number; total: number }) {
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xl }}>
+    <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
       {Array.from({ length: total }, (_, i) => i + 1).map((dot) => (
         <View
           key={dot}
           style={{
             flex: 1,
-            height: 4,
+            height: 3,
             borderRadius: radii.pill,
             backgroundColor: dot <= step ? colors.primary : colors.border,
           }}
@@ -243,46 +327,42 @@ function WelcomeScreen({ onBegin }: { onBegin: () => void }) {
   const { t } = useTranslation(['onboarding', 'common']);
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: colors.background,
-        padding: spacing.lg,
-        paddingTop: 64,
-        paddingBottom: spacing.xxxl,
-        justifyContent: 'space-between',
-      }}
-    >
-      <StatusBar style="light" />
-
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <LanguageToggle />
-      </View>
-
-      <View style={{ alignItems: 'center' }}>
-        <View
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: radii.card,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: spacing.xl,
-          }}
-        >
-          <BarbellIcon size={28} color={colors.onPrimary} />
+    <Screen variant="pushed">
+      <View style={{ flex: 1, justifyContent: 'space-between', paddingBottom: spacing.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <LanguageToggle />
         </View>
-        <Text variant="display" style={{ textAlign: 'center', marginBottom: spacing.md }}>
-          {t('onboarding:welcomeTitle')}
-        </Text>
-        <Text variant="body" color="textSecondary" style={{ textAlign: 'center' }}>
-          {t('onboarding:welcomeSubtitle')}
-        </Text>
-      </View>
 
-      <Button label={t('onboarding:welcomeCta')} onPress={onBegin} />
-    </View>
+        <View style={{ alignItems: 'center' }}>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: radii.card,
+              backgroundColor: colors.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: spacing.xl,
+            }}
+          >
+            <BarbellIcon size={28} color={colors.onPrimary} />
+          </View>
+          <Text variant="display" style={{ textAlign: 'center', marginBottom: spacing.md }}>
+            {t('onboarding:welcomeTitle')}
+          </Text>
+          <Text variant="body" color="textSecondary" style={{ textAlign: 'center' }}>
+            {t('onboarding:welcomeSubtitle')}
+          </Text>
+        </View>
+
+        <View>
+          <Button label={t('onboarding:welcomeCta')} onPress={onBegin} />
+          <Text variant="caption" color="textTertiary" style={{ textAlign: 'center', marginTop: spacing.md }}>
+            {t('onboarding:welcomeHint')}
+          </Text>
+        </View>
+      </View>
+    </Screen>
   );
 }
 
@@ -370,8 +450,10 @@ function ExplainerCarousel({ onFinish }: { onFinish: () => void }) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-      <StatusBar style="light" />
+    <Screen variant="pushed" padded={false}>
+      <View style={{ paddingHorizontal: spacing.screen }}>
+        <ExplainerHeader current={activeIndex + 1} total={EXPLAINER_KEYS.length} onClose={onFinish} />
+      </View>
 
       <ScrollView
         ref={scrollRef}
@@ -438,9 +520,34 @@ function ExplainerCarousel({ onFinish }: { onFinish: () => void }) {
         ))}
       </View>
 
-      <View style={{ paddingHorizontal: spacing.lg }}>
+      <View style={{ paddingHorizontal: spacing.screen }}>
         <Button label={isLast ? t('getStarted') : t('next')} onPress={handleNextPress} />
       </View>
+    </Screen>
+  );
+}
+
+// Mirrors AppBar's own row (IconButton + centered slot + a same-width
+// balancing spacer) rather than reusing AppBar itself — AppBar's `back` prop
+// is hardcoded to a ChevronLeftIcon, but 05_onboarding_explainer.html calls
+// for a close "×" affordance instead, since this is a dismissible tutorial
+// overlay, not a back-navigable step. There's no separate "skip" handler on
+// the wizard hook, so the × reuses the same onFinish the last slide's
+// "Get started" button calls — both close the carousel and land on Home.
+function ExplainerHeader({ current, total, onClose }: { current: number; total: number; onClose: () => void }) {
+  const { t } = useTranslation('onboarding');
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, marginBottom: spacing.sm }}>
+      <IconButton accessibilityLabel={t('explainerCloseAccessibility')} onPress={onClose}>
+        {(color) => <CloseIcon size={18} color={color} />}
+      </IconButton>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Text variant="caption" color="textSecondary" style={{ fontVariant: ['tabular-nums'] }}>
+          {t('explainerStep', { current, total })}
+        </Text>
+      </View>
+      <View style={{ width: 40 }} />
     </View>
   );
 }
