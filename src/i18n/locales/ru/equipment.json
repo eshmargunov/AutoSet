@@ -17,5 +17,6 @@
   "group_accessories": "Аксессуары",
   "selectAll": "Выбрать всё",
   "deselectAll": "Снять всё",
-  "countSelected": "<b>{{count}}</b> из {{total}} выбрано"
+  "countSelected": "<b>{{count}}</b> из {{total}} выбрано",
+  "savesImmediately": "Изменения сохраняются сразу."
 }

@@ -3,6 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { EquipmentIcon } from '@/components/ui/EquipmentIcons';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -70,70 +72,58 @@ export function EquipmentPicker({ userId }: Props) {
             components={{ b: <Text variant="caption" color="textPrimary" style={{ fontWeight: '600' }} /> }}
           />
         </Text>
-        <Pressable
-          hitSlop={8}
-          onPress={() => setAll(allSelected ? new Set() : new Set(options))}
-        >
+        <Pressable hitSlop={8} onPress={() => setAll(allSelected ? new Set() : new Set(options))}>
           <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
             {t(allSelected ? 'equipment:deselectAll' : 'equipment:selectAll')}
           </Text>
         </Pressable>
       </View>
 
-      {groups.map((group) => (
-        <View key={group.groupId} style={{ marginBottom: spacing.lg }}>
-          <Text
-            variant="caption"
-            color="textTertiary"
-            style={{ textTransform: 'uppercase', letterSpacing: 1, marginBottom: spacing.sm }}
-          >
-            {t(`equipment:${group.groupId}`)}
-          </Text>
-          <View style={{ gap: spacing.xs }}>
+      {groups.map((group, index) => (
+        <View key={group.groupId} style={{ marginTop: index > 0 ? spacing.xl : 0 }}>
+          <SectionHeader label={t(`equipment:${group.groupId}`)} />
+          <ListGroup>
             {group.items.map((value) => {
               const isSelected = selected.has(value);
               return (
-                <Pressable
+                <ListRow
                   key={value}
                   onPress={() => toggle(value)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: spacing.md,
-                    minHeight: 44,
-                    backgroundColor: isSelected ? colors.primaryMuted : colors.surface,
-                    borderWidth: 1,
-                    borderColor: isSelected ? colors.primary : colors.border,
-                    borderRadius: radii.card,
-                    padding: spacing.md,
-                  }}
-                >
-                  <EquipmentIcon type={value} color={isSelected ? colors.primary : colors.textSecondary} />
-                  <Text
-                    variant="body"
-                    color={isSelected ? 'textPrimary' : 'textSecondary'}
-                    style={{ flex: 1, fontWeight: '500' }}
-                  >
-                    {t(`equipment:${value}`, { defaultValue: value })}
-                  </Text>
-                  <View
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 6,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: isSelected ? colors.primary : 'transparent',
-                      borderWidth: isSelected ? 0 : 2,
-                      borderColor: colors.border,
-                    }}
-                  >
-                    {isSelected && <CheckIcon size={14} color={colors.onPrimary} />}
-                  </View>
-                </Pressable>
+                  leading={
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: radii.control,
+                        backgroundColor: colors.surfaceRaised,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <EquipmentIcon type={value} color={isSelected ? colors.textPrimary : colors.textSecondary} />
+                    </View>
+                  }
+                  title={t(`equipment:${value}`, { defaultValue: value })}
+                  trailing={
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 6,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: isSelected ? colors.primary : 'transparent',
+                        borderWidth: isSelected ? 0 : 1.5,
+                        borderColor: colors.border,
+                      }}
+                    >
+                      {isSelected && <CheckIcon size={13} color={colors.onPrimary} />}
+                    </View>
+                  }
+                />
               );
             })}
-          </View>
+          </ListGroup>
         </View>
       ))}
     </View>

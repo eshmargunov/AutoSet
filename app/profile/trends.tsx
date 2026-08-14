@@ -1,15 +1,21 @@
-import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { AppBar } from '@/components/ui/AppBar';
+import { Callout } from '@/components/ui/Callout';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { Pill } from '@/components/ui/Pill';
+import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { StrengthTrendTile } from '@/features/progress/components/StrengthTrendTile';
 import { useProgressDashboard } from '@/features/progress/hooks/useProgressDashboard';
+import type { MuscleVolumeTrendEntry } from '@/features/progress/types';
 import { colors, radii, spacing } from '@/theme/tokens';
+
+type TFunc = ReturnType<typeof useTranslation>['t'];
 
 // Cross-exercise/cross-muscle trend dashboard, pushed from the profile
 // screen's "Trends" row. Deliberately not a pick-an-exercise-first flow —
@@ -39,153 +45,123 @@ export default function TrendsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <Text variant="display" style={{ marginBottom: spacing.sm }}>
-          {t('profile:trends.title')}
-        </Text>
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-          {t('profile:trends.hint')}
-        </Text>
+    <Screen variant="pushed" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+      <AppBar title={t('profile:trends.title')} back onBack={() => router.back()} />
 
-        {isLoading ? (
-          <Text color="textSecondary" style={{ marginBottom: spacing.xl }}>
-            {t('common:loading')}
-          </Text>
-        ) : (
-          <>
-            {recommendationGroupNames.length > 0 ? (
-              <View
-                style={{
-                  marginBottom: spacing.xl,
-                  backgroundColor: 'rgba(245, 158, 11, 0.10)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(245, 158, 11, 0.35)',
-                  borderRadius: radii.card,
-                  padding: spacing.md + spacing.xs,
-                }}
-              >
-                <Text
-                  variant="caption"
-                  style={{ color: colors.warning, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1 }}
-                >
-                  {t('profile:trends.weekOverline')}
-                </Text>
-                <Text style={{ marginTop: spacing.xs, lineHeight: 21 }}>
-                  {t('profile:trends.recommendation', {
-                    groups: recommendationGroupNames.map(muscleName).join(', '),
-                  })}
-                </Text>
-              </View>
-            ) : showAllOnTarget ? (
-              <View
-                style={{
-                  marginBottom: spacing.xl,
-                  backgroundColor: colors.successMuted,
-                  borderWidth: 1,
-                  borderColor: colors.success,
-                  borderRadius: radii.card,
-                  padding: spacing.md + spacing.xs,
-                }}
-              >
-                <Text style={{ color: colors.success, fontWeight: '600' }}>{t('profile:trends.allOnTarget')}</Text>
-              </View>
-            ) : null}
+      <Text variant="body" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+        {t('profile:trends.hint')}
+      </Text>
 
-            <Text variant="title" style={{ marginBottom: spacing.md }}>
-              {t('profile:trends.strengthSection')}
+      {isLoading ? (
+        <Text color="textSecondary">{t('common:loading')}</Text>
+      ) : (
+        <>
+          {recommendationGroupNames.length > 0 ? (
+            <View style={{ marginBottom: spacing.xl }}>
+              <Callout tone="warning" title={t('profile:trends.weekOverline')}>
+                {t('profile:trends.recommendation', {
+                  groups: recommendationGroupNames.map(muscleName).join(', '),
+                })}
+              </Callout>
+            </View>
+          ) : showAllOnTarget ? (
+            <View style={{ marginBottom: spacing.xl }}>
+              <Callout tone="success">{t('profile:trends.allOnTarget')}</Callout>
+            </View>
+          ) : null}
+
+          <SectionHeader label={t('profile:trends.strengthSection')} />
+          {strengthTrends.length === 0 ? (
+            <Text color="textSecondary" style={{ marginBottom: spacing.xl }}>
+              {t('profile:trends.strengthEmpty')}
             </Text>
-            {strengthTrends.length === 0 ? (
-              <Text color="textSecondary" style={{ marginBottom: spacing.xl }}>
-                {t('profile:trends.strengthEmpty')}
-              </Text>
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl }}>
-                {strengthTrends.map((trend) => (
-                  <StrengthTrendTile key={trend.exerciseId} trend={trend} />
-                ))}
-              </View>
-            )}
+          ) : (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.xl }}>
+              {strengthTrends.map((trend) => (
+                <StrengthTrendTile key={trend.exerciseId} trend={trend} />
+              ))}
+            </View>
+          )}
 
-            {!hasVolumeData ? (
-              <Text color="textSecondary" style={{ marginBottom: spacing.xl }}>
-                {t('profile:trends.volumeEmpty')}
-              </Text>
-            ) : (
-              <>
-                {needsAttention.length > 0 && (
-                  <View style={{ marginBottom: spacing.xl }}>
-                    <Text
-                      variant="caption"
-                      color="textSecondary"
-                      style={{ fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, marginBottom: spacing.sm }}
-                    >
-                      {t('profile:trends.needsAttention', { count: needsAttention.length })}
-                    </Text>
-                    <Card padded={false}>
-                      {needsAttention.map((entry, index) => (
-                        <View
-                          key={entry.muscleGroupName}
-                          style={{
-                            flexDirection: 'row',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            paddingHorizontal: spacing.lg,
-                            paddingVertical: spacing.md,
-                            borderBottomWidth: index === needsAttention.length - 1 ? 0 : 1,
-                            borderBottomColor: colors.border,
-                            borderLeftWidth: 3,
-                            borderLeftColor: entry.status === 'over_mrv' ? colors.danger : colors.textSecondary,
-                          }}
-                        >
-                          <Text style={{ fontWeight: '600' }}>{muscleName(entry.muscleGroupName)}</Text>
-                          <Text color="textSecondary" style={{ fontVariant: ['tabular-nums'] }}>
-                            {entry.status === 'over_mrv'
-                              ? t('profile:trends.volumeOver', { sets: entry.weeklySets, limit: entry.landmark.mrv })
-                              : t('profile:trends.volumeNeed', { sets: entry.weeklySets, target: entry.landmark.mev })}
-                          </Text>
-                        </View>
-                      ))}
-                    </Card>
+          {!hasVolumeData ? (
+            <Text color="textSecondary">{t('profile:trends.volumeEmpty')}</Text>
+          ) : (
+            <>
+              {needsAttention.length > 0 && (
+                <View style={{ marginBottom: spacing.xl }}>
+                  <SectionHeader label={t('profile:trends.needsAttention', { count: needsAttention.length })} />
+                  <ListGroup>
+                    {needsAttention.map((entry) => (
+                      <ListRow
+                        key={entry.muscleGroupName}
+                        title={muscleName(entry.muscleGroupName)}
+                        subtitle={t(`profile:trends.status.${entry.status}`)}
+                        trailing={<VolumeBar entry={entry} t={t} />}
+                      />
+                    ))}
+                  </ListGroup>
+                </View>
+              )}
+
+              {onTarget.length > 0 && (
+                <View>
+                  <SectionHeader label={t('profile:trends.onTargetCount', { count: onTarget.length })} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                    {onTarget.map((entry) => (
+                      <Pill
+                        key={entry.muscleGroupName}
+                        tone="success"
+                        label={`${muscleName(entry.muscleGroupName)} · ${entry.weeklySets}`}
+                      />
+                    ))}
                   </View>
-                )}
+                </View>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </Screen>
+  );
+}
 
-                {onTarget.length > 0 && (
-                  <View style={{ marginBottom: spacing.xl }}>
-                    <Text
-                      variant="caption"
-                      color="textSecondary"
-                      style={{ fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, marginBottom: spacing.sm }}
-                    >
-                      {t('profile:trends.onTargetCount', { count: onTarget.length })}
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                      {onTarget.map((entry) => (
-                        <View
-                          key={entry.muscleGroupName}
-                          style={{
-                            backgroundColor: colors.successMuted,
-                            borderRadius: radii.pill,
-                            paddingHorizontal: spacing.md,
-                            paddingVertical: spacing.sm - 1,
-                          }}
-                        >
-                          <Text variant="caption" style={{ color: colors.success, fontWeight: '600' }}>
-                            {muscleName(entry.muscleGroupName)} · {entry.weeklySets}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                )}
-              </>
-            )}
-          </>
-        )}
+type VolumeBarProps = {
+  entry: MuscleVolumeTrendEntry;
+  t: TFunc;
+};
 
-        <Button label={t('common:back')} variant="secondary" onPress={() => router.back()} />
-      </ScrollView>
+// Slim inline progress bar (current weekly sets vs. the relevant landmark).
+// under_mev reads amber ("needs a bit more, actionable"), over_mrv reads
+// coral ("past the safe ceiling") — matches HANDOFF.md's "warning only where
+// action is required, danger stays for genuine over-limit" framing, and the
+// row's own subtitle spells the status out in words too (accessibility rule:
+// never encode state by color alone) rather than the flat left-border-only
+// treatment this replaces.
+function VolumeBar({ entry, t }: VolumeBarProps) {
+  const isOver = entry.status === 'over_mrv';
+  const target = isOver ? entry.landmark.mrv : entry.landmark.mev;
+  const percent = Math.min(100, Math.round((entry.weeklySets / target) * 100));
+  const tone = isOver ? colors.danger : colors.warning;
+  const label = isOver
+    ? t('profile:trends.volumeOver', { sets: entry.weeklySets, limit: entry.landmark.mrv })
+    : t('profile:trends.volumeNeed', { sets: entry.weeklySets, target: entry.landmark.mev });
+
+  return (
+    <View style={{ width: 92, alignItems: 'flex-end' }}>
+      <Text variant="caption" color="textSecondary" style={{ fontVariant: ['tabular-nums'] }}>
+        {label}
+      </Text>
+      <View
+        style={{
+          width: '100%',
+          height: 4,
+          borderRadius: radii.pill,
+          backgroundColor: colors.borderSubtle,
+          marginTop: spacing.xs,
+        }}
+      >
+        <View style={{ width: `${percent}%`, height: '100%', borderRadius: radii.pill, backgroundColor: tone }} />
+      </View>
     </View>
   );
 }

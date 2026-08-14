@@ -1,17 +1,21 @@
 import { Image } from 'expo-image';
-import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type AlertButton } from 'react-native';
+import { useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, View, type AlertButton } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { BarbellIcon } from '@/components/ui/BarbellIcon';
+import { AppBar } from '@/components/ui/AppBar';
+import { BottomAction } from '@/components/ui/BottomAction';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { DateField } from '@/components/ui/DateField';
 import { Input } from '@/components/ui/Input';
-import { NumericStepper } from '@/components/ui/NumericStepper';
-import { Pill } from '@/components/ui/Pill';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { Metric } from '@/components/ui/Metric';
+import { NumericControl } from '@/components/ui/NumericControl';
+import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
@@ -79,393 +83,329 @@ export default function ProfileScreen() {
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <StatusBar style="light" />
-        <Text color="textSecondary">{t('common:loading')}</Text>
-      </View>
+      <Screen variant="tab">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text color="textSecondary">{t('common:loading')}</Text>
+        </View>
+      </Screen>
     );
   }
 
   if (!user) {
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.background,
-          padding: spacing.lg,
-        }}
-      >
-        <StatusBar style="light" />
-        <Text color="textSecondary">{t('profile:noProfile')}</Text>
-      </View>
+      <Screen variant="tab">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Text color="textSecondary">{t('profile:noProfile')}</Text>
+        </View>
+      </Screen>
     );
   }
 
   if (editor.isEditing) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <StatusBar style="light" />
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
-            style={{ flex: 1 }}
-            contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xl }}
-          >
-            <Text variant="display" style={{ marginBottom: spacing.xl }}>
-              {t('profile:editProfile')}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          <Screen variant="pushed" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl + 96 }}>
+            <AppBar title={t('profile:editProfile')} back onBack={editor.cancelEditing} />
+
+            <SectionHeader label={t('profile:sectionPersonal')} />
+            <Input
+              label={t('common:firstName')}
+              value={editor.firstName}
+              onChangeText={editor.setFirstName}
+              error={editor.fieldErrors.firstName}
+            />
+            <DateField
+              label={t('common:birthDate')}
+              value={editor.birthDate}
+              onChange={editor.setBirthDate}
+              error={editor.fieldErrors.birthDate}
+              maximumDate={new Date()}
+              minimumDate={MIN_BIRTH_DATE}
+              formatValue={(date) => date.toLocaleDateString(i18n.language)}
+            />
+
+            <View style={{ marginTop: spacing.md }}>
+              <SectionHeader label={t('profile:sectionBody')} />
+            </View>
+            <View style={{ marginBottom: spacing.lg }}>
+              <NumericControl
+                label={t('common:heightCm')}
+                value={Number(editor.heightCm) || DEFAULT_HEIGHT_CM}
+                min={MIN_HEIGHT_CM}
+                max={MAX_HEIGHT_CM}
+                step={HEIGHT_STEP}
+                onChange={(n) => editor.setHeightCm(String(n))}
+              />
+              {editor.fieldErrors.heightCm && (
+                <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+                  {editor.fieldErrors.heightCm}
+                </Text>
+              )}
+            </View>
+            <View style={{ marginBottom: spacing.lg }}>
+              <NumericControl
+                label={t('common:weightKg')}
+                value={Number(editor.weightKg) || DEFAULT_WEIGHT_KG}
+                min={MIN_WEIGHT_KG}
+                max={MAX_WEIGHT_KG}
+                step={WEIGHT_STEP}
+                onChange={(n) => editor.setWeightKg(String(n))}
+              />
+              {editor.fieldErrors.weightKg && (
+                <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+                  {editor.fieldErrors.weightKg}
+                </Text>
+              )}
+            </View>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+              {t('common:gender')}
             </Text>
+            <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
 
-            <View style={{ marginBottom: spacing.xl }}>
-              <SectionLabel text={t('profile:sectionPersonal')} />
-              <Input
-                label={t('common:firstName')}
-                value={editor.firstName}
-                onChangeText={editor.setFirstName}
-                error={editor.fieldErrors.firstName}
-              />
-              <DateField
-                label={t('common:birthDate')}
-                value={editor.birthDate}
-                onChange={editor.setBirthDate}
-                error={editor.fieldErrors.birthDate}
-                maximumDate={new Date()}
-                minimumDate={MIN_BIRTH_DATE}
-                formatValue={(date) => date.toLocaleDateString(i18n.language)}
+            <View style={{ marginTop: spacing.xl }}>
+              <SectionHeader label={t('profile:sectionTraining')} />
+            </View>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+              {t('common:fitnessLevel')}
+            </Text>
+            <View style={{ marginBottom: spacing.lg }}>
+              <SegmentedControl
+                options={fitnessLevelOptions}
+                value={editor.fitnessLevel}
+                onChange={editor.setFitnessLevel}
               />
             </View>
 
-            <View style={{ marginBottom: spacing.xl }}>
-              <SectionLabel text={t('profile:sectionBody')} />
-              <View style={{ marginBottom: spacing.lg }}>
-                <NumericStepper
-                  label={t('common:heightCm')}
-                  value={Number(editor.heightCm) || DEFAULT_HEIGHT_CM}
-                  min={MIN_HEIGHT_CM}
-                  max={MAX_HEIGHT_CM}
-                  step={HEIGHT_STEP}
-                  onChange={(n) => editor.setHeightCm(String(n))}
-                />
-                {editor.fieldErrors.heightCm && (
-                  <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
-                    {editor.fieldErrors.heightCm}
-                  </Text>
-                )}
-              </View>
-              <View style={{ marginBottom: spacing.lg }}>
-                <NumericStepper
-                  label={t('common:weightKg')}
-                  value={Number(editor.weightKg) || DEFAULT_WEIGHT_KG}
-                  min={MIN_WEIGHT_KG}
-                  max={MAX_WEIGHT_KG}
-                  step={WEIGHT_STEP}
-                  onChange={(n) => editor.setWeightKg(String(n))}
-                />
-                {editor.fieldErrors.weightKg && (
-                  <Text variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
-                    {editor.fieldErrors.weightKg}
-                  </Text>
-                )}
-              </View>
-
-              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-                {t('common:gender')}
-              </Text>
-              <SegmentedControl options={genderOptions} value={editor.gender} onChange={editor.setGender} />
-            </View>
-
-            <View>
-              <SectionLabel text={t('profile:sectionTraining')} />
-              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-                {t('common:fitnessLevel')}
-              </Text>
-              <View style={{ marginBottom: spacing.lg }}>
-                <SegmentedControl
-                  options={fitnessLevelOptions}
-                  value={editor.fitnessLevel}
-                  onChange={editor.setFitnessLevel}
-                />
-              </View>
-
-              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-                {t('common:goal')}
-              </Text>
-              <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
-            </View>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+              {t('common:goal')}
+            </Text>
+            <SegmentedControl options={goalOptions} value={editor.goal} onChange={editor.setGoal} />
 
             {editor.saveError && (
               <Text color="danger" style={{ marginTop: spacing.xl }}>
                 {editor.saveError}
               </Text>
             )}
-          </ScrollView>
+          </Screen>
 
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: spacing.md,
-              padding: spacing.lg,
-              borderTopWidth: 1,
-              borderTopColor: colors.surfaceRaised,
-              backgroundColor: colors.background,
-            }}
-          >
-            <Button
-              label={t('common:cancel')}
-              variant="ghost"
-              fullWidth={false}
-              onPress={editor.cancelEditing}
-              disabled={editor.isSaving}
-            />
-            <View style={{ flex: 1 }}>
-              <Button
-                label={editor.isSaving ? t('common:saving') : t('common:save')}
-                onPress={editor.save}
-                disabled={editor.isSaving}
-              />
+          <BottomAction>
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('common:cancel')}
+                  variant="secondary"
+                  onPress={editor.cancelEditing}
+                  disabled={editor.isSaving}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={editor.isSaving ? t('common:saving') : t('common:save')}
+                  onPress={editor.save}
+                  disabled={editor.isSaving}
+                />
+              </View>
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      </View>
+          </BottomAction>
+        </View>
+      </KeyboardAvoidingView>
     );
   }
 
-  // Gender is the only remaining plain attribute — fitness level and goal
-  // moved up to the identity pills under the name (see below), so they're no
-  // longer duplicated here.
-  const detailRows: { label: string; value: string }[] = [
-    { label: t('common:gender'), value: t(`enums:gender.${user.gender}`) },
-  ];
-
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <View style={{ alignItems: 'center', marginBottom: spacing.xl }}>
-          <Pressable onPress={chooseAvatarAction} disabled={avatar.isUpdating}>
-            <View
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: radii.pill,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.primary,
-                marginBottom: spacing.md,
-                overflow: 'hidden',
-                opacity: avatar.isUpdating ? 0.5 : 1,
-              }}
-            >
-              {user.avatarPath ? (
-                <Image source={{ uri: user.avatarPath }} style={{ width: 80, height: 80 }} contentFit="cover" />
-              ) : (
-                <Text variant="title" color="onPrimary">
-                  {user.firstName.charAt(0).toUpperCase()}
-                </Text>
-              )}
-            </View>
-          </Pressable>
-          {avatar.avatarError && (
-            <Text variant="caption" color="danger" style={{ marginBottom: spacing.sm }}>
-              {avatar.avatarError}
-            </Text>
-          )}
-          <Text variant="title">{user.firstName}</Text>
-          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-            <Pill tone="primary" label={t(`enums:fitnessLevel.${user.fitnessLevel}`)} />
-            <Pill tone="neutral" label={t(`enums:goal.${user.goal}`)} />
-          </View>
-        </View>
+    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+      <AppBar title={t('profile:title')} titleVariant="pageTitle" />
 
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.border,
-            borderRadius: 14,
-            padding: spacing.md,
-            marginBottom: spacing.sm,
-          }}
+      <View style={{ alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xl }}>
+        <Pressable
+          onPress={chooseAvatarAction}
+          disabled={avatar.isUpdating}
+          accessibilityRole="button"
+          accessibilityLabel={t('profile:changePhotoTitle')}
         >
-          <View>
-            <Text variant="numeric" style={{ fontSize: 40, lineHeight: 44 }}>
-              {totalWorkouts}
-            </Text>
-            <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
-              {t('profile:workoutsDone')}
-            </Text>
-          </View>
           <View
             style={{
-              width: 46,
-              height: 46,
-              borderRadius: radii.card,
-              backgroundColor: colors.primaryMuted,
+              width: 80,
+              height: 80,
+              borderRadius: radii.pill,
               alignItems: 'center',
               justifyContent: 'center',
+              backgroundColor: colors.primary,
+              overflow: 'hidden',
+              opacity: avatar.isUpdating ? 0.5 : 1,
             }}
           >
-            <BarbellIcon size={24} color={colors.primary} />
+            {user.avatarPath ? (
+              <Image source={{ uri: user.avatarPath }} style={{ width: 80, height: 80 }} contentFit="cover" />
+            ) : (
+              <Text variant="title" color="onPrimary">
+                {user.firstName.charAt(0).toUpperCase()}
+              </Text>
+            )}
           </View>
-        </View>
+        </Pressable>
+        {avatar.avatarError && (
+          <Text variant="caption" color="danger" style={{ marginTop: spacing.sm }}>
+            {avatar.avatarError}
+          </Text>
+        )}
+        <Text variant="title" style={{ marginTop: spacing.md }}>
+          {user.firstName}
+        </Text>
+        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
+          {t(`enums:fitnessLevel.${user.fitnessLevel}`)} · {t(`enums:goal.${user.goal}`)}
+        </Text>
+      </View>
 
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
-          <BioCell label={t('common:heightCm')} value={user.heightCm} />
-          <BioCell label={t('common:weightKg')} value={user.weightKg} />
-          <BioCell label={t('common:age')} value={calculateAge(user.birthDate)} />
-        </View>
+      <Metric variant="hero" value={totalWorkouts} label={t('profile:workoutsDone')} />
 
-        <Card padded={false} style={{ marginBottom: spacing.xl }}>
-          {detailRows.map((row) => (
-            <View
-              key={row.label}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.md,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <Text color="textSecondary">{row.label}</Text>
-              <Text style={{ fontWeight: '600' }}>{row.value}</Text>
-            </View>
-          ))}
+      {/* Progress entry point (HANDOFF.md Profile hierarchy #3) — deliberately
+          more prominent than the plain Training/Body rows below, since it's
+          earned product value rather than static settings. */}
+      <View style={{ marginTop: spacing.xl }}>
+        <TrendsEntryCard
+          title={t('profile:trends.title')}
+          subtitle={t('profile:trends.hint')}
+          onPress={() => router.push('/profile/trends')}
+        />
+      </View>
 
-          <Pressable onPress={() => router.push('/profile/equipment')}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.md,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <Text color="textSecondary">{t('profile:equipment')}</Text>
+      <View style={{ marginTop: spacing.xl }}>
+        <SectionHeader label={t('profile:sectionTraining')} />
+        <ListGroup>
+          <ListRow
+            title={<Text color="textSecondary">{t('common:goal')}</Text>}
+            trailing={<Text variant="bodyStrong">{t(`enums:goal.${user.goal}`)}</Text>}
+          />
+          <ListRow
+            title={<Text color="textSecondary">{t('common:fitnessLevel')}</Text>}
+            trailing={<Text variant="bodyStrong">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>}
+          />
+          <ListRow
+            title={<Text color="textSecondary">{t('profile:equipment')}</Text>}
+            trailing={
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
                 {!equipment.isLoading && (
-                  <Text style={{ fontWeight: '600' }}>
+                  <Text variant="bodyStrong">
                     {equipment.selected.size}/{equipment.options.length}
                   </Text>
                 )}
-                <ChevronIcon color={colors.textTertiary} />
+                <ChevronIcon size={18} color={colors.textTertiary} />
               </View>
-            </View>
-          </Pressable>
-
-          <Pressable onPress={() => router.push('/profile/trends')}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingHorizontal: spacing.lg,
-                paddingVertical: spacing.md,
-              }}
-            >
-              <Text color="textSecondary">{t('profile:trends.title')}</Text>
-              <ChevronIcon color={colors.textTertiary} />
-            </View>
-          </Pressable>
-        </Card>
-
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-          {t('profile:language')}
-        </Text>
-        <View style={{ marginBottom: spacing.xl }}>
-          <SegmentedControl
-            options={LANGUAGE_OPTIONS}
-            value={i18n.language as SupportedLanguage}
-            onChange={setAppLanguage}
+            }
+            onPress={() => router.push('/profile/equipment')}
           />
-        </View>
+        </ListGroup>
+      </View>
 
-        <View style={{ marginBottom: spacing.sm }}>
-          <Button label={t('profile:editProfile')} onPress={editor.startEditing} />
-        </View>
+      <View style={{ marginTop: spacing.xl }}>
+        <SectionHeader label={t('profile:sectionBody')} />
+        <ListGroup>
+          <ListRow
+            title={<Text color="textSecondary">{t('common:heightCm')}</Text>}
+            trailing={
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                {user.heightCm}
+              </Text>
+            }
+          />
+          <ListRow
+            title={<Text color="textSecondary">{t('common:weightKg')}</Text>}
+            trailing={
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                {user.weightKg}
+              </Text>
+            }
+          />
+          <ListRow
+            title={<Text color="textSecondary">{t('common:age')}</Text>}
+            trailing={
+              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                {calculateAge(user.birthDate)}
+              </Text>
+            }
+          />
+          <ListRow
+            title={<Text color="textSecondary">{t('common:gender')}</Text>}
+            trailing={<Text variant="bodyStrong">{t(`enums:gender.${user.gender}`)}</Text>}
+          />
+        </ListGroup>
+      </View>
 
-        {deletion.deleteError && (
-          <Text color="danger" style={{ marginBottom: spacing.lg }}>
-            {deletion.deleteError}
-          </Text>
-        )}
+      <View style={{ marginTop: spacing.xl }}>
+        <SectionHeader label={t('profile:sectionSettings')} />
+        <ListGroup>
+          <View style={{ paddingHorizontal: spacing.md + 2, paddingVertical: spacing.md }}>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+              {t('profile:language')}
+            </Text>
+            <SegmentedControl
+              options={LANGUAGE_OPTIONS}
+              value={i18n.language as SupportedLanguage}
+              onChange={setAppLanguage}
+            />
+          </View>
+          <ListRow
+            title={t('profile:editProfile')}
+            trailing={<ChevronIcon size={18} color={colors.textTertiary} />}
+            onPress={editor.startEditing}
+          />
+        </ListGroup>
+      </View>
 
-        <Pressable
-          onPress={confirmDelete}
-          disabled={deletion.isDeleting}
-          style={{
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: 44,
-            marginTop: spacing.md,
-            opacity: deletion.isDeleting ? 0.5 : 1,
-          }}
-        >
-          <Text variant="caption" style={{ color: colors.danger }}>
-            {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-          </Text>
-        </Pressable>
-      </ScrollView>
-    </View>
-  );
-}
+      {deletion.deleteError && (
+        <Text color="danger" style={{ marginTop: spacing.lg }}>
+          {deletion.deleteError}
+        </Text>
+      )}
 
-// Uppercase group heading for the edit form's Personal/Body/Training
-// sections — see the design audit's rationale: 9 controls in a row felt like
-// a wall, and this grouping mirrors the view screen's own structure.
-function SectionLabel({ text }: { text: string }) {
-  return (
-    <Text
-      variant="caption"
-      color="textTertiary"
-      style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginBottom: spacing.sm }}
-    >
-      {text}
-    </Text>
-  );
-}
-
-// Quiet secondary readout for the static bio fields (height/weight/age) — a
-// notch dimmer than the "Workouts" hero card above, so it reads as reference
-// data rather than competing with the one earned/motivating metric.
-function BioCell({ label, value }: { label: string; value: number }) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        borderRadius: radii.card,
-        borderWidth: 1,
-        borderColor: colors.surfaceRaised,
-        backgroundColor: colors.background,
-        paddingVertical: spacing.sm,
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 20,
-          lineHeight: 24,
-          fontWeight: '600',
-          color: colors.textSecondary,
-          fontVariant: ['tabular-nums'],
-        }}
+      <Pressable
+        onPress={confirmDelete}
+        disabled={deletion.isDeleting}
+        style={[
+          { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.xl },
+          deletion.isDeleting && { opacity: 0.5 },
+        ]}
       >
-        {value}
-      </Text>
-      <Text variant="caption" color="textTertiary" style={{ marginTop: 2 }}>
-        {label}
-      </Text>
-    </View>
+        <Text variant="caption" style={{ color: colors.danger }}>
+          {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+        </Text>
+      </Pressable>
+    </Screen>
+  );
+}
+
+type TrendsEntryCardProps = {
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+};
+
+// A bordered Card (not a ListGroup row) so the Trends entry point visually
+// outranks the plain settings rows below it — see the "progress entry
+// points" comment above its usage.
+function TrendsEntryCard({ title, subtitle, onPress }: TrendsEntryCardProps) {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      accessibilityRole="button"
+      style={pressed ? { opacity: 0.7 } : undefined}
+    >
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1, paddingRight: spacing.sm }}>
+            <Text variant="bodyStrong">{title}</Text>
+            <Text variant="caption" color="textSecondary" style={{ marginTop: 4 }}>
+              {subtitle}
+            </Text>
+          </View>
+          <ChevronIcon size={18} color={colors.textTertiary} />
+        </View>
+      </Card>
+    </Pressable>
   );
 }

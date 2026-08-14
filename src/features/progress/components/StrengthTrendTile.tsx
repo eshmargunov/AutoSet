@@ -2,6 +2,7 @@ import { LineChart } from 'react-native-gifted-charts';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Metric } from '@/components/ui/Metric';
 import { Text } from '@/components/ui/Text';
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -25,6 +26,7 @@ export function StrengthTrendTile({ trend }: Props) {
   const latest = trend.points[trend.points.length - 1].oneRepMax;
   const deltaKg = Math.round(latest - first);
   const deltaColor = deltaKg > 0 ? colors.success : deltaKg < 0 ? colors.danger : colors.textSecondary;
+  const deltaTone: 'success' | 'danger' | 'neutral' = deltaKg > 0 ? 'success' : deltaKg < 0 ? 'danger' : 'neutral';
   const deltaLabel = `${deltaKg > 0 ? '+' : ''}${deltaKg} ${t('common:kg')}`;
 
   const chartData = trend.points.map((p) => ({ value: Math.round(p.oneRepMax) }));
@@ -35,13 +37,11 @@ export function StrengthTrendTile({ trend }: Props) {
         flexGrow: 1,
         flexBasis: '45%',
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: radii.card,
+        borderRadius: radii.control,
         padding: spacing.md,
       }}
     >
-      <Text style={{ fontWeight: '600' }} numberOfLines={1}>
+      <Text variant="bodyStrong" numberOfLines={1}>
         {displayName}
       </Text>
       <View style={{ marginTop: spacing.sm }}>
@@ -60,9 +60,9 @@ export function StrengthTrendTile({ trend }: Props) {
           endSpacing={0}
         />
       </View>
-      <Text variant="caption" style={{ color: deltaColor, fontWeight: '700', marginTop: spacing.xs }}>
-        {deltaLabel}
-      </Text>
+      <View style={{ marginTop: spacing.xs }}>
+        <Metric variant="delta" tone={deltaTone} label={deltaLabel} />
+      </View>
     </View>
   );
 }
