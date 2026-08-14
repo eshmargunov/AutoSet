@@ -66,7 +66,7 @@ export function useRestTimer(): UseRestTimer {
     // the timer and its notification is restTimerStore's job now, so it also
     // happens on screens this hook isn't mounted on. Light impact rather than
     // the notificationAsync(Success) curve, to match the light-buzz feel used
-    // elsewhere (Button, NumericStepper) instead of a heavier pattern.
+    // elsewhere (Button, NumericControl) instead of a heavier pattern.
     if (endsAt === null || now < endsAt) return;
     // The store clears `endsAt` from its own timer at roughly this instant,
     // but the two race, so guard against buzzing twice for one rest. Also
