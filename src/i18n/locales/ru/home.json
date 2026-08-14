@@ -1,5 +1,11 @@
 {
   "title": "Тренировки",
+  "today": "Сегодня",
+  "greeting": {
+    "morning": "Доброе утро",
+    "afternoon": "Добрый день",
+    "evening": "Добрый вечер"
+  },
   "startWorkout": "Начать тренировку",
   "resumeWorkout": "Продолжить тренировку",
   "starting": "Запуск...",

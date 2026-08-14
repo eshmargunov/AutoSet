@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, spacing } from '@/theme/tokens';
 
@@ -12,6 +12,7 @@ type Props = {
   title?: string;
   children?: ReactNode;
   action?: ReactNode;
+  style?: StyleProp<ViewStyle>;
 };
 
 const backgroundByTone: Record<Tone, string> = {
@@ -30,16 +31,19 @@ const borderByTone: Record<Tone, string> = {
 
 // Deload, PR, recommendation and validation-summary messaging (HANDOFF.md
 // §4) — replaces bespoke bordered-Card banners with one shared tone system.
-export function Callout({ tone = 'neutral', title, children, action }: Props) {
+export function Callout({ tone = 'neutral', title, children, action, style }: Props) {
   return (
     <View
-      style={{
-        borderRadius: 17,
-        padding: spacing.md + 2,
-        backgroundColor: backgroundByTone[tone],
-        borderWidth: 1,
-        borderColor: borderByTone[tone],
-      }}
+      style={[
+        {
+          borderRadius: 17,
+          padding: spacing.md + 2,
+          backgroundColor: backgroundByTone[tone],
+          borderWidth: 1,
+          borderColor: borderByTone[tone],
+        },
+        style,
+      ]}
     >
       {title && (
         <Text variant="bodyStrong" style={{ marginBottom: children ? 4 : 0 }}>

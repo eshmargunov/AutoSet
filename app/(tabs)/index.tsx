@@ -1,15 +1,18 @@
-import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { AppBar } from '@/components/ui/AppBar';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { Callout } from '@/components/ui/Callout';
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
-import { EyeIcon } from '@/components/ui/EyeIcon';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { Pill } from '@/components/ui/Pill';
+import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import type { DeloadStatus } from '@/features/workout/deload';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
@@ -70,6 +73,13 @@ function getWeekStart(date: Date): Date {
   const diffToMonday = day === 0 ? -6 : 1 - day;
   start.setDate(start.getDate() + diffToMonday);
   return start;
+}
+
+function getGreetingKey(date: Date): 'morning' | 'afternoon' | 'evening' {
+  const hour = date.getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
 }
 
 type HistoryWeekGroup = {
@@ -152,104 +162,122 @@ export default function WorkoutsScreen() {
     router.push(`/workout/${sessionId}`);
   }
 
-  const sections = weekGroups.map((group) => ({
-    key: group.key,
-    weekStart: group.weekStart,
-    count: group.data.length,
-    data: isWeekExpanded(group.key) ? group.data : [],
-  }));
-
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}
-        stickySectionHeadersEnabled={false}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-        ListHeaderComponent={
-          <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.lg }}>
-              <Text variant="display">{t('home:title')}</Text>
-              {showRefreshingIndicator && (
-                <ActivityIndicator
-                  size="small"
-                  color={colors.textSecondary}
-                  accessibilityLabel={t('home:refreshing')}
-                />
-              )}
-            </View>
-
-            {inProgressSessionId ? (
-              <Button
-                label={isStarting ? t('home:starting') : t('home:resumeWorkout')}
-                onPress={handlePress}
-                disabled={isStarting}
-              />
-            ) : nextRotation ? (
-              <TodayPlanCard
-                nextRotation={nextRotation}
-                isStarting={isStarting}
-                onPress={handlePress}
-                onViewPlan={() => router.push('/workout/preview')}
-                t={t}
-              />
-            ) : (
-              <Button
-                label={isStarting ? t('home:starting') : t('home:startWorkout')}
-                onPress={handlePress}
-                disabled={isStarting}
-              />
-            )}
-
-            <DeloadBanner
-              status={deload.status}
-              activeUntil={deload.activeUntil}
-              onAccept={deload.accept}
-              onDismiss={deload.dismiss}
-              language={i18n.language}
-              t={t}
-            />
-
-            <WeeklyFrequency history={history} t={t} />
-
-            <Text variant="caption" color="textSecondary">
-              {t('home:history')}
-            </Text>
-          </View>
-        }
-        renderSectionHeader={({ section }) => (
-          <WeekSectionHeader
-            weekStart={section.weekStart}
-            count={section.count}
-            expanded={isWeekExpanded(section.key)}
-            onToggle={() => toggleWeek(section.key)}
-            language={i18n.language}
-            t={t}
-          />
-        )}
-        renderItem={({ item }) => (
-          <HistoryRow
-            item={item}
-            language={i18n.language}
-            t={t}
-            onPress={() => router.push(`/workout/${item.id}`)}
-          />
-        )}
-        ListEmptyComponent={
-          <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
-            <Text variant="body" color="textSecondary">
-              {t('home:noWorkouts')}
-            </Text>
-          </Card>
+    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+      <AppBar
+        subtitle={t(`home:greeting.${getGreetingKey(new Date())}`)}
+        title={t('home:today')}
+        titleVariant="pageTitle"
+        rightAction={
+          showRefreshingIndicator ? (
+            <ActivityIndicator size="small" color={colors.textSecondary} accessibilityLabel={t('home:refreshing')} />
+          ) : undefined
         }
       />
-    </View>
+
+      {inProgressSessionId ? (
+        <Button
+          label={isStarting ? t('home:starting') : t('home:resumeWorkout')}
+          onPress={handlePress}
+          disabled={isStarting}
+        />
+      ) : nextRotation ? (
+        <WorkoutHero
+          nextRotation={nextRotation}
+          isStarting={isStarting}
+          onPress={handlePress}
+          onViewPlan={() => router.push('/workout/preview')}
+          t={t}
+        />
+      ) : (
+        <Button
+          label={isStarting ? t('home:starting') : t('home:startWorkout')}
+          onPress={handlePress}
+          disabled={isStarting}
+        />
+      )}
+
+      <View style={{ marginTop: spacing.xl }}>
+        <DeloadBanner
+          status={deload.status}
+          activeUntil={deload.activeUntil}
+          onAccept={deload.accept}
+          onDismiss={deload.dismiss}
+          language={i18n.language}
+          t={t}
+        />
+      </View>
+
+      <WeeklyFrequency history={history} t={t} />
+
+      <SectionHeader label={t('home:history')} />
+
+      {weekGroups.length === 0 ? (
+        <View style={{ paddingVertical: spacing.xl, alignItems: 'center' }}>
+          <Text variant="body" color="textSecondary">
+            {t('home:noWorkouts')}
+          </Text>
+        </View>
+      ) : (
+        weekGroups.map((group, index) => {
+          const expanded = isWeekExpanded(group.key);
+          return (
+            <View key={group.key} style={{ marginTop: index > 0 ? spacing.lg : 0 }}>
+              <WeekSectionHeader
+                weekStart={group.weekStart}
+                count={group.data.length}
+                expanded={expanded}
+                onToggle={() => toggleWeek(group.key)}
+                language={i18n.language}
+                t={t}
+              />
+              {expanded && (
+                <ListGroup>
+                  {group.data.map((item) => (
+                    <ListRow
+                      key={item.id}
+                      leading={
+                        matchRotationKey(item.muscleGroupNames) ? (
+                          <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: '#575B55' }} />
+                        ) : undefined
+                      }
+                      title={historyTitle(item, t)}
+                      subtitle={historySubtitle(item, i18n.language, t)}
+                      trailing={
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                            {Math.round(item.totalVolumeKg).toLocaleString(i18n.language)}
+                          </Text>
+                          <Text variant="micro" color="textTertiary" style={{ marginTop: 1 }}>
+                            {t('home:volumeUnit')}
+                          </Text>
+                        </View>
+                      }
+                      onPress={() => router.push(`/workout/${item.id}`)}
+                    />
+                  ))}
+                </ListGroup>
+              )}
+            </View>
+          );
+        })
+      )}
+    </Screen>
   );
 }
 
-type TodayPlanCardProps = {
+function historyTitle(item: CompletedSessionSummary, t: TFunc): string {
+  const rotationKey = matchRotationKey(item.muscleGroupNames);
+  return rotationKey ? t(`workout:rotationLabel.${rotationKey}`) : translateMuscleGroupNames(t, item.muscleGroupNames);
+}
+
+function historySubtitle(item: CompletedSessionSummary, language: string, t: TFunc): string {
+  const duration = formatDuration(item.startedAt, item.endedAt, t);
+  const dateLabel = item.startedAt.toLocaleDateString(language);
+  return duration ? `${dateLabel} · ${duration}` : dateLabel;
+}
+
+type WorkoutHeroProps = {
   nextRotation: NextRotationPreview;
   isStarting: boolean;
   onPress: () => void;
@@ -261,104 +289,120 @@ type TodayPlanCardProps = {
 // audit: startWorkoutSession already computes the same rotation entry
 // internally, but the user previously only found out which day it was after
 // pressing Start. previewNextRotation surfaces it here read-only.
-function TodayPlanCard({ nextRotation, isStarting, onPress, onViewPlan, t }: TodayPlanCardProps) {
+function WorkoutHero({ nextRotation, isStarting, onPress, onViewPlan, t }: WorkoutHeroProps) {
   return (
-    <View
+    <LinearGradient
+      colors={['#141613', '#0E100E']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
       style={{
-        flexDirection: 'row',
-        backgroundColor: colors.surface,
+        borderRadius: radii.hero,
         borderWidth: 1,
         borderColor: colors.border,
-        borderRadius: 14,
+        padding: spacing.lg + 2,
         overflow: 'hidden',
-        marginBottom: spacing.lg,
       }}
     >
-      {/* Placeholder neutral accent — TodayPlanCard is fully rebuilt as WorkoutHero in the redesign pass */}
-      <View style={{ width: 4, backgroundColor: '#575B55' }} />
-      <View style={{ flex: 1, padding: spacing.md }}>
-        <Text
-          variant="caption"
-          color="textSecondary"
-          style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginBottom: spacing.sm }}
-        >
-          {t('home:next')}
-        </Text>
+      <Text
+        style={{
+          fontSize: 11,
+          lineHeight: 15,
+          fontWeight: '700',
+          letterSpacing: 1.1,
+          textTransform: 'uppercase',
+          color: colors.textTertiary,
+        }}
+      >
+        {t('home:next')}
+      </Text>
 
-        <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '700', color: colors.textPrimary }}>
-          {t(`workout:rotationLabel.${nextRotation.key}`)}
-        </Text>
+      <Text variant="display" style={{ marginTop: spacing.sm }}>
+        {t(`workout:rotationLabel.${nextRotation.key}`)}
+      </Text>
 
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: spacing.xs,
-            marginTop: spacing.sm,
-            marginBottom: spacing.sm,
-          }}
-        >
-          {orderMuscleNamesByStatus(nextRotation.muscleNames, nextRotation.muscleStatus).map((name) => (
-            <MusclePill key={name} name={name} status={nextRotation.muscleStatus} t={t} />
-          ))}
-        </View>
+      <MuscleSummary nextRotation={nextRotation} t={t} />
 
-        <Text variant="caption" color="textTertiary" style={{ marginBottom: spacing.md }}>
-          {t('home:exerciseRange')} · {t('home:autoSelected')}
-        </Text>
+      <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
+        {t('home:exerciseRange')} · {t('home:autoSelected')}
+      </Text>
 
+      <View style={{ marginTop: spacing.lg }}>
         <Button
           label={isStarting ? t('home:starting') : t('home:startWorkout')}
           onPress={onPress}
           disabled={isStarting}
         />
-
-        <Pressable
-          onPress={onViewPlan}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 5,
-            minHeight: 44,
-            marginTop: spacing.xs,
-          }}
-        >
-          <EyeIcon size={14} color={colors.textSecondary} />
-          <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
-            {t('home:viewPlan')} · {t('home:exerciseRange')}
-          </Text>
-        </Pressable>
       </View>
-    </View>
+
+      <Pressable
+        onPress={onViewPlan}
+        hitSlop={8}
+        accessibilityRole="button"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+          minHeight: 44,
+          marginTop: spacing.xs,
+        }}
+      >
+        <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
+          {t('home:viewPlan')}
+        </Text>
+        <ChevronIcon size={12} color={colors.textSecondary} />
+      </Pressable>
+    </LinearGradient>
   );
 }
 
-type MusclePillProps = {
-  name: string;
-  status: MuscleHeatmapEntry[];
+type MuscleSummaryProps = {
+  nextRotation: NextRotationPreview;
   t: TFunc;
 };
 
-// 'fresh' renders as a plain neutral pill (unchanged from before muscleStatus
-// existed) — it's the expected default for a Push/Pull/Legs rotation, so
-// calling it out explicitly on every pill is exactly the "13 identical Fresh
-// chips" pattern ALGORITHM.md §7b's reverted first attempt read as noise.
-// Scoping to today's 3 muscles plus only ever surfacing the *exceptions*
-// (recovering/fatigued) keeps a fresh install's card unchanged and only adds
-// a signal when there's something worth the user's attention.
-function MusclePill({ name, status, t }: MusclePillProps) {
-  const label = t(`muscleGroups:${name}`, { defaultValue: name });
-  const bucket = status.find((entry) => entry.muscleName === name)?.bucket ?? 'fresh';
+// Muscle groups render as plain secondary text by default — a Pill is only
+// spent on the exceptional cases (recovering/fatigued) so it stays a real
+// signal instead of the "13 identical Fresh chips" noise a first attempt at
+// this ran into (see ALGORITHM.md §7b).
+function MuscleSummary({ nextRotation, t }: MuscleSummaryProps) {
+  const ordered = orderMuscleNamesByStatus(nextRotation.muscleNames, nextRotation.muscleStatus);
+  const plain: string[] = [];
+  const exceptional: { name: string; bucket: 'recovering' | 'fatigued' }[] = [];
 
-  if (bucket === 'fresh') {
-    return <Pill tone="neutral" label={label} />;
+  for (const name of ordered) {
+    const bucket = bucketFor(nextRotation.muscleStatus, name);
+    if (bucket === 'fresh') {
+      plain.push(t(`muscleGroups:${name}`, { defaultValue: name }));
+    } else {
+      exceptional.push({ name, bucket });
+    }
   }
 
-  const tone = bucket === 'fatigued' ? 'danger' : 'warning';
-  return <Pill tone={tone} label={`${label} · ${t(`home:muscleStatus.${bucket}`)}`} />;
+  return (
+    <>
+      {plain.length > 0 && (
+        <Text variant="body" color="textSecondary" style={{ marginTop: spacing.xs }}>
+          {plain.join(' · ')}
+        </Text>
+      )}
+      {exceptional.length > 0 && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
+          {exceptional.map(({ name, bucket }) => (
+            <Pill
+              key={name}
+              tone={bucket === 'fatigued' ? 'danger' : 'warning'}
+              label={`${t(`muscleGroups:${name}`, { defaultValue: name })} · ${t(`home:muscleStatus.${bucket}`)}`}
+            />
+          ))}
+        </View>
+      )}
+    </>
+  );
+}
+
+function bucketFor(status: MuscleHeatmapEntry[], name: string): MuscleHeatmapEntry['bucket'] {
+  return status.find((entry) => entry.muscleName === name)?.bucket ?? 'fresh';
 }
 
 type DeloadBannerProps = {
@@ -380,36 +424,31 @@ function DeloadBanner({ status, activeUntil, onAccept, onDismiss, language, t }:
 
   if (status === 'active') {
     return (
-      <Card style={{ marginBottom: spacing.lg, borderColor: colors.primary, borderWidth: 1 }}>
-        <Text variant="body" style={{ fontWeight: '600', marginBottom: spacing.xs }}>
-          {t('home:deload.active')}
-        </Text>
-        <Text variant="caption" color="textSecondary">
-          {t('home:deload.activeMessage', {
-            date: activeUntil ? activeUntil.toLocaleDateString(language) : '',
-          })}
-        </Text>
-      </Card>
+      <Callout tone="neutral" title={t('home:deload.active')}>
+        {t('home:deload.activeMessage', {
+          date: activeUntil ? activeUntil.toLocaleDateString(language) : '',
+        })}
+      </Callout>
     );
   }
 
   return (
-    <Card style={{ marginBottom: spacing.lg, borderColor: colors.primary, borderWidth: 1 }}>
-      <Text variant="body" style={{ fontWeight: '600', marginBottom: spacing.xs }}>
-        {t('home:deload.title')}
-      </Text>
-      <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.md }}>
-        {t('home:deload.message')}
-      </Text>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <View style={{ flex: 1 }}>
-          <Button label={t('home:deload.accept')} onPress={onAccept} />
+    <Callout
+      tone="warning"
+      title={t('home:deload.title')}
+      action={
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button label={t('home:deload.accept')} onPress={onAccept} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label={t('home:deload.dismiss')} variant="secondary" onPress={onDismiss} />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Button label={t('home:deload.dismiss')} variant="secondary" onPress={onDismiss} />
-        </View>
-      </View>
-    </Card>
+      }
+    >
+      {t('home:deload.message')}
+    </Callout>
   );
 }
 
@@ -434,50 +473,55 @@ function WeeklyFrequency({ history, t }: WeeklyFrequencyProps) {
   ).length;
 
   return (
-    <View style={{ marginBottom: spacing.xl }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: spacing.sm,
-        }}
-      >
-        <Text variant="caption" color="textSecondary">
-          {t('home:weeklyFrequency')}
-        </Text>
-        <Text variant="caption" style={{ color: colors.success, fontWeight: '600' }}>
-          {t('home:weeklyProgress', { done: sessionsThisWeek, total: goal })}
-        </Text>
-      </View>
+    <View style={{ marginTop: spacing.xl }}>
+      <SectionHeader
+        label={t('home:weeklyFrequency')}
+        trailing={
+          <Text variant="caption" style={{ color: colors.success, fontWeight: '700' }}>
+            {t('home:weeklyProgress', { done: sessionsThisWeek, total: goal })}
+          </Text>
+        }
+      />
 
-      <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+      <View style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'flex-end' }}>
         {weekDates.map((date, index) => {
           const done = history.some((session) => isSameDay(session.startedAt, date));
           const isToday = isSameDay(date, now);
+          const isFuture = date.getTime() > now.getTime() && !isToday;
+
+          // Days that haven't arrived yet recede to a small dot so the row
+          // reads as "here's where you are", not seven equal-weight circles;
+          // a missed past day still gets the full circle so it stays legible.
+          let dotBackground: string = colors.surfaceInteractive;
+          let dotBorderWidth = 0;
+          if (done) dotBackground = colors.success;
+          else if (isToday) dotBackground = 'transparent';
 
           return (
             <View key={index} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
               <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 12,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: done ? colors.success : colors.surfaceRaised,
-                  borderWidth: done ? 0 : isToday ? 2 : 1,
-                  borderColor: done ? undefined : isToday ? colors.primary : colors.border,
-                  borderStyle: !done && isToday ? 'dashed' : 'solid',
-                }}
+                style={
+                  isFuture
+                    ? { width: 5, height: 5, marginVertical: 7.5, borderRadius: 3, backgroundColor: colors.textDisabled }
+                    : {
+                        width: 20,
+                        height: 20,
+                        borderRadius: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: dotBackground,
+                        borderWidth: isToday && !done ? 1.5 : dotBorderWidth,
+                        borderColor: colors.success,
+                      }
+                }
               >
-                {done && <CheckIcon size={12} color={colors.background} />}
+                {done && <CheckIcon size={11} color={colors.background} />}
               </View>
               <Text
                 style={{
-                  fontSize: 10,
-                  color: !done && isToday ? colors.primary : colors.textTertiary,
-                  fontWeight: !done && isToday ? '600' : '400',
+                  fontSize: 9,
+                  color: isToday ? colors.textSecondary : colors.textTertiary,
+                  fontWeight: isToday ? '600' : '400',
                 }}
               >
                 {t(`home:weekday.${WEEKDAY_KEYS[index]}`)}
@@ -510,7 +554,7 @@ function WeekSectionHeader({ weekStart, count, expanded, onToggle, language, t }
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingVertical: spacing.xs,
-        marginTop: spacing.xs,
+        marginBottom: spacing.sm,
       }}
     >
       <Text
@@ -526,60 +570,6 @@ function WeekSectionHeader({ weekStart, count, expanded, onToggle, language, t }
           <ChevronIcon size={16} color={colors.textTertiary} />
         </View>
       </View>
-    </Pressable>
-  );
-}
-
-type HistoryRowProps = {
-  item: CompletedSessionSummary;
-  language: string;
-  t: TFunc;
-  onPress: () => void;
-};
-
-function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
-  const [pressed, setPressed] = useState(false);
-  const duration = formatDuration(item.startedAt, item.endedAt, t);
-  const rotationKey = matchRotationKey(item.muscleGroupNames);
-  const title = rotationKey
-    ? t(`workout:rotationLabel.${rotationKey}`)
-    : translateMuscleGroupNames(t, item.muscleGroupNames);
-
-  return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      style={{ opacity: pressed ? 0.7 : 1 }}
-    >
-      <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {rotationKey && (
-          <View
-            style={{
-              width: 3,
-              height: 38,
-              borderRadius: radii.pill,
-              backgroundColor: '#575B55',
-              marginRight: spacing.md,
-            }}
-          />
-        )}
-        <View style={{ flex: 1, paddingRight: spacing.sm }}>
-          <Text variant="body">{title}</Text>
-          <Text variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
-            {item.startedAt.toLocaleDateString(language)}
-            {duration ? ` · ${duration}` : ''}
-          </Text>
-        </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 17, lineHeight: 20, fontWeight: '700', color: colors.textPrimary }}>
-            {Math.round(item.totalVolumeKg).toLocaleString(language)}
-          </Text>
-          <Text variant="caption" color="textTertiary" style={{ fontSize: 11, marginTop: 1 }}>
-            {t('home:volumeUnit')}
-          </Text>
-        </View>
-      </Card>
     </Pressable>
   );
 }

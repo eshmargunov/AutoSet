@@ -1,5 +1,11 @@
 {
   "title": "Workouts",
+  "today": "Today",
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
   "startWorkout": "Start Workout",
   "resumeWorkout": "Resume Workout",
   "starting": "Starting...",
