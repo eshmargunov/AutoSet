@@ -352,7 +352,7 @@ export default function WorkoutScreen() {
           <View style={{ marginTop: spacing.xl }}>
             <SectionHeader label={t('workout:summary.exercises')} />
             <ListGroup>
-              {afterActive.map((workoutExercise) => (
+              {beforeActive.map((workoutExercise) => (
                 <Animated.View key={workoutExercise.id} layout={LinearTransition}>
                   <ReadOnlyExerciseRow
                     workoutExercise={workoutExercise}
