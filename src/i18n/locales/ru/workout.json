@@ -47,10 +47,15 @@
   "swapShort": "Замена",
   "stepHint": "шаг {{step}}",
   "preview": {
+    "title": "Предпросмотр тренировки",
     "exercisesCount_one": "{{count}} упражнение",
     "exercisesCount_few": "{{count}} упражнения",
     "exercisesCount_many": "{{count}} упражнений",
-    "exercisesCount_other": "{{count}} упражнения"
+    "exercisesCount_other": "{{count}} упражнения",
+    "builtForYou": {
+      "title": "Подобрано для тебя",
+      "summary": "{{goal}} · {{level}} · твоё оборудование"
+    }
   },
   "weightHero": {
     "perHand": "на каждую руку",
@@ -98,6 +103,7 @@
     "exercises": "Упражнения",
     "howWasWorkout": "Как прошла тренировка?",
     "done": "Готово",
+    "viewDetails": "Детали тренировки",
     "feedback": {
       "poor": "Плохо",
       "average": "Средне",

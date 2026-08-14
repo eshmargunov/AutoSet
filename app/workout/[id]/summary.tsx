@@ -1,16 +1,18 @@
-import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Pill } from '@/components/ui/Pill';
+import { CheckIcon } from '@/components/ui/CheckIcon';
+import { ChevronIcon } from '@/components/ui/ChevronIcon';
+import { Metric } from '@/components/ui/Metric';
+import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
-import { Tile } from '@/components/ui/Tile';
 import type { WorkoutFeedback } from '@/features/workout/api';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
+import { matchRotationKey } from '@/features/workout/rotation';
 import { getSessionStats } from '@/features/workout/sessionStats';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -30,101 +32,118 @@ export default function WorkoutSummaryScreen() {
 
   if (isLoading || !session) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, paddingTop: 64 }}>
-        <StatusBar style="light" />
-        <Skeleton width={220} height={32} />
+      <Screen scroll contentContainerStyle={{ paddingTop: spacing.xl, paddingBottom: spacing.xxxl }}>
+        <Skeleton width={54} height={54} radius={27} />
+        <View style={{ height: spacing.lg }} />
+        <Skeleton width={220} height={34} />
         <View style={{ height: spacing.sm }} />
         <Skeleton width={140} height={16} />
         <View style={{ height: spacing.xl }} />
-        <Skeleton height={72} />
-      </View>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={{ flex: 1 }}>
+              <Skeleton height={72} />
+            </View>
+          ))}
+        </View>
+      </Screen>
     );
   }
 
   const { durationMinutes, totalVolumeKg, totalSets } = getSessionStats(session);
+  const rotationKey = matchRotationKey(session.muscleGroupNames);
+  const groupsLabel = rotationKey
+    ? t(`workout:rotationLabel.${rotationKey}`)
+    : translateMuscleGroupNames(t, session.muscleGroupNames);
+  const dateLabel = session.startedAt.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' });
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <Text variant="display">{t('workout:summary.title')}</Text>
-        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.xl }}>
-          {translateMuscleGroupNames(t, session.muscleGroupNames)}
-        </Text>
+    <Screen scroll contentContainerStyle={{ paddingTop: spacing.xl, paddingBottom: spacing.xxxl }}>
+      <View
+        style={{
+          width: 54,
+          height: 54,
+          borderRadius: 27,
+          backgroundColor: colors.successMuted,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: spacing.lg + 2,
+        }}
+      >
+        <CheckIcon size={24} color={colors.success} />
+      </View>
 
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
-          <Tile label={t('workout:summary.durationLabel')}>
-            <Text variant="numeric">
-              {durationMinutes}
-              <Text variant="caption" color="textSecondary">{` ${t('workout:summary.minutesUnit')}`}</Text>
-            </Text>
-          </Tile>
-          <Tile label={t('workout:summary.volumeLabel')}>
-            <Text variant="numeric" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-              {Math.round(totalVolumeKg).toLocaleString(i18n.language)}
-              <Text variant="caption" color="textSecondary">{` ${t('common:kg')}`}</Text>
-            </Text>
-          </Tile>
-          <Tile label={t('workout:summary.setsLabel')}>
-            <Text variant="numeric">{totalSets}</Text>
-          </Tile>
-        </View>
+      <Text variant="display">{t('workout:summary.title')}</Text>
+      <Text variant="body" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.xl }}>
+        {`${groupsLabel} · ${dateLabel}`}
+      </Text>
 
-        <Text variant="title" style={{ marginBottom: spacing.md }}>
-          {t('workout:summary.exercises')}
-        </Text>
-        {session.exercises.map((workoutExercise) => (
-          <Card key={workoutExercise.id} style={{ marginBottom: spacing.sm }}>
-            <Text variant="body">
-              {t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
-            </Text>
-            {workoutExercise.sets.length > 0 && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
-                {workoutExercise.sets.map((set) => (
-                  <Pill key={set.id} tone="success" label={`${set.weight} × ${set.reps}`} />
-                ))}
-              </View>
-            )}
-          </Card>
-        ))}
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
+        <Metric label={t('workout:summary.durationLabel')} value={durationMinutes} unit={t('workout:summary.minutesUnit')} />
+        <Metric
+          label={t('workout:summary.volumeLabel')}
+          value={Math.round(totalVolumeKg).toLocaleString(i18n.language)}
+          unit={t('common:kg')}
+        />
+        <Metric label={t('workout:summary.setsLabel')} value={totalSets} />
+      </View>
 
-        <Text variant="title" style={{ marginTop: spacing.lg, marginBottom: spacing.md }}>
-          {t('workout:summary.howWasWorkout')}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
-          {FEEDBACK_OPTIONS.map((option) => {
-            const selected = session.feedback === option.value;
-            const label = t(`workout:summary.feedback.${option.value}`);
-            return (
-              <Pressable
-                key={option.value}
-                onPress={() => setFeedback(option.value)}
-                accessibilityLabel={label}
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  borderRadius: radii.card,
-                  borderWidth: 1,
-                  borderColor: selected ? colors.primary : colors.border,
-                  backgroundColor: selected ? colors.primaryMuted : colors.surfaceRaised,
-                  paddingVertical: spacing.md,
-                }}
+      <SectionHeader label={t('workout:summary.howWasWorkout')} />
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
+        {FEEDBACK_OPTIONS.map((option) => {
+          const selected = session.feedback === option.value;
+          const label = t(`workout:summary.feedback.${option.value}`);
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => setFeedback(option.value)}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                alignItems: 'center',
+                borderRadius: radii.card,
+                borderWidth: 1,
+                borderColor: selected ? colors.textSecondary : 'transparent',
+                backgroundColor: selected ? colors.surfaceInteractive : colors.surface,
+                paddingVertical: spacing.md,
+              }}
+            >
+              <Text style={{ fontSize: 26, lineHeight: 30 }}>{option.emoji}</Text>
+              <Text
+                variant="caption"
+                color={selected ? 'textPrimary' : 'textSecondary'}
+                style={{ marginTop: spacing.xs, fontWeight: selected ? '600' : '400' }}
               >
-                <Text style={{ fontSize: 28, lineHeight: 32 }}>{option.emoji}</Text>
-                <Text
-                  variant="caption"
-                  color={selected ? 'primary' : 'textSecondary'}
-                  style={{ marginTop: spacing.xs, fontWeight: selected ? '600' : '400' }}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
-        <Button label={t('workout:summary.done')} onPress={() => router.replace('/')} />
-      </ScrollView>
-    </View>
+      <Button label={t('workout:summary.done')} onPress={() => router.replace('/')} />
+
+      <Pressable
+        onPress={() => router.push(`/workout/${sessionId}`)}
+        hitSlop={8}
+        accessibilityRole="button"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 4,
+          minHeight: 44,
+          marginTop: spacing.sm,
+        }}
+      >
+        <Text variant="body" color="textSecondary" style={{ fontWeight: '500' }}>
+          {t('workout:summary.viewDetails')}
+        </Text>
+        <ChevronIcon size={14} color={colors.textSecondary} />
+      </Pressable>
+    </Screen>
   );
 }

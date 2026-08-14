@@ -41,8 +41,13 @@
   "swapShort": "Swap",
   "stepHint": "step {{step}}",
   "preview": {
+    "title": "Workout preview",
     "exercisesCount_one": "{{count}} exercise",
-    "exercisesCount_other": "{{count}} exercises"
+    "exercisesCount_other": "{{count}} exercises",
+    "builtForYou": {
+      "title": "Built for you",
+      "summary": "{{goal}} · {{level}} · your equipment"
+    }
   },
   "weightHero": {
     "perHand": "per hand",
@@ -86,6 +91,7 @@
     "exercises": "Exercises",
     "howWasWorkout": "How was this workout?",
     "done": "Done",
+    "viewDetails": "Workout details",
     "feedback": {
       "poor": "Poor",
       "average": "Average",
