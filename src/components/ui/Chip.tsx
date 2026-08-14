@@ -19,15 +19,15 @@ export function Chip({ label, selected, onPress }: Props) {
       style={{
         borderRadius: radii.pill,
         borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primary : colors.surfaceRaised,
+        borderColor: selected ? colors.border : 'transparent',
+        backgroundColor: selected ? colors.surfaceInteractive : colors.surface,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
       }}
     >
       <Text
         variant="body"
-        color={selected ? 'onPrimary' : 'textSecondary'}
+        color={selected ? 'textPrimary' : 'textSecondary'}
         style={{ fontWeight: selected ? '600' : '400' }}
       >
         {label}

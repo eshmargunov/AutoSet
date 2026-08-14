@@ -20,8 +20,8 @@ type Props = {
 const textColorByVariant: Record<Variant, keyof typeof colors> = {
   primary: 'onPrimary',
   secondary: 'textPrimary',
-  ghost: 'primary',
-  danger: 'textPrimary',
+  ghost: 'textSecondary',
+  danger: 'danger',
 };
 
 export function Button({
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.card,
+    borderRadius: radii.control,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
   },
@@ -102,5 +102,7 @@ const variantStyles = StyleSheet.create({
   primary: { backgroundColor: colors.primary },
   secondary: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
   ghost: { backgroundColor: 'transparent' },
-  danger: { backgroundColor: colors.danger },
+  // Muted treatment, not a solid danger fill — matches the danger button in
+  // autoset_minimal_handoff/00_ui-kit.html (dangerMuted bg, danger text/border).
+  danger: { backgroundColor: colors.dangerMuted, borderWidth: 1, borderColor: 'rgba(255, 125, 112, 0.28)' },
 });

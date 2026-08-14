@@ -20,7 +20,7 @@ import type { MuscleHeatmapEntry } from '@/features/workout/muscleHeatmap';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
-import { colors, radii, rotationAccent, spacing } from '@/theme/tokens';
+import { colors, radii, spacing } from '@/theme/tokens';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
@@ -274,7 +274,8 @@ function TodayPlanCard({ nextRotation, isStarting, onPress, onViewPlan, t }: Tod
         marginBottom: spacing.lg,
       }}
     >
-      <View style={{ width: 4, backgroundColor: rotationAccent[nextRotation.key] }} />
+      {/* Placeholder neutral accent — TodayPlanCard is fully rebuilt as WorkoutHero in the redesign pass */}
+      <View style={{ width: 4, backgroundColor: '#575B55' }} />
       <View style={{ flex: 1, padding: spacing.md }}>
         <Text
           variant="caption"
@@ -558,7 +559,7 @@ function HistoryRow({ item, language, t, onPress }: HistoryRowProps) {
               width: 3,
               height: 38,
               borderRadius: radii.pill,
-              backgroundColor: rotationAccent[rotationKey],
+              backgroundColor: '#575B55',
               marginRight: spacing.md,
             }}
           />

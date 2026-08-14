@@ -37,14 +37,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
               alignItems: 'center',
               paddingVertical: 10,
               paddingHorizontal: 4,
-              backgroundColor: selected ? colors.primary : 'transparent',
+              backgroundColor: selected ? colors.surfaceInteractive : 'transparent',
               borderLeftWidth: index > 0 ? 1 : 0,
               borderLeftColor: colors.border,
             }}
           >
             <Text
               variant="body"
-              color={selected ? 'onPrimary' : 'textSecondary'}
+              color={selected ? 'textPrimary' : 'textSecondary'}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.7}
