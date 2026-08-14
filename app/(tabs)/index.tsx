@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image, type ImageSource } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -16,11 +16,13 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import type { DeloadStatus } from '@/features/workout/deload';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
+import type { Gender } from '@/features/profile/types';
 import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useHomeWorkout, type NextRotationPreview } from '@/features/workout/hooks/useHomeWorkout';
 import { orderMuscleNamesByStatus } from '@/features/workout/muscleHeatmap';
 import type { MuscleHeatmapEntry } from '@/features/workout/muscleHeatmap';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
+import type { RotationKey } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -28,6 +30,24 @@ import { colors, radii, spacing } from '@/theme/tokens';
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+
+// Decorative athlete imagery for the hero card only (see
+// autoset_gender_assets_package/HANDOFF_GENDERED_HERO_IMAGES.md) — grayscale,
+// transparent-background cutouts, one per gender × rotation. No image is
+// shown if gender is unavailable (e.g. still onboarding) rather than
+// guessing.
+const HERO_IMAGES: Record<Gender, Record<RotationKey, ImageSource>> = {
+  male: {
+    push: require('../../assets/hero/male-push.webp'),
+    pull: require('../../assets/hero/male-pull.webp'),
+    legs: require('../../assets/hero/male-legs.webp'),
+  },
+  female: {
+    push: require('../../assets/hero/female-push.webp'),
+    pull: require('../../assets/hero/female-pull.webp'),
+    legs: require('../../assets/hero/female-legs.webp'),
+  },
+};
 
 // useHomeWorkout's isRefreshing flips true for every refresh (navigation
 // focus and the app returning to the foreground both trigger one silently,
@@ -184,6 +204,7 @@ export default function WorkoutsScreen() {
       ) : nextRotation ? (
         <WorkoutHero
           nextRotation={nextRotation}
+          gender={user?.gender ?? null}
           isStarting={isStarting}
           onPress={handlePress}
           onViewPlan={() => router.push('/workout/preview')}
@@ -279,80 +300,119 @@ function historySubtitle(item: CompletedSessionSummary, language: string, t: TFu
 
 type WorkoutHeroProps = {
   nextRotation: NextRotationPreview;
+  gender: Gender | null;
   isStarting: boolean;
   onPress: () => void;
   onViewPlan: () => void;
   t: TFunc;
 };
 
+// Neutral (no hue bias) so it can't pick up a color tint at low alpha the
+// way the previous near-black tokens (all faintly green-leaning) did.
+const HERO_CARD_BASE_COLOR = '#242424';
+
 // The "what's waiting for me today" preview — see annotation 1 in the design
 // audit: startWorkoutSession already computes the same rotation entry
 // internally, but the user previously only found out which day it was after
 // pressing Start. previewNextRotation surfaces it here read-only.
-function WorkoutHero({ nextRotation, isStarting, onPress, onViewPlan, t }: WorkoutHeroProps) {
+function WorkoutHero({ nextRotation, gender, isStarting, onPress, onViewPlan, t }: WorkoutHeroProps) {
+  const heroImage = gender ? HERO_IMAGES[gender][nextRotation.key] : undefined;
+
   return (
-    <LinearGradient
-      colors={['#141613', '#0E100E']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
+    <View
       style={{
         borderRadius: radii.hero,
         borderWidth: 1,
         borderColor: colors.border,
-        padding: spacing.lg + 2,
         overflow: 'hidden',
+        // One flat background color — same for every card, with or without
+        // an image — rather than the diagonal two-tone gradient this used
+        // to have. A gradient here meant the athlete cutout's transparent
+        // edges had to fade into a shade that shifts across the card, which
+        // banded/tinted visibly on some renderers; a single flat color is
+        // both simpler and exactly matchable everywhere.
+        backgroundColor: HERO_CARD_BASE_COLOR,
       }}
     >
-      <Text
-        style={{
-          fontSize: 11,
-          lineHeight: 15,
-          fontWeight: '700',
-          letterSpacing: 1.1,
-          textTransform: 'uppercase',
-          color: colors.textTertiary,
-        }}
-      >
-        {t('home:next')}
-      </Text>
+      {heroImage && (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '46%' }}
+        >
+          <Image source={heroImage} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition="top" />
+          {/* Some poses (e.g. a lunge) reach lower than others and would
+              otherwise sit under the Start Workout button / View plan row —
+              a flat translucent block (not a gradient — gradients here were
+              the source of the visible banding) keeps that row readable
+              regardless of pose. */}
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: '32%',
+              backgroundColor: HERO_CARD_BASE_COLOR,
+              opacity: 0.8,
+            }}
+          />
+        </View>
+      )}
 
-      <Text variant="display" style={{ marginTop: spacing.sm }}>
-        {t(`workout:rotationLabel.${nextRotation.key}`)}
-      </Text>
+      <View style={{ padding: spacing.lg + 2 }}>
+        <View style={heroImage ? { maxWidth: '58%' } : undefined}>
+          <Text
+            style={{
+              fontSize: 11,
+              lineHeight: 15,
+              fontWeight: '700',
+              letterSpacing: 1.1,
+              textTransform: 'uppercase',
+              color: colors.textTertiary,
+            }}
+          >
+            {t('home:next')}
+          </Text>
 
-      <MuscleSummary nextRotation={nextRotation} t={t} />
+          <Text variant="display" style={{ marginTop: spacing.sm }}>
+            {t(`workout:rotationLabel.${nextRotation.key}`)}
+          </Text>
 
-      <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
-        {t('home:exerciseRange')} · {t('home:autoSelected')}
-      </Text>
+          <MuscleSummary nextRotation={nextRotation} t={t} />
 
-      <View style={{ marginTop: spacing.lg }}>
-        <Button
-          label={isStarting ? t('home:starting') : t('home:startWorkout')}
-          onPress={onPress}
-          disabled={isStarting}
-        />
+          <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
+            {t('home:exerciseRange')} · {t('home:autoSelected')}
+          </Text>
+        </View>
+
+        <View style={{ marginTop: spacing.lg }}>
+          <Button
+            label={isStarting ? t('home:starting') : t('home:startWorkout')}
+            onPress={onPress}
+            disabled={isStarting}
+          />
+        </View>
+
+        <Pressable
+          onPress={onViewPlan}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            minHeight: 44,
+            marginTop: spacing.xs,
+          }}
+        >
+          <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
+            {t('home:viewPlan')}
+          </Text>
+          <ChevronIcon size={12} color={colors.textSecondary} />
+        </Pressable>
       </View>
-
-      <Pressable
-        onPress={onViewPlan}
-        hitSlop={8}
-        accessibilityRole="button"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 4,
-          minHeight: 44,
-          marginTop: spacing.xs,
-        }}
-      >
-        <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
-          {t('home:viewPlan')}
-        </Text>
-        <ChevronIcon size={12} color={colors.textSecondary} />
-      </Pressable>
-    </LinearGradient>
+    </View>
   );
 }
 
