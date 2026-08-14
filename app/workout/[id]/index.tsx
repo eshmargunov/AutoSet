@@ -717,7 +717,7 @@ function ActiveExerciseCard({
       />
 
       <View style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: spacing.md, marginTop: spacing.xs }}>
-        <NumericControl label={t('workout:repsLabel')} value={reps} step={1} onChange={setReps} />
+        <NumericControl label={t('workout:repsLabel')} value={reps} step={1} onChange={setReps} centered />
       </View>
 
       <View style={{ marginTop: spacing.lg }}>

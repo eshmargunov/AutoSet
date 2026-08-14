@@ -19,6 +19,11 @@ type Props = {
   max?: number;
   onChange: (value: number) => void;
   variant?: Variant;
+  // `compact` only — groups the label + stepper together in the middle of
+  // the row instead of pushing the label left / stepper right. Off by
+  // default so existing `compact` call sites (Profile, onboarding) are
+  // unaffected.
+  centered?: boolean;
   formatValue?: (value: number) => string;
 };
 
@@ -35,6 +40,7 @@ export function NumericControl({
   max,
   onChange,
   variant = 'compact',
+  centered = false,
   formatValue = defaultFormatValue,
 }: Props) {
   function bump(delta: number) {
@@ -69,6 +75,41 @@ export function NumericControl({
     );
   }
 
+  const stepper = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <StepButton symbol="−" onPress={() => bump(-step)} accessibilityLabel={minusLabel} />
+      <Text variant="numeric" style={{ minWidth: 44, textAlign: 'center' }}>
+        {formatValue(value)}
+      </Text>
+      <StepButton symbol="+" onPress={() => bump(step)} accessibilityLabel={plusLabel} />
+    </View>
+  );
+
+  // Label stacked above the stepper, both centered — a smaller echo of
+  // `hero`'s shape (used for the reps control under the workout screen's
+  // weight hero) rather than the default label-left/stepper-right row.
+  if (centered) {
+    return (
+      <View
+        style={{
+          minHeight: 54,
+          backgroundColor: colors.surface,
+          borderRadius: radii.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: spacing.sm,
+        }}
+      >
+        {label && (
+          <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xs }}>
+            {label}
+          </Text>
+        )}
+        {stepper}
+      </View>
+    );
+  }
+
   return (
     <View
       style={{
@@ -89,13 +130,7 @@ export function NumericControl({
       ) : (
         <View />
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <StepButton symbol="−" onPress={() => bump(-step)} accessibilityLabel={minusLabel} />
-        <Text variant="numeric" style={{ minWidth: 44, textAlign: 'center' }}>
-          {formatValue(value)}
-        </Text>
-        <StepButton symbol="+" onPress={() => bump(step)} accessibilityLabel={plusLabel} />
-      </View>
+      {stepper}
     </View>
   );
 }
