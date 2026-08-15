@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { CheckIcon } from '@/components/ui/CheckIcon';
-import { EquipmentIcon } from '@/components/ui/EquipmentIcons';
+import { EquipmentImage } from '@/components/ui/EquipmentIcons';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
@@ -100,7 +100,11 @@ export function EquipmentPicker({ userId }: Props) {
                         justifyContent: 'center',
                       }}
                     >
-                      <EquipmentIcon type={value} color={isSelected ? colors.textPrimary : colors.textSecondary} />
+                      <EquipmentImage
+                        type={value}
+                        size={28}
+                        color={isSelected ? colors.textPrimary : colors.textSecondary}
+                      />
                     </View>
                   }
                   title={t(`equipment:${value}`, { defaultValue: value })}

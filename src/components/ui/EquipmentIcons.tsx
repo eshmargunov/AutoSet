@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 
 type Props = {
@@ -6,10 +7,10 @@ type Props = {
   color: string;
 };
 
-// One pictogram per equipment DB value, used by EquipmentPicker rows so the
-// list scans by shape instead of by reading labels. Paths are the approved
-// sketches from design_handoff_equipment/ — thin-line, matching the stroke
-// convention of the other ui/*Icon components (CheckIcon, ChevronIcon, …).
+// Fallback pictogram, kept only for equipment DB values with no photo in
+// EQUIPMENT_IMAGES below. Paths are the approved sketches from
+// design_handoff_equipment/ — thin-line, matching the stroke convention of
+// the other ui/*Icon components (CheckIcon, ChevronIcon, …).
 const PATHS: Record<string, string> = {
   bands: 'M4 8c0 5 4 8 8 8s8-3 8-8M4 16c0-5 4-8 8-8s8 3 8 8',
   barbell: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12',
@@ -32,4 +33,31 @@ export function EquipmentIcon({ type, size = 24, color }: Props) {
       <Path d={PATHS[type] ?? PATHS.other} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
+}
+
+// Photo/render assets from equipments_assets/ (2026-08-15, cable/machine
+// corrected 2026-08-15 — the two were originally swapped), resized to
+// 176x176 webp — see EquipmentPicker's leading thumbnail.
+const EQUIPMENT_IMAGES: Record<string, ImageSource> = {
+  barbell: require('../../../assets/equipment/barbell.webp'),
+  dumbbell: require('../../../assets/equipment/dumbbell.webp'),
+  kettlebells: require('../../../assets/equipment/kettlebells.webp'),
+  'e-z curl bar': require('../../../assets/equipment/ez-curl-bar.webp'),
+  cable: require('../../../assets/equipment/cable.webp'),
+  machine: require('../../../assets/equipment/machine.webp'),
+  'body only': require('../../../assets/equipment/body-only.webp'),
+  bands: require('../../../assets/equipment/bands.webp'),
+  'exercise ball': require('../../../assets/equipment/exercise-ball.webp'),
+  'medicine ball': require('../../../assets/equipment/medicine-ball.webp'),
+  'foam roll': require('../../../assets/equipment/foam-roll.webp'),
+  other: require('../../../assets/equipment/other.webp'),
+};
+
+// Drop-in replacement for EquipmentIcon in EquipmentPicker rows — same
+// type/size/color props (color only matters for the PATHS fallback, unused
+// for the photo assets), so the two are interchangeable at the call site.
+export function EquipmentImage({ type, size = 24, color }: Props) {
+  const source = EQUIPMENT_IMAGES[type];
+  if (!source) return <EquipmentIcon type={type} size={size} color={color} />;
+  return <Image source={source} style={{ width: size, height: size }} contentFit="contain" />;
 }
