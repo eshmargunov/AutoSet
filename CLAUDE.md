@@ -36,7 +36,9 @@ gym-app/
 │   │   ├── index.tsx        # Home: start/resume workout + inline session history list
 │   │   ├── exercises.tsx    # Exercises: searchable/filterable catalog of all exercises,
 │   │   │                    # favorites toggle per row — see src/features/exercises
-│   │   └── profile.tsx      # Profile: view/edit, workout count, language
+│   │   └── profile.tsx      # Profile: view/edit, workout count, language,
+│   │                        # export history (email JSON backup via
+│   │                        # HistoryExportSheet)
 │   ├── workout/
 │   │   ├── preview.tsx        # Read-only preview of the next auto-generated session
 │   │   │                      # (exercises grouped by muscle group, targets, time estimate),
@@ -59,7 +61,9 @@ gym-app/
 │   │   └── ui/                # Design-system primitives (Button, Card, Input, Chip, ...)
 │   ├── features/            # Feature-based logic
 │   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
-│   │   ├── profile/            # profile CRUD, validation, stats
+│   │   ├── profile/            # profile CRUD, validation, stats, history
+│   │   │                        # export (email JSON backup — see
+│   │   │                        # "Current MVP status" below)
 │   │   ├── onboarding/          # onboarding wizard state
 │   │   ├── progress/             # per-exercise history/trend (exercise detail "History" tab) +
 │   │   │                          # the cross-exercise trends dashboard (app/profile/trends.tsx):
@@ -221,6 +225,27 @@ npm run typecheck    # type check
       detail screen's "Recommend more" (`exercisePreferences.liked`, see
       `src/features/workout/hooks/useLikedExercises.ts`), not a separate
       bookmark list.
+- [x] Export workout history (2026-08-15) — "Export history" button on the
+      Profile screen, below "Delete profile". Opens a bottom sheet
+      (`HistoryExportSheet`) asking for an email address, then builds a JSON
+      backup of every completed session (muscle groups, exercises, sets —
+      `getWorkoutHistoryExport` in `src/features/workout/api.ts`) and hands
+      it to `expo-mail-composer`, which opens the device's own mail app with
+      the recipient/subject/body/attachment pre-filled. The user still has
+      to tap Send themselves — there's no backend or email-sending service
+      in this project (nor should there be one added just for this; see
+      rule 2 above on managed-workflow native modules), so this is the only
+      way to get data out of the app without a server component. If no mail
+      app is configured, `MailComposer.isAvailableAsync()` fails fast with an
+      inline error instead of opening a dead compose screen. This is a
+      voluntary, user-triggered export, not a rule 3 offline violation: every
+      other history/workout feature still works fully offline, and this one
+      degrades to a clear error rather than silently requiring network.
+      `src/features/profile/hooks/useHistoryExport.ts`,
+      `src/features/profile/historyExport.ts` (pure validation/payload
+      logic — kept free of `expo-file-system` imports on purpose, so it stays
+      unit-testable, unlike `historyExportFile.ts` which actually writes the
+      temp attachment).
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).

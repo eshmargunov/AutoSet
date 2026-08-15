@@ -52,7 +52,13 @@ import type {
   WorkoutFeedback,
 } from './scoring';
 import type { Pattern, Region } from './taxonomy';
-import type { CompletedSessionSummary, Exercise, ExerciseWithMuscles, WorkoutSessionDetail } from './types';
+import type {
+  CompletedSessionSummary,
+  Exercise,
+  ExerciseWithMuscles,
+  WorkoutHistoryExportSession,
+  WorkoutSessionDetail,
+} from './types';
 import { classifyVolume, getVolumeLandmark } from './volumeLandmarks';
 import type { VolumeStatus } from './volumeLandmarks';
 import { estimateTargetSetsReps, latestSessionSets } from './weightEstimation';
@@ -628,6 +634,73 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
     endedAt: session.endedAt,
     muscleGroupNames: groupRows.filter((g) => g.sessionId === session.id).map((g) => g.name),
     totalVolumeKg: volumeBySessionId.get(session.id) ?? 0,
+  }));
+}
+
+// Full logged history for the "export history" backup (Profile screen) — every
+// completed session with its muscle groups, exercises and sets, batched the
+// same way getCompletedSessions is (one query per table across all session
+// ids, joined back together in JS) rather than one round-trip per session.
+export async function getWorkoutHistoryExport(userId: number): Promise<WorkoutHistoryExportSession[]> {
+  const sessions = await db
+    .select()
+    .from(workoutSessions)
+    .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
+    .orderBy(desc(workoutSessions.startedAt), desc(workoutSessions.id));
+
+  if (sessions.length === 0) return [];
+
+  const sessionIds = sessions.map((s) => s.id);
+
+  const groupRows = await db
+    .select({ sessionId: workoutSessionMuscleGroups.sessionId, name: muscleGroups.name })
+    .from(workoutSessionMuscleGroups)
+    .innerJoin(muscleGroups, eq(muscleGroups.id, workoutSessionMuscleGroups.muscleGroupId))
+    .where(inArray(workoutSessionMuscleGroups.sessionId, sessionIds));
+
+  const exerciseRows = await db
+    .select({
+      id: workoutExercises.id,
+      sessionId: workoutExercises.sessionId,
+      exerciseId: workoutExercises.exerciseId,
+      targetSets: workoutExercises.targetSets,
+      targetReps: workoutExercises.targetReps,
+      name: exercises.name,
+    })
+    .from(workoutExercises)
+    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
+    .where(inArray(workoutExercises.sessionId, sessionIds))
+    .orderBy(workoutExercises.position);
+
+  const workoutExerciseIds = exerciseRows.map((r) => r.id);
+  const setRows =
+    workoutExerciseIds.length === 0
+      ? []
+      : await db.select().from(sets).where(inArray(sets.workoutExerciseId, workoutExerciseIds));
+
+  return sessions.map((session) => ({
+    id: session.id,
+    startedAt: session.startedAt.toISOString(),
+    endedAt: session.endedAt ? session.endedAt.toISOString() : null,
+    feedback: session.feedback,
+    muscleGroupNames: groupRows.filter((g) => g.sessionId === session.id).map((g) => g.name),
+    exercises: exerciseRows
+      .filter((e) => e.sessionId === session.id)
+      .map((e) => ({
+        exerciseId: e.exerciseId,
+        name: e.name,
+        targetSets: e.targetSets,
+        targetReps: e.targetReps,
+        sets: setRows
+          .filter((s) => s.workoutExerciseId === e.id)
+          .sort((a, b) => a.setNumber - b.setNumber)
+          .map((s) => ({
+            setNumber: s.setNumber,
+            weight: s.weight,
+            reps: s.reps,
+            completedAt: s.completedAt ? s.completedAt.toISOString() : null,
+          })),
+      })),
   }));
 }
 

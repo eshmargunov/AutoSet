@@ -46,7 +46,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B0D0C"
         }
-      ]
+      ],
+      "expo-mail-composer"
     ],
     "extra": {
       "eas": {

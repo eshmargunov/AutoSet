@@ -311,6 +311,30 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
          `startWorkoutSession`'s persisted shape end-to-end against a real
          in-memory DB — all 291 tests, lint, and typecheck pass after the
          refactor.
+20. [x] **Export workout history** (2026-08-15) — new "Export history" button
+       on the Profile screen, below "Delete profile", opening a bottom sheet
+       that asks for an email address and then emails a JSON backup of the
+       full completed-workout history. No backend/email-sending service
+       exists in this project, so this is built on `expo-mail-composer`
+       (~57.0.1, new dependency, config plugin auto-registered in
+       `app.json`): it opens the device's own mail app pre-filled with
+       recipient/subject/body and the JSON file attached, and the user taps
+       Send themselves — not a silent server-side send. New
+       `getWorkoutHistoryExport` (`src/features/workout/api.ts`) batches
+       every completed session's muscle groups/exercises/sets in the same
+       "one query per table, joined back together in JS" style as
+       `getCompletedSessions`, rather than one round-trip per session.
+       `src/features/profile/historyExport.ts` holds the pure email-format
+       validation and payload shaping (unit-tested,
+       `__tests__/historyExport.test.ts`); `historyExportFile.ts` is kept
+       separate since it's the one piece that touches `expo-file-system` to
+       write the temp attachment — importing that module directly breaks
+       under the project's plain-Jest config (no `jest-expo` preset wired
+       into `jest.config.js`, so native-module JS/TS source isn't
+       transformed), which is also why the file-writing and mail-composer
+       calls themselves (`useHistoryExport.ts`) aren't unit-tested, only the
+       pure logic around them — same untested-native-wrapper pattern as
+       `avatarStorage.ts`.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 

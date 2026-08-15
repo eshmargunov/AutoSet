@@ -21,6 +21,7 @@ import {
   getMuscleGroupRecoveryContext,
   getWeeklyVolumeByMuscleGroup,
   getWorkoutHighlight,
+  getWorkoutHistoryExport,
   getWorkoutSession,
   logSet,
   NoReplacementAvailableError,
@@ -860,6 +861,46 @@ describe('workout/api', () => {
 
       const detail = await getWorkoutSession(session.id);
       expect(await getWorkoutHighlight(userId, detail!)).toBeNull();
+    });
+  });
+
+  describe('getWorkoutHistoryExport', () => {
+    test('returns completed sessions with muscle groups, exercises and sets, newest first', async () => {
+      const userId = await seedDefaultWorld(2);
+
+      const s1 = await startWorkoutSession(userId);
+      const detail1 = await getWorkoutSession(s1);
+      await logSet(detail1!.exercises[0].id, 60, 8);
+      await logSet(detail1!.exercises[0].id, 62.5, 6);
+      await finishWorkoutSession(s1);
+
+      const s2 = await startWorkoutSession(userId);
+      await finishWorkoutSession(s2);
+
+      const history = await getWorkoutHistoryExport(userId);
+
+      expect(history).toHaveLength(2);
+      // Newest session first, matching getCompletedSessions's ordering.
+      expect(history[0].id).toBe(s2);
+      expect(history[1].id).toBe(s1);
+
+      const exported1 = history[1];
+      expect(exported1.muscleGroupNames.slice().sort()).toEqual(
+        [...MUSCLE_GROUP_ROTATION[0].muscleNames].sort(),
+      );
+      expect(exported1.exercises.length).toBe(detail1!.exercises.length);
+      const exportedFirstExercise = exported1.exercises.find((e) => e.exerciseId === detail1!.exercises[0].exerciseId);
+      expect(exportedFirstExercise?.sets).toEqual([
+        { setNumber: 1, weight: 60, reps: 8, completedAt: expect.any(String) },
+        { setNumber: 2, weight: 62.5, reps: 6, completedAt: expect.any(String) },
+      ]);
+    });
+
+    test('excludes in-progress sessions and returns an empty array with no history', async () => {
+      const userId = await seedDefaultWorld(2);
+      await startWorkoutSession(userId);
+
+      expect(await getWorkoutHistoryExport(userId)).toEqual([]);
     });
   });
 });

@@ -19,6 +19,19 @@
   "deleteConfirmTitle": "Delete profile?",
   "deleteConfirmMessage": "This will permanently delete your profile and all workout history. This cannot be undone.",
   "deleteConfirmConfirm": "Delete",
+  "historyExport": {
+    "button": "Export history",
+    "title": "Export workout history",
+    "hint": "We'll put together a JSON file with your full workout history and open your mail app with it already attached — you just need to hit send.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "invalidEmail": "Enter a valid email address",
+    "noMailApp": "No mail app is set up on this device",
+    "send": "Send",
+    "sending": "Sending...",
+    "emailSubject": "AutoSet workout history backup",
+    "emailBody": "Attached: your workout history as JSON ({{count}} workouts)."
+  },
   "trends": {
     "title": "Progress",
     "hint": "Trends across your logged workouts, not just one rating after a session.",

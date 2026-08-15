@@ -1,6 +1,7 @@
+import type BottomSheet from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, View, type AlertButton } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -19,8 +20,10 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
+import { HistoryExportSheet } from '@/features/profile/components/HistoryExportSheet';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
+import { useHistoryExport } from '@/features/profile/hooks/useHistoryExport';
 import { useProfileAvatar } from '@/features/profile/hooks/useProfileAvatar';
 import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
@@ -55,9 +58,16 @@ export default function ProfileScreen() {
   const { totalWorkouts } = useProfileStats(user?.id);
   const deletion = useProfileDeletion(user?.id, user?.avatarPath);
   const equipment = useEquipmentSelection(user?.id);
+  const historyExport = useHistoryExport(user?.id, user?.firstName);
+  const historyExportSheetRef = useRef<BottomSheet>(null);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
   const genderOptions = useGenderOptions();
+
+  async function handleHistoryExportSubmit(email: string) {
+    const success = await historyExport.exportHistory(email);
+    if (success) historyExportSheetRef.current?.close();
+  }
 
   function confirmDelete() {
     Alert.alert(t('profile:deleteConfirmTitle'), t('profile:deleteConfirmMessage'), [
@@ -214,165 +224,187 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
-      <AppBar title={t('profile:title')} titleVariant="pageTitle" />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+        <AppBar title={t('profile:title')} titleVariant="pageTitle" />
 
-      <View style={{ alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xl }}>
-        <Pressable
-          onPress={chooseAvatarAction}
-          disabled={avatar.isUpdating}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile:changePhotoTitle')}
-        >
-          <View
-            style={{
-              width: 80,
-              height: 80,
-              borderRadius: radii.pill,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.primary,
-              overflow: 'hidden',
-              opacity: avatar.isUpdating ? 0.5 : 1,
-            }}
+        <View style={{ alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xl }}>
+          <Pressable
+            onPress={chooseAvatarAction}
+            disabled={avatar.isUpdating}
+            accessibilityRole="button"
+            accessibilityLabel={t('profile:changePhotoTitle')}
           >
-            {user.avatarPath ? (
-              <Image source={{ uri: user.avatarPath }} style={{ width: 80, height: 80 }} contentFit="cover" />
-            ) : (
-              <Text variant="title" color="onPrimary">
-                {user.firstName.charAt(0).toUpperCase()}
+            <View
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: radii.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.primary,
+                overflow: 'hidden',
+                opacity: avatar.isUpdating ? 0.5 : 1,
+              }}
+            >
+              {user.avatarPath ? (
+                <Image source={{ uri: user.avatarPath }} style={{ width: 80, height: 80 }} contentFit="cover" />
+              ) : (
+                <Text variant="title" color="onPrimary">
+                  {user.firstName.charAt(0).toUpperCase()}
+                </Text>
+              )}
+            </View>
+          </Pressable>
+          {avatar.avatarError && (
+            <Text variant="caption" color="danger" style={{ marginTop: spacing.sm }}>
+              {avatar.avatarError}
+            </Text>
+          )}
+          <Text variant="title" style={{ marginTop: spacing.md }}>
+            {user.firstName}
+          </Text>
+          <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
+            {t(`enums:fitnessLevel.${user.fitnessLevel}`)} · {t(`enums:goal.${user.goal}`)}
+          </Text>
+        </View>
+
+        <Metric variant="hero" value={totalWorkouts} label={t('profile:workoutsDone')} />
+
+        {/* Progress entry point (HANDOFF.md Profile hierarchy #3) — deliberately
+            more prominent than the plain Training/Body rows below, since it's
+            earned product value rather than static settings. */}
+        <View style={{ marginTop: spacing.xl }}>
+          <TrendsEntryCard
+            title={t('profile:trends.title')}
+            subtitle={t('profile:trends.hint')}
+            onPress={() => router.push('/profile/trends')}
+          />
+        </View>
+
+        <View style={{ marginTop: spacing.xl }}>
+          <SectionHeader label={t('profile:sectionTraining')} />
+          <ListGroup>
+            <ListRow
+              title={<Text color="textSecondary">{t('common:goal')}</Text>}
+              trailing={<Text variant="bodyStrong">{t(`enums:goal.${user.goal}`)}</Text>}
+            />
+            <ListRow
+              title={<Text color="textSecondary">{t('common:fitnessLevel')}</Text>}
+              trailing={<Text variant="bodyStrong">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>}
+            />
+            <ListRow
+              title={<Text color="textSecondary">{t('profile:equipment')}</Text>}
+              trailing={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                  {!equipment.isLoading && (
+                    <Text variant="bodyStrong">
+                      {equipment.selected.size}/{equipment.options.length}
+                    </Text>
+                  )}
+                  <ChevronIcon size={18} color={colors.textTertiary} />
+                </View>
+              }
+              onPress={() => router.push('/profile/equipment')}
+            />
+          </ListGroup>
+        </View>
+
+        <View style={{ marginTop: spacing.xl }}>
+          <SectionHeader label={t('profile:sectionBody')} />
+          <ListGroup>
+            <ListRow
+              title={<Text color="textSecondary">{t('common:heightCm')}</Text>}
+              trailing={
+                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                  {user.heightCm}
+                </Text>
+              }
+            />
+            <ListRow
+              title={<Text color="textSecondary">{t('common:weightKg')}</Text>}
+              trailing={
+                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                  {user.weightKg}
+                </Text>
+              }
+            />
+            <ListRow
+              title={<Text color="textSecondary">{t('common:age')}</Text>}
+              trailing={
+                <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                  {calculateAge(user.birthDate)}
+                </Text>
+              }
+            />
+            <ListRow
+              title={<Text color="textSecondary">{t('common:gender')}</Text>}
+              trailing={<Text variant="bodyStrong">{t(`enums:gender.${user.gender}`)}</Text>}
+            />
+          </ListGroup>
+        </View>
+
+        <View style={{ marginTop: spacing.xl }}>
+          <SectionHeader label={t('profile:sectionSettings')} />
+          <ListGroup>
+            <View style={{ paddingHorizontal: spacing.md + 2, paddingVertical: spacing.md }}>
+              <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+                {t('profile:language')}
               </Text>
-            )}
-          </View>
-        </Pressable>
-        {avatar.avatarError && (
-          <Text variant="caption" color="danger" style={{ marginTop: spacing.sm }}>
-            {avatar.avatarError}
+              <SegmentedControl
+                options={LANGUAGE_OPTIONS}
+                value={i18n.language as SupportedLanguage}
+                onChange={setAppLanguage}
+              />
+            </View>
+            <ListRow
+              title={t('profile:editProfile')}
+              trailing={<ChevronIcon size={18} color={colors.textTertiary} />}
+              onPress={editor.startEditing}
+            />
+          </ListGroup>
+        </View>
+
+        {deletion.deleteError && (
+          <Text color="danger" style={{ marginTop: spacing.lg }}>
+            {deletion.deleteError}
           </Text>
         )}
-        <Text variant="title" style={{ marginTop: spacing.md }}>
-          {user.firstName}
-        </Text>
-        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
-          {t(`enums:fitnessLevel.${user.fitnessLevel}`)} · {t(`enums:goal.${user.goal}`)}
-        </Text>
-      </View>
 
-      <Metric variant="hero" value={totalWorkouts} label={t('profile:workoutsDone')} />
+        <Pressable
+          onPress={confirmDelete}
+          disabled={deletion.isDeleting}
+          style={[
+            { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.xl },
+            deletion.isDeleting && { opacity: 0.5 },
+          ]}
+        >
+          <Text variant="caption" style={{ color: colors.danger }}>
+            {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
+          </Text>
+        </Pressable>
 
-      {/* Progress entry point (HANDOFF.md Profile hierarchy #3) — deliberately
-          more prominent than the plain Training/Body rows below, since it's
-          earned product value rather than static settings. */}
-      <View style={{ marginTop: spacing.xl }}>
-        <TrendsEntryCard
-          title={t('profile:trends.title')}
-          subtitle={t('profile:trends.hint')}
-          onPress={() => router.push('/profile/trends')}
-        />
-      </View>
+        <Pressable
+          onPress={() => historyExportSheetRef.current?.expand()}
+          disabled={historyExport.isExporting}
+          style={[
+            { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.sm },
+            historyExport.isExporting && { opacity: 0.5 },
+          ]}
+        >
+          <Text variant="caption" color="textSecondary">
+            {historyExport.isExporting ? t('common:saving') : t('profile:historyExport.button')}
+          </Text>
+        </Pressable>
+      </Screen>
 
-      <View style={{ marginTop: spacing.xl }}>
-        <SectionHeader label={t('profile:sectionTraining')} />
-        <ListGroup>
-          <ListRow
-            title={<Text color="textSecondary">{t('common:goal')}</Text>}
-            trailing={<Text variant="bodyStrong">{t(`enums:goal.${user.goal}`)}</Text>}
-          />
-          <ListRow
-            title={<Text color="textSecondary">{t('common:fitnessLevel')}</Text>}
-            trailing={<Text variant="bodyStrong">{t(`enums:fitnessLevel.${user.fitnessLevel}`)}</Text>}
-          />
-          <ListRow
-            title={<Text color="textSecondary">{t('profile:equipment')}</Text>}
-            trailing={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                {!equipment.isLoading && (
-                  <Text variant="bodyStrong">
-                    {equipment.selected.size}/{equipment.options.length}
-                  </Text>
-                )}
-                <ChevronIcon size={18} color={colors.textTertiary} />
-              </View>
-            }
-            onPress={() => router.push('/profile/equipment')}
-          />
-        </ListGroup>
-      </View>
-
-      <View style={{ marginTop: spacing.xl }}>
-        <SectionHeader label={t('profile:sectionBody')} />
-        <ListGroup>
-          <ListRow
-            title={<Text color="textSecondary">{t('common:heightCm')}</Text>}
-            trailing={
-              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-                {user.heightCm}
-              </Text>
-            }
-          />
-          <ListRow
-            title={<Text color="textSecondary">{t('common:weightKg')}</Text>}
-            trailing={
-              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-                {user.weightKg}
-              </Text>
-            }
-          />
-          <ListRow
-            title={<Text color="textSecondary">{t('common:age')}</Text>}
-            trailing={
-              <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-                {calculateAge(user.birthDate)}
-              </Text>
-            }
-          />
-          <ListRow
-            title={<Text color="textSecondary">{t('common:gender')}</Text>}
-            trailing={<Text variant="bodyStrong">{t(`enums:gender.${user.gender}`)}</Text>}
-          />
-        </ListGroup>
-      </View>
-
-      <View style={{ marginTop: spacing.xl }}>
-        <SectionHeader label={t('profile:sectionSettings')} />
-        <ListGroup>
-          <View style={{ paddingHorizontal: spacing.md + 2, paddingVertical: spacing.md }}>
-            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
-              {t('profile:language')}
-            </Text>
-            <SegmentedControl
-              options={LANGUAGE_OPTIONS}
-              value={i18n.language as SupportedLanguage}
-              onChange={setAppLanguage}
-            />
-          </View>
-          <ListRow
-            title={t('profile:editProfile')}
-            trailing={<ChevronIcon size={18} color={colors.textTertiary} />}
-            onPress={editor.startEditing}
-          />
-        </ListGroup>
-      </View>
-
-      {deletion.deleteError && (
-        <Text color="danger" style={{ marginTop: spacing.lg }}>
-          {deletion.deleteError}
-        </Text>
-      )}
-
-      <Pressable
-        onPress={confirmDelete}
-        disabled={deletion.isDeleting}
-        style={[
-          { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.xl },
-          deletion.isDeleting && { opacity: 0.5 },
-        ]}
-      >
-        <Text variant="caption" style={{ color: colors.danger }}>
-          {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-        </Text>
-      </Pressable>
-    </Screen>
+      <HistoryExportSheet
+        ref={historyExportSheetRef}
+        isExporting={historyExport.isExporting}
+        error={historyExport.exportError}
+        onSubmit={handleHistoryExportSubmit}
+      />
+    </View>
   );
 }
 
