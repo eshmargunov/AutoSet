@@ -169,8 +169,6 @@ export default function WorkoutsScreen() {
     <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
       <AppBar
         subtitle={t(`home:greeting.${getGreetingKey(new Date())}`)}
-        title={t('home:today')}
-        titleVariant="pageTitle"
         rightAction={
           showRefreshingIndicator ? (
             <ActivityIndicator size="small" color={colors.textSecondary} accessibilityLabel={t('home:refreshing')} />

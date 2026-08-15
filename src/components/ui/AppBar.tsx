@@ -41,16 +41,18 @@ export function AppBar({ title, subtitle, titleVariant = 'title', back, onBack, 
       )}
       <View style={hasSubtitle ? { flex: 1, paddingHorizontal: back ? spacing.sm : 0 } : { flex: 1, alignItems: 'center' }}>
         {centerSlot ??
-          (title ? (
+          (title || subtitle ? (
             <>
               {subtitle && (
                 <Text variant="caption" color="textSecondary">
                   {subtitle}
                 </Text>
               )}
-              <Text variant={titleVariant} numberOfLines={1} style={hasSubtitle ? { marginTop: 2 } : undefined}>
-                {title}
-              </Text>
+              {title && (
+                <Text variant={titleVariant} numberOfLines={1} style={hasSubtitle ? { marginTop: 2 } : undefined}>
+                  {title}
+                </Text>
+              )}
             </>
           ) : null)}
       </View>
