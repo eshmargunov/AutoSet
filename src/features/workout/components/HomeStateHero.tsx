@@ -1,4 +1,6 @@
+import type BottomSheet from '@gorhom/bottom-sheet';
 import { Image, type ImageSource } from 'expo-image';
+import { useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -15,6 +17,8 @@ import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { orderMuscleNamesByStatus } from '../muscleHeatmap';
 import type { NextRotationPreview } from '../hooks/useHomeWorkout';
 import type { RotationKey } from '../rotation';
+import type { RestDaysByRotationKey } from '../rotationExplanation';
+import { WhyRotationSheet } from './WhyRotationSheet';
 import { WorkoutHighlight } from './WorkoutHighlight';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
@@ -42,6 +46,13 @@ type Props = {
   gender: Gender | null;
   isStarting: boolean;
   language: string;
+  // "Why this workout" sheet data (design_handoff_algo_why_rotation) —
+  // derived from `history` via useRotationExplanation on the Home screen,
+  // not recomputed here. Only read by the ready/deload_suggested/
+  // deload_active cases (RotationHeroCard), which are the only ones with a
+  // rotation to explain.
+  lastRotationKey: RotationKey | null;
+  restDaysByRotationKey: RestDaysByRotationKey;
   // Starts a fresh session, or resumes the in-progress one — Home's existing
   // handlePress already branches on that internally, so every state that
   // leads to "get me into a workout" shares this one callback.
@@ -65,6 +76,8 @@ export function HomeStateHero({
   gender,
   isStarting,
   language,
+  lastRotationKey,
+  restDaysByRotationKey,
   onPress,
   onStartAdjusted,
   onDismissDeload,
@@ -76,7 +89,14 @@ export function HomeStateHero({
   switch (state.type) {
     case 'ready':
       return (
-        <RotationHeroCard rotation={state.rotation} gender={gender} t={t}>
+        <RotationHeroCard
+          rotation={state.rotation}
+          gender={gender}
+          t={t}
+          language={language}
+          lastRotationKey={lastRotationKey}
+          restDaysByRotationKey={restDaysByRotationKey}
+        >
           <View style={{ marginTop: spacing.lg }}>
             <Button label={isStarting ? t('home:starting') : t('home:startWorkout')} onPress={onPress} disabled={isStarting} />
           </View>
@@ -90,6 +110,9 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
+          language={language}
+          lastRotationKey={lastRotationKey}
+          restDaysByRotationKey={restDaysByRotationKey}
           titleOverride={t('home:hero.deloadSuggestedTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           message={t('home:hero.deloadSuggestedMessage')}
         >
@@ -119,6 +142,9 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
+          language={language}
+          lastRotationKey={lastRotationKey}
+          restDaysByRotationKey={restDaysByRotationKey}
           titleOverride={t('home:hero.deloadActiveTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           caption={t('home:hero.deloadActiveCaption')}
           message={t('home:hero.deloadActiveMessage', {
@@ -183,9 +209,9 @@ export function HomeStateHero({
             {tCount(t, language, 'workout:setsCount', stats.totalSets)} ·{' '}
             {Math.round(stats.totalVolumeKg).toLocaleString(language)} {t('common:kg')}
           </Text>
-          {state.highlight && (
+          {state.highlights.length > 0 && (
             <View style={{ marginTop: spacing.md }}>
-              <WorkoutHighlight highlight={state.highlight} />
+              <WorkoutHighlight highlights={state.highlights} />
             </View>
           )}
           <Pressable
@@ -241,6 +267,9 @@ type RotationHeroCardProps = {
   rotation: NextRotationPreview;
   gender: Gender | null;
   t: TFunc;
+  language: string;
+  lastRotationKey: RotationKey | null;
+  restDaysByRotationKey: RestDaysByRotationKey;
   titleOverride?: string;
   caption?: string;
   message?: string;
@@ -251,8 +280,20 @@ type RotationHeroCardProps = {
 // muscle summary, gendered image. deload variants swap in a different
 // title/caption/message but keep the same card so "today" never reads as a
 // jump-cut to a different UI, just a different message on the same surface.
-function RotationHeroCard({ rotation, gender, t, titleOverride, caption, message, children }: RotationHeroCardProps) {
+function RotationHeroCard({
+  rotation,
+  gender,
+  t,
+  language,
+  lastRotationKey,
+  restDaysByRotationKey,
+  titleOverride,
+  caption,
+  message,
+  children,
+}: RotationHeroCardProps) {
   const heroImage = gender ? HERO_IMAGES[gender][rotation.key] : undefined;
+  const whySheetRef = useRef<BottomSheet>(null);
 
   return (
     <View
@@ -280,6 +321,42 @@ function RotationHeroCard({ rotation, gender, t, titleOverride, caption, message
           />
         </View>
       )}
+
+      {/* Deliberately the quietest element on the card — not a filled
+          button, doesn't compete with the number/title/primary action (see
+          design_handoff_algo_why_rotation/README.md). hitSlop brings the
+          tap target to 44px despite the visual mark staying tiny. */}
+      <Pressable
+        onPress={() => whySheetRef.current?.expand()}
+        hitSlop={14}
+        accessibilityRole="button"
+        accessibilityLabel={t('home:whyThisWorkout')}
+        style={{
+          position: 'absolute',
+          top: spacing.md,
+          right: spacing.md,
+          zIndex: 1,
+          width: 17,
+          height: 17,
+          borderRadius: radii.pill,
+          borderWidth: 1,
+          borderColor: colors.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text variant="micro" color="textSecondary" style={{ fontWeight: '700', lineHeight: 12 }}>
+          ?
+        </Text>
+      </Pressable>
+
+      <WhyRotationSheet
+        ref={whySheetRef}
+        nextKey={rotation.key}
+        lastKey={lastRotationKey}
+        restDaysByKey={restDaysByRotationKey}
+        language={language}
+      />
 
       <View style={{ padding: spacing.lg + 2 }}>
         <View style={heroImage ? { maxWidth: '58%' } : undefined}>

@@ -20,7 +20,7 @@ import {
   getLikedExerciseIds,
   getMuscleGroupRecoveryContext,
   getWeeklyVolumeByMuscleGroup,
-  getWorkoutHighlight,
+  getWorkoutHighlights,
   getWorkoutHistoryExport,
   getWorkoutSession,
   logSet,
@@ -746,7 +746,7 @@ describe('workout/api', () => {
     });
   });
 
-  // excludeSessionId exists specifically for getWorkoutHighlight (below):
+  // excludeSessionId exists specifically for getWorkoutHighlights (below):
   // once a session is marked 'completed', getExercisePr/getLastPerformance
   // would otherwise "beat themselves" using their own just-logged sets.
   describe('getExercisePr / getLastPerformance excludeSessionId', () => {
@@ -783,7 +783,7 @@ describe('workout/api', () => {
     });
   });
 
-  describe('getWorkoutHighlight', () => {
+  describe('getWorkoutHighlights', () => {
     test('a session that beats the prior PR surfaces a personal_best highlight', async () => {
       const userId = await insertUser();
       const muscleGroupIds = await insertMuscleGroups(['back']);
@@ -810,8 +810,54 @@ describe('workout/api', () => {
       await db.insert(sets).values({ workoutExerciseId: we.id, setNumber: 1, weight: 55, reps: 10, completedAt: new Date() });
 
       const detail = await getWorkoutSession(session.id);
-      const highlight = await getWorkoutHighlight(userId, detail!);
-      expect(highlight).toEqual({ type: 'personal_best', exerciseId, exerciseName: expect.any(String), weightKg: 55, deltaKg: 5 });
+      const highlights = await getWorkoutHighlights(userId, detail!);
+      expect(highlights).toEqual([{ type: 'personal_best', exerciseId, exerciseName: expect.any(String), weightKg: 55, deltaKg: 5 }]);
+    });
+
+    test('a session that PRs two different exercises surfaces a highlight for each, largest delta first', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['back']);
+      const [exerciseIdA, exerciseIdB] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 2);
+
+      const [priorSession] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(2024, 0, 1), endedAt: new Date(2024, 0, 1), status: 'completed' })
+        .returning();
+      const [priorWeA, priorWeB] = await db
+        .insert(workoutExercises)
+        .values([
+          { sessionId: priorSession.id, exerciseId: exerciseIdA, position: 0, targetSets: 1, targetReps: 10, completed: true },
+          { sessionId: priorSession.id, exerciseId: exerciseIdB, position: 1, targetSets: 1, targetReps: 10, completed: true },
+        ])
+        .returning();
+      await db.insert(sets).values([
+        { workoutExerciseId: priorWeA.id, setNumber: 1, weight: 50, reps: 10, completedAt: new Date(2024, 0, 1) },
+        { workoutExerciseId: priorWeB.id, setNumber: 1, weight: 30, reps: 10, completedAt: new Date(2024, 0, 1) },
+      ]);
+
+      const [session] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(), endedAt: new Date(), status: 'completed' })
+        .returning();
+      const [weA, weB] = await db
+        .insert(workoutExercises)
+        .values([
+          { sessionId: session.id, exerciseId: exerciseIdA, position: 0, targetSets: 1, targetReps: 10, completed: true },
+          { sessionId: session.id, exerciseId: exerciseIdB, position: 1, targetSets: 1, targetReps: 10, completed: true },
+        ])
+        .returning();
+      // A's delta (+5) is smaller than B's (+10), so B should sort first.
+      await db.insert(sets).values([
+        { workoutExerciseId: weA.id, setNumber: 1, weight: 55, reps: 10, completedAt: new Date() },
+        { workoutExerciseId: weB.id, setNumber: 1, weight: 40, reps: 10, completedAt: new Date() },
+      ]);
+
+      const detail = await getWorkoutSession(session.id);
+      const highlights = await getWorkoutHighlights(userId, detail!);
+      expect(highlights).toEqual([
+        { type: 'personal_best', exerciseId: exerciseIdB, exerciseName: expect.any(String), weightKg: 40, deltaKg: 10 },
+        { type: 'personal_best', exerciseId: exerciseIdA, exerciseName: expect.any(String), weightKg: 55, deltaKg: 5 },
+      ]);
     });
 
     test('a session with no PR/progression and no history falls back to consistency once the weekly goal is met', async () => {
@@ -836,15 +882,17 @@ describe('workout/api', () => {
 
       const lastSessionId = sessionIds[sessionIds.length - 1];
       const detail = await getWorkoutSession(lastSessionId);
-      const highlight = await getWorkoutHighlight(userId, detail!);
-      expect(highlight).toEqual({
-        type: 'consistency',
-        workoutsThisWeek: MUSCLE_GROUP_ROTATION.length,
-        goalPerWeek: MUSCLE_GROUP_ROTATION.length,
-      });
+      const highlights = await getWorkoutHighlights(userId, detail!);
+      expect(highlights).toEqual([
+        {
+          type: 'consistency',
+          workoutsThisWeek: MUSCLE_GROUP_ROTATION.length,
+          goalPerWeek: MUSCLE_GROUP_ROTATION.length,
+        },
+      ]);
     });
 
-    test('nothing meaningful happened -> null, not a placeholder', async () => {
+    test('nothing meaningful happened -> empty array, not a placeholder', async () => {
       const userId = await insertUser();
       const muscleGroupIds = await insertMuscleGroups(['back']);
       const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 1);
@@ -860,7 +908,7 @@ describe('workout/api', () => {
       await db.insert(sets).values({ workoutExerciseId: we.id, setNumber: 1, weight: 40, reps: 10, completedAt: new Date() });
 
       const detail = await getWorkoutSession(session.id);
-      expect(await getWorkoutHighlight(userId, detail!)).toBeNull();
+      expect(await getWorkoutHighlights(userId, detail!)).toEqual([]);
     });
   });
 

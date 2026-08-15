@@ -320,6 +320,7 @@ export default function WorkoutScreen() {
         {!isReadOnly && activeExercise && (
           <Animated.View layout={LinearTransition} style={{ marginTop: spacing.xl }}>
             <ActiveExerciseCard
+              key={activeExercise.id}
               ref={activeCardRef}
               workoutExercise={activeExercise}
               user={user}
@@ -352,7 +353,17 @@ export default function WorkoutScreen() {
                 );
               }}
               onUndoLastSet={() => undoLastSet(activeExercise.id)}
-              onToggleCompleted={(completed) => toggleCompleted(activeExercise.id, completed)}
+              onToggleCompleted={async (completed) => {
+                await toggleCompleted(activeExercise.id, completed);
+                // A manual jump (tapping an "Up next"/"Completed" row) pins
+                // this exercise as active regardless of its completed flag
+                // (see activeIndex above) — once it's actually done, release
+                // the pin so activeIndex falls back to auto-picking the next
+                // incomplete exercise instead of staying stuck here.
+                if (completed && manualActiveId === activeExercise.id) {
+                  setManualActiveId(null);
+                }
+              }}
             />
           </Animated.View>
         )}
@@ -880,13 +891,29 @@ function WeightHero({ weight, step, layout, onChange }: WeightHeroProps) {
   // keyboardType="decimal-pad" only picks which software keyboard shows —
   // it does nothing to block a hardware keyboard, autofill, or paste, so
   // non-numeric characters have to be stripped here on every keystroke.
+  // Also pushes each valid keystroke straight up via onChange (not just on
+  // blur/submit in commitEdit below) — the pinned bottom "Finish set" button
+  // reads `weight` through a ref (activeCardRef.current?.finishSet()) rather
+  // than through this TextInput's own blur handler, and RN doesn't guarantee
+  // that blur fires before that button's onPress. Waiting for blur to commit
+  // meant a typed value could be silently dropped in favor of the pre-edit
+  // weight if the user tapped "Finish set" without first tapping away from
+  // the field. Keeping `weight` live avoids depending on that ordering.
   function handleDraftChange(text: string) {
-    setDraft(sanitizeWeightInput(text));
+    const sanitized = sanitizeWeightInput(text);
+    setDraft(sanitized);
+    const normalized = sanitized.trim().replace(',', '.');
+    const parsed = Number(normalized);
+    if (normalized !== '' && Number.isFinite(parsed) && parsed >= 0) {
+      onChange(parsed);
+    }
   }
 
   // Free-form entry isn't snapped to `step` — the stepper buttons stay
   // 2.5kg-quantized, but a typed value (e.g. a machine's odd increments)
-  // should be kept exactly as entered.
+  // should be kept exactly as entered. Mainly just exits edit mode now that
+  // handleDraftChange already commits valid values live; still re-runs the
+  // same parse so a value left incomplete (trailing ".") settles correctly.
   function commitEdit() {
     const normalized = draft.trim().replace(',', '.');
     const parsed = Number(normalized);

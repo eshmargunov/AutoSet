@@ -370,14 +370,28 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
          "Start adjusted workout" now calls `acceptDeload` before starting,
          so the volume/weight reduction the label promises actually applies
          (previously the deload only took effect once separately accepted).
-       - **`getWorkoutHighlight`** (`src/features/workout/highlight.ts` +
-         `api.ts`) — one earned highlight per finished session (personal
-         best beats progression beats consistency beats nothing), shared
+       - **`getWorkoutHighlights`** (`src/features/workout/highlight.ts` +
+         `api.ts`) — earned highlight(s) per finished session (personal
+         bests beat progressions beat consistency beats nothing), shared
          verbatim by the Summary screen and Home's `completed_today` state
          via `WorkoutHighlight.tsx`. The consistency case only fires on the
          exact session that crosses the weekly goal (`===`, not `>=`) — a
          reward earned once, not a standing state for every remaining
          session that week.
+         - **Carousel for multiple wins (2026-08-15, same-day follow-up)** —
+           originally collapsed to a single highlight even when e.g. two
+           exercises PR'd in the same session (only the larger delta showed,
+           the second PR was silently dropped from this UI). `selectHighlight`
+           → `selectHighlights` now keeps every candidate *within* the
+           winning tier (all PRs, or all progressions, or the one
+           consistency note), sorted by delta descending, instead of
+           reducing to the single largest. `WorkoutHighlight.tsx` renders a
+           single static card when there's exactly one highlight (unchanged
+           look), or a swipeable `ScrollView`/`pagingEnabled` carousel with
+           dot indicators when there are several — no new dependency added.
+           Verified via typecheck/lint/unit tests only (`highlight.test.ts`,
+           `workoutApi.test.ts` — including a new two-exercises-PR-in-one-
+           session case); not yet re-confirmed on a real device.
        - **Active workout screen**: the current set now outranks the
          exercise counter in the `AppBar` (was reversed); completed
          exercises recede behind a "N completed" toggle instead of sitting
@@ -418,8 +432,9 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        - New pure/DB-free tests (`homeState.test.ts`, `highlight.test.ts`,
          `progressOverview.test.ts`) plus `workoutApi.test.ts` coverage for
          the new `excludeSessionId` param on `getExercisePr`/
-         `getLastPerformance` and for `getWorkoutHighlight` against a real
-         in-memory DB — 336 tests, typecheck, and lint all pass.
+         `getLastPerformance` and for `getWorkoutHighlights` against a real
+         in-memory DB — 328 tests (22 suites), typecheck, and lint all pass
+         as of the carousel follow-up above.
        **On-device verification (2026-08-15):** a full pass confirmed on the
        Android emulator — Home's `ready`/`in_progress`/`completed_today`
        states, the active-workout screen's working→rest→working bottom-bar

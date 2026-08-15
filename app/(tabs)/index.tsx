@@ -17,6 +17,7 @@ import { HomeStateHero } from '@/features/workout/components/HomeStateHero';
 import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useHomeState } from '@/features/workout/hooks/useHomeState';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
+import { useRotationExplanation } from '@/features/workout/hooks/useRotationExplanation';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
@@ -115,6 +116,7 @@ export default function WorkoutsScreen() {
   const { inProgressSessionId, history, nextRotation, isStarting, isRefreshing, start } = useHomeWorkout(user?.id);
   const showRefreshingIndicator = useDelayedFlag(isRefreshing, REFRESH_INDICATOR_DELAY_MS);
   const deload = useDeloadStatus(user?.id);
+  const { lastKey: lastRotationKey, restDaysByKey: restDaysByRotationKey } = useRotationExplanation(history);
 
   const weekGroups = useMemo(() => groupHistoryByWeek(history), [history]);
   // Only the most-recent week (whichever one is first, per the desc-sorted
@@ -181,6 +183,8 @@ export default function WorkoutsScreen() {
         gender={user?.gender ?? null}
         isStarting={isStarting}
         language={i18n.language}
+        lastRotationKey={lastRotationKey}
+        restDaysByRotationKey={restDaysByRotationKey}
         onPress={handlePress}
         onStartAdjusted={handleStartAdjusted}
         onDismissDeload={deload.dismiss}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { getWorkoutHighlight, getWorkoutSession } from '../api';
+import { getWorkoutHighlights, getWorkoutSession } from '../api';
 import type { DeloadStatus } from '../deload';
 import type { HomeState } from '../homeState';
 import { isSessionCompletedToday, selectHomeStateType } from '../homeState';
@@ -68,7 +68,7 @@ export function useHomeState(input: UseHomeStateInput): HomeState {
         const detail = await getWorkoutSession(completedToday.id);
         if (cancelled || !detail) return;
         const stats = getSessionStats(detail);
-        const highlight = await getWorkoutHighlight(userId, detail);
+        const highlights = await getWorkoutHighlights(userId, detail);
         if (cancelled) return;
         setState({
           type: 'completed_today',
@@ -77,7 +77,7 @@ export function useHomeState(input: UseHomeStateInput): HomeState {
           durationMinutes: stats.durationMinutes,
           totalSets: stats.totalSets,
           totalVolumeKg: stats.totalVolumeKg,
-          highlight,
+          highlights,
         });
         return;
       }

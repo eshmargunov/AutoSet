@@ -5,7 +5,7 @@
 // ageSetAdjustment — see ALGORITHM.md §1d/§1e). A birthday-boundary bug here
 // would silently shift every one of those thresholds by up to a year.
 
-import { calculateAge, getWeekStart, isSameDay } from '../src/utils/date';
+import { calculateAge, daysAgo, getWeekStart, isSameDay } from '../src/utils/date';
 
 describe('calculateAge', () => {
   test('a birthday that already happened this year counts the current year', () => {
@@ -66,5 +66,21 @@ describe('isSameDay', () => {
 
   test('different calendar days are not the same day', () => {
     expect(isSameDay(new Date(2024, 5, 17), new Date(2024, 5, 18))).toBe(false);
+  });
+});
+
+describe('daysAgo', () => {
+  test('the same calendar day is 0, regardless of time of day', () => {
+    expect(daysAgo(new Date(2024, 5, 17, 8, 0), new Date(2024, 5, 17, 23, 59))).toBe(0);
+  });
+
+  test('yesterday is 1, even across a late-night boundary', () => {
+    // 11pm to 1am the next day is a 1-day calendar gap despite being only
+    // two hours apart — a raw ms/86400000 division would round this to 0.
+    expect(daysAgo(new Date(2024, 5, 17, 23, 0), new Date(2024, 5, 18, 1, 0))).toBe(1);
+  });
+
+  test('counts whole calendar days for dates further apart', () => {
+    expect(daysAgo(new Date(2024, 5, 10), new Date(2024, 5, 15))).toBe(5);
   });
 });

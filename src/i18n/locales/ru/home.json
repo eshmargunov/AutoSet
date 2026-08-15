@@ -17,6 +17,7 @@
   "exerciseRange": "5–7 упражнений",
   "autoSelected": "подобрано автоматически",
   "viewPlan": "Посмотреть план",
+  "whyThisWorkout": "Почему эта тренировка",
   "weeklyFrequency": "На этой неделе",
   "weeklyProgress": "{{done}} из {{total}}",
   "volumeUnit": "кг объём",
@@ -47,6 +48,20 @@
     "deloadActiveTitle": "{{rotation}} · скорректировано",
     "deloadActiveCaption": "Меньше объём · Те же движения",
     "deloadActiveMessage": "Разгрузочная неделя активна до {{date}}."
+  },
+  "why": {
+    "title": "Почему сегодня {{rotation}}",
+    "leadWithLast": "Тренировки идут по кругу {{cycle}}. Прошлый раз был {{last}} — значит дальше {{next}}.",
+    "leadFirst": "Тренировки идут по кругу {{cycle}}. Начнём с {{next}}.",
+    "restHeader": "Заодно успела отдохнуть",
+    "notTrainedYet": "ещё не было",
+    "today": "сегодня",
+    "yesterday": "вчера",
+    "daysAgo_one": "{{count}} день назад",
+    "daysAgo_few": "{{count}} дня назад",
+    "daysAgo_many": "{{count}} дней назад",
+    "daysAgo_other": "{{count}} дня назад",
+    "footnote": "Хочешь другое? Начни любую группу — круг сдвинется от неё."
   },
   "weekday": {
     "mon": "Пн",

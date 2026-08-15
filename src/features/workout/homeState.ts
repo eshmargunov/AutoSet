@@ -37,7 +37,7 @@ export type HomeState =
       durationMinutes: number;
       totalSets: number;
       totalVolumeKg: number;
-      highlight: WorkoutHighlightData | null;
+      highlights: WorkoutHighlightData[];
     }
   | { type: 'neutral' };
 

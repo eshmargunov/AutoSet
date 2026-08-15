@@ -42,7 +42,7 @@ const noRawDesignValues = [
 
 module.exports = [
   {
-    ignores: ['dist/*', '.expo/*', 'drizzle/*', '**/*.generated.ts', 'design_handoff_exercises_tab/*'],
+    ignores: ['dist/*', '.expo/*', 'drizzle/*', '**/*.generated.ts'],
   },
   ...expoConfig,
   {

@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { WorkoutFeedback } from '@/features/workout/api';
-import { getWorkoutHighlight } from '@/features/workout/api';
+import { getWorkoutHighlights } from '@/features/workout/api';
 import { WorkoutHighlight } from '@/features/workout/components/WorkoutHighlight';
 import type { WorkoutHighlightData } from '@/features/workout/highlight';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
@@ -35,17 +35,17 @@ export default function WorkoutSummaryScreen() {
   const router = useRouter();
   const { user } = useCurrentUser();
   const { session, isLoading, setFeedback } = useWorkoutSession(sessionId);
-  const [highlight, setHighlight] = useState<WorkoutHighlightData | null>(null);
+  const [highlights, setHighlights] = useState<WorkoutHighlightData[]>([]);
 
   // Computed once the session is loaded and completed — same
-  // getWorkoutHighlight the Home screen's completed_today state reuses, so
-  // the two never disagree about what today's win was (see
+  // getWorkoutHighlights the Home screen's completed_today state reuses, so
+  // the two never disagree about what today's win(s) were (see
   // src/features/workout/highlight.ts).
   useEffect(() => {
     if (!user || !session || session.status !== 'completed') return;
     let cancelled = false;
-    getWorkoutHighlight(user.id, session).then((result) => {
-      if (!cancelled) setHighlight(result);
+    getWorkoutHighlights(user.id, session).then((result) => {
+      if (!cancelled) setHighlights(result);
     });
     return () => {
       cancelled = true;
@@ -110,9 +110,9 @@ export default function WorkoutSummaryScreen() {
         <Metric label={t('workout:summary.setsLabel')} value={totalSets} />
       </View>
 
-      {highlight && (
+      {highlights.length > 0 && (
         <View style={{ marginBottom: spacing.xl }}>
-          <WorkoutHighlight highlight={highlight} />
+          <WorkoutHighlight highlights={highlights} />
         </View>
       )}
 
