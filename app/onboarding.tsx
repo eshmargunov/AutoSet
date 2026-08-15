@@ -1,3 +1,4 @@
+import { Image, type ImageSource } from 'expo-image';
 import { useRef, useState } from 'react';
 import {
   Pressable,
@@ -9,7 +10,6 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { BarbellIcon } from '@/components/ui/BarbellIcon';
 import { Button } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { CloseIcon } from '@/components/ui/CloseIcon';
@@ -320,6 +320,12 @@ function StepDots({ step, total }: { step: number; total: number }) {
   );
 }
 
+// Same mint-accent illustration set as the explainer carousel, trimmed the
+// same way (see EXPLAINER_KEYS above) — the welcome screen's own hero shot,
+// shown once before the form wall.
+const WELCOME_HERO_IMAGE: ImageSource = require('../assets/onboarding/welcome-hero.webp');
+const WELCOME_HERO_ASPECT_RATIO = 1.1704;
+
 // Sells the "auto-picks everything" value proposition before the form wall,
 // and lets the user pick a language first — the first thing a brand-new user
 // needs, before anything else asks them for input.
@@ -334,19 +340,11 @@ function WelcomeScreen({ onBegin }: { onBegin: () => void }) {
         </View>
 
         <View style={{ alignItems: 'center' }}>
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: radii.card,
-              backgroundColor: colors.primary,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: spacing.xl,
-            }}
-          >
-            <BarbellIcon size={28} color={colors.onPrimary} />
-          </View>
+          <Image
+            source={WELCOME_HERO_IMAGE}
+            style={{ width: 240, aspectRatio: WELCOME_HERO_ASPECT_RATIO, marginBottom: spacing.xl }}
+            contentFit="contain"
+          />
           <Text variant="display" style={{ textAlign: 'center', marginBottom: spacing.md }}>
             {t('onboarding:welcomeTitle')}
           </Text>
@@ -411,13 +409,22 @@ function LanguageToggle() {
 }
 
 // Explicit literal keys (rather than a template-string lookup) so this stays
-// type-checked against onboarding.json's closed key set.
+// type-checked against onboarding.json's closed key set. Illustrations come
+// from autoset_onboarding_handoff_v2 (mint-accent, no baked-in text), trimmed
+// of their transparent 1:1 canvas down to each composition's actual content
+// box (see scripts' one-off trim step) — the source art is a wide horizontal
+// scene on a square canvas, so rendering the untrimmed square left most of
+// the box empty. aspectRatio is each trimmed image's own width/height, baked
+// in rather than measured at runtime, so every slide can size off a shared
+// EXPLAINER_IMAGE_WIDTH without a layout jump while the image decodes.
 const EXPLAINER_KEYS = [
-  { emoji: 'explainer1Emoji', title: 'explainer1Title', body: 'explainer1Body' },
-  { emoji: 'explainer2Emoji', title: 'explainer2Title', body: 'explainer2Body' },
-  { emoji: 'explainer3Emoji', title: 'explainer3Title', body: 'explainer3Body' },
-  { emoji: 'explainer4Emoji', title: 'explainer4Title', body: 'explainer4Body' },
-] as const;
+  { image: require('../assets/onboarding/auto-split.webp'), aspectRatio: 2.2826, title: 'explainer1Title', body: 'explainer1Body' },
+  { image: require('../assets/onboarding/exercise-selection.webp'), aspectRatio: 1.4634, title: 'explainer2Title', body: 'explainer2Body' },
+  { image: require('../assets/onboarding/weight-and-sets.webp'), aspectRatio: 1.5701, title: 'explainer3Title', body: 'explainer3Body' },
+  { image: require('../assets/onboarding/exercise-replacement.webp'), aspectRatio: 1.8834, title: 'explainer4Title', body: 'explainer4Body' },
+] as const satisfies readonly { image: ImageSource; aspectRatio: number; title: string; body: string }[];
+
+const EXPLAINER_IMAGE_WIDTH = 280;
 
 // Single swipeable carousel replacing the old 4 full-screen taps — see the
 // design audit's rationale: 4 sequential screens right after the form felt
@@ -468,19 +475,11 @@ function ExplainerCarousel({ onFinish }: { onFinish: () => void }) {
             key={index}
             style={{ width, alignItems: 'center', justifyContent: 'center', padding: spacing.xl }}
           >
-            <View
-              style={{
-                width: 84,
-                height: 84,
-                borderRadius: radii.pill,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.primaryMuted,
-                marginBottom: spacing.xl,
-              }}
-            >
-              <Text style={{ fontSize: 38 }}>{t(keys.emoji)}</Text>
-            </View>
+            <Image
+              source={keys.image}
+              style={{ width: EXPLAINER_IMAGE_WIDTH, aspectRatio: keys.aspectRatio, marginBottom: spacing.xl }}
+              contentFit="contain"
+            />
 
             <Text variant="display" style={{ textAlign: 'center', marginBottom: spacing.md }}>
               {t(keys.title)}
