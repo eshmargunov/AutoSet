@@ -1,4 +1,24 @@
-import { selectHomeStateType } from '../src/features/workout/homeState';
+import { isSessionCompletedToday, selectHomeStateType } from '../src/features/workout/homeState';
+
+describe('isSessionCompletedToday', () => {
+  test('a session that started and ended the same day counts as completed today', () => {
+    const session = { startedAt: new Date(2026, 7, 15, 18, 0), endedAt: new Date(2026, 7, 15, 18, 46) };
+    expect(isSessionCompletedToday(session, new Date(2026, 7, 15, 20, 0))).toBe(true);
+  });
+
+  test('a session started late and finished just after midnight counts as today relative to when it ended, not when it started', () => {
+    const session = { startedAt: new Date(2026, 7, 14, 23, 50), endedAt: new Date(2026, 7, 15, 0, 40) };
+    // "now" is shortly after finishing, on the day it ended — this must not
+    // read as yesterday's session (which would skip completed_today and
+    // show tomorrow's plan instead of the workout just finished).
+    expect(isSessionCompletedToday(session, new Date(2026, 7, 15, 0, 45))).toBe(true);
+  });
+
+  test('a session from a genuinely earlier day is not completed today', () => {
+    const session = { startedAt: new Date(2026, 7, 14, 18, 0), endedAt: new Date(2026, 7, 14, 18, 46) };
+    expect(isSessionCompletedToday(session, new Date(2026, 7, 15, 9, 0))).toBe(false);
+  });
+});
 
 describe('selectHomeStateType', () => {
   test('an in-progress session always wins, regardless of deload/completion', () => {

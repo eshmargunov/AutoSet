@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { isSameDay } from '@/utils/date';
-
 import { getWorkoutHighlight, getWorkoutSession } from '../api';
 import type { DeloadStatus } from '../deload';
 import type { HomeState } from '../homeState';
-import { selectHomeStateType } from '../homeState';
+import { isSessionCompletedToday, selectHomeStateType } from '../homeState';
 import { matchRotationKey } from '../rotation';
 import { getCurrentSetDisplay, getSessionStats } from '../sessionStats';
 import type { CompletedSessionSummary } from '../types';
@@ -31,7 +29,7 @@ export function useHomeState(input: UseHomeStateInput): HomeState {
   const [state, setState] = useState<HomeState>({ type: 'neutral' });
 
   const mostRecent = history[0];
-  const completedToday = mostRecent && isSameDay(mostRecent.startedAt, new Date()) ? mostRecent : null;
+  const completedToday = mostRecent && isSessionCompletedToday(mostRecent, new Date()) ? mostRecent : null;
 
   const stateType = selectHomeStateType({
     hasInProgress: inProgressSessionId !== null,

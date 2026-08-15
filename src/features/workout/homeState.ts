@@ -7,6 +7,8 @@
 // variant's payload from data the Home screen already has (or one extra
 // fetch, only when the selected state needs it).
 
+import { isSameDay } from '@/utils/date';
+
 import type { DeloadStatus } from './deload';
 import type { WorkoutHighlightData } from './highlight';
 import type { NextRotationPreview } from './hooks/useHomeWorkout';
@@ -38,6 +40,18 @@ export type HomeState =
       highlight: WorkoutHighlightData | null;
     }
   | { type: 'neutral' };
+
+// endedAt, not startedAt — a session begun late (e.g. 23:50) and finished
+// just after midnight completed "today" relative to when it actually
+// wrapped up, but reads as yesterday's session by startedAt, which would
+// wrongly skip completed_today and show tomorrow's plan instead of the
+// workout the user just walked away from. endedAt is always set once a
+// session is 'completed' (see finishWorkoutSession, api.ts) — the
+// `?? session.startedAt` fallback exists only to satisfy the nullable DB
+// column's type, not because it's expected to trigger in practice.
+export function isSessionCompletedToday(session: { startedAt: Date; endedAt: Date | null }, now: Date): boolean {
+  return isSameDay(session.endedAt ?? session.startedAt, now);
+}
 
 export type HomeStateTypeInputs = {
   hasInProgress: boolean;
