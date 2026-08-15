@@ -41,7 +41,13 @@ export function selectHighlight(
   );
   if (progressions.length > 0) return pickLargestDelta(progressions);
 
-  if (consistency && consistency.workoutsThisWeek >= consistency.goalPerWeek) {
+  // Exactly the session that crosses the goal, not "at or above" it — a
+  // reward has to be earned once, not become a standing state for every
+  // remaining session that week (design handoff §84: "reward must be
+  // earned"). workoutsThisWeek only ever increments by one session at a
+  // time, so this is the single week-numbered session where the goal is
+  // first met; the 4th/5th session that same week no longer qualifies.
+  if (consistency && consistency.workoutsThisWeek === consistency.goalPerWeek) {
     return { type: 'consistency', workoutsThisWeek: consistency.workoutsThisWeek, goalPerWeek: consistency.goalPerWeek };
   }
 

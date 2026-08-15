@@ -55,14 +55,6 @@ import { colors, controlSize, opacity, radii, spacing, typography } from '@/them
 // (app/workout/[id]/summary.tsx) — shown read-only here once a completed
 // session already has a rating.
 const FEEDBACK_EMOJI: Record<WorkoutFeedback, string> = { poor: '🙁', average: '😐', excellent: '🙂' };
-// Subjective feedback is a neutral selection, not a judgment — 'poor' isn't
-// warning-toned (design handoff §13: "do not map rough/poor feedback to
-// warning").
-const FEEDBACK_TONE: Record<WorkoutFeedback, 'success' | 'neutral'> = {
-  excellent: 'success',
-  average: 'neutral',
-  poor: 'neutral',
-};
 
 export default function WorkoutScreen() {
   const { t, i18n } = useTranslation(['workout', 'common', 'muscleGroups', 'exercises']);
@@ -220,6 +212,16 @@ export default function WorkoutScreen() {
   const completedExercises = otherExercises.filter((workoutExercise) => workoutExercise.completed);
   const upcomingExercises = otherExercises.filter((workoutExercise) => !workoutExercise.completed);
 
+  // Same reasoning as the completed/upcoming split above, applied to the
+  // top session progress bar: it used to fill up through activeIndex + 1
+  // (a position), so jumping straight from exercise 1 to exercise 5 via
+  // manualActiveId read as "5/6 done" even with 2-4 untouched. Each segment
+  // now reflects that specific exercise's own status instead of a
+  // positional threshold.
+  const exerciseProgressStates: ExerciseProgressState[] = session.exercises.map((workoutExercise) =>
+    getExerciseProgressState(workoutExercise, isReadOnly, activeExercise?.id ?? null),
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
@@ -252,10 +254,7 @@ export default function WorkoutScreen() {
           }
         />
 
-        <SessionProgressBar
-          total={session.exercises.length}
-          filledCount={isReadOnly ? session.exercises.length : activeIndex + 1}
-        />
+        <SessionProgressBar states={exerciseProgressStates} />
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Pressable
@@ -286,8 +285,13 @@ export default function WorkoutScreen() {
                 <Pill key={name} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
               ))}
               {session.feedback && (
+                // Subjective feedback is a neutral selection, not a
+                // judgment — green is reserved for objectively earned
+                // results (a completed set, a PR, progression), not for
+                // "excellent" reading as rewarded while "average"/"poor"
+                // read as lesser by contrast (design handoff §13).
                 <Pill
-                  tone={FEEDBACK_TONE[session.feedback]}
+                  tone="neutral"
                   label={`${FEEDBACK_EMOJI[session.feedback]} ${t(`workout:summary.feedback.${session.feedback}`)}`}
                 />
               )}
@@ -486,19 +490,49 @@ export default function WorkoutScreen() {
   );
 }
 
-// Thin top progress bar mirroring how far into the session the user is — one
-// segment per exercise, filled up through (and including) the active one.
-function SessionProgressBar({ total, filledCount }: { total: number; filledCount: number }) {
+type ExerciseProgressState = 'completed' | 'active' | 'future';
+
+// Read-only sessions render every exercise as 'completed' regardless of its
+// own completed flag (matching ReadOnlyExerciseRow's treatment elsewhere) —
+// a finished session shouldn't show a partially-filled bar just because the
+// user ended it early with some exercises untouched.
+function getExerciseProgressState(
+  workoutExercise: WorkoutExerciseWithDetails,
+  isReadOnly: boolean,
+  activeExerciseId: number | null,
+): ExerciseProgressState {
+  if (isReadOnly) return 'completed';
+  if (workoutExercise.id === activeExerciseId) return 'active';
+  return workoutExercise.completed ? 'completed' : 'future';
+}
+
+const PROGRESS_SEGMENT_COLOR: Record<ExerciseProgressState, string> = {
+  completed: colors.primary,
+  active: colors.primary,
+  future: colors.border,
+};
+
+// Dims the active segment relative to a completed one — a genuinely
+// component-specific value (§1 of DESIGN_SYSTEM.md), not a reusable token.
+const ACTIVE_SEGMENT_OPACITY = 0.5;
+
+// Thin top progress bar — one segment per exercise, each reflecting that
+// exercise's own status rather than its position in the list (see the
+// design handoff fix: manualActiveId lets the user jump straight to any
+// upcoming exercise, and a position-based "filled up through here" bar used
+// to read as far more progress than was actually logged).
+function SessionProgressBar({ states }: { states: ExerciseProgressState[] }) {
   return (
     <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: spacing.md, marginBottom: spacing.lg }}>
-      {Array.from({ length: total }, (_, index) => (
+      {states.map((state, index) => (
         <View
           key={index}
           style={{
             flex: 1,
             height: 3,
             borderRadius: radii.pill,
-            backgroundColor: index < filledCount ? colors.primary : colors.border,
+            backgroundColor: PROGRESS_SEGMENT_COLOR[state],
+            opacity: state === 'active' ? ACTIVE_SEGMENT_OPACITY : 1,
           }}
         />
       ))}

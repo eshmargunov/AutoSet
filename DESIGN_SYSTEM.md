@@ -104,7 +104,15 @@ textDisabled              #474A45
 primary               #F2F4EF
 primaryMuted          rgba(242, 244, 239, 0.12)
 onPrimary            #0A0B0A
+onPrimarySecondary    #50534E   de-emphasized text on a colors.primary surface (BottomLiveActivity)
+onPrimarySurface      #E3E6DF   opaque raised chip background on a colors.primary surface (BottomLiveActivity)
 ```
+
+`onPrimarySecondary`/`onPrimarySurface` are the on-primary counterparts to
+`textSecondary`/`surfaceRaised` — for content sitting directly on a
+`colors.primary`-colored surface instead of the app's usual dark
+background. Not part of the `*Muted` family (that's translucent tints
+elsewhere in this palette) — both are opaque.
 
 Status (green/amber/coral only — never blue, never for the Push/Pull/Legs
 rotation itself):
@@ -377,8 +385,26 @@ without scrolling. `nextSet` (the `rest` state's on-screen "up next"
 line — exercise/set/weight/reps, `null` when the set just logged was the
 session's last one) is the same `RestContext` shape `restTimerStore` already
 threads through to the OS notification, now also rendered in-app rather than
-living only in the tray. Keeps a small palette of its own on-primary colors
-that are **not** tokenized — see §7's guardrail exceptions for why.
+living only in the tray.
+
+Fully on the token system as of this pass — `colors.onPrimarySecondary`/
+`onPrimarySurface` (§2) for its on-primary text/chip colors, `typography.*`
+variants (`sectionLabel`/`numeric`/`caption` + `Text`, not raw `fontSize`)
+for its text, `insets.bottom + spacing.md` (matching `BottomAction`'s own
+safe-area pattern) instead of a flat `bottom: spacing.lg`. Its floating
+pill's corner radius (`20`) and the small-action chip's radius (`11`) stay
+named local constants (`BAR_RADIUS`, `SMALL_ACTION_RADIUS`) rather than
+`radii.*` tokens — genuinely component-specific anatomy with no other
+consumer, same reasoning as `IconButton`'s `SMALL_RADIUS` (§1). No longer in
+§7's guardrail `ignores` list.
+
+**Visual deltas from adopting existing typography variants** (each
+individually negligible, not a miss): the "REST" label's `fontSize`
+`10`→`11` and `letterSpacing` `1`→`1.1` (now `sectionLabel`, the same
+uppercase-overline role `SectionHeader` uses); the countdown's `lineHeight`
+`27`→`28` (now `numeric`); the small-action/next-set-line `fontSize`
+`11`→`12` (now `caption`, matching `Pill`'s own label — `variant="caption"`
++ a local `fontWeight` override).
 
 ### Chip
 
@@ -523,16 +549,11 @@ the global token scale — see `IconButton`'s `SMALL_RADIUS`, `ListGroup`'s
 stop new violations, not to fail the build for everything pre-existing):
 
 - `src/components/ui/**/*.{ts,tsx}`, **except**:
-  - `BottomLiveActivity.tsx` — keeps a small self-contained palette of
-    on-primary colors/sizes (a label tint, a light action-button
-    background, two text-on-tone colors, a bar radius, an action-button
-    radius, the `working`-state button's label size) that are genuinely
-    specific to this one component's "light chip on a light bar" treatment
-    and aren't reused anywhere else. Forcing each into its own one-off
-    global token would violate the "don't create a token catalogue for
-    every number" principle more than it would help.
   - `DateField.tsx`, `Input.tsx` — the project's low-level `TextInput`
     wrappers, not otherwise touched by this pass (see §8).
+  - `BottomLiveActivity.tsx` was in this list too until the P0
+    product-experience pass gave it its own hardening (§3) — fully
+    tokenized now, removed from `ignores` rather than left in it.
 - `app/(tabs)/index.tsx`, `app/(tabs)/exercises.tsx`,
   `app/workout/[id]/add.tsx`, `app/dev/**/*.{ts,tsx}` — the screens actually
   migrated in this pass. Other routes (e.g. `app/workout/[id]/index.tsx`,
@@ -540,9 +561,8 @@ stop new violations, not to fail the build for everything pre-existing):
   scope yet.
 
 **Widen this list down as those files get migrated, not up** — i.e. when
-`BottomLiveActivity`/`DateField`/`Input` get their own hardening pass,
-remove them from the `ignores` list rather than leaving them out
-indefinitely.
+`DateField`/`Input` get their own hardening pass, remove them from the
+`ignores` list rather than leaving them out indefinitely.
 
 ---
 
@@ -550,9 +570,6 @@ indefinitely.
 
 - Migrate `Input.tsx`/`DateField.tsx` (onboarding, profile editing) and
   wire their `accessibilityLabel`.
-- Decide whether `BottomLiveActivity`'s on-primary palette is worth
-  formalizing into tokens if a second "content on a light/primary surface"
-  use case ever shows up (right now it's the only one — see §7).
 - Extend the guardrail's `app/**` scope screen-by-screen as each remaining
   route gets audited, rather than all at once.
 

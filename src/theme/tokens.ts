@@ -51,6 +51,16 @@ export const colors = {
   // that want a soft primary-tinted highlight rather than a solid fill.
   primaryMuted: 'rgba(242, 244, 239, 0.12)',
   onPrimary: '#0A0B0A',
+  // The on-primary counterparts to textSecondary/surfaceRaised — for content
+  // that sits directly on a colors.primary-colored surface (currently just
+  // BottomLiveActivity's floating action bar) instead of the app's usual
+  // dark background. onPrimarySecondary is a de-emphasized text tone (the
+  // "REST" label, the next-set line); onPrimarySurface is an opaque raised
+  // chip background for a secondary action on that bar (the "+15s" button).
+  // Not `*Muted` (that family is translucent background tints elsewhere in
+  // this palette) — both of these are opaque.
+  onPrimarySecondary: '#50534E',
+  onPrimarySurface: '#E3E6DF',
 
   success: '#75D58A',
   successMuted: 'rgba(117, 213, 138, 0.12)',

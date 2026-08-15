@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import type { RestContext } from '@/store/restTimerStore';
@@ -33,9 +34,20 @@ function formatSeconds(totalSeconds: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
+// Component-specific anatomy, not global tokens — this floating pill's
+// corner radius sits between radii.card (18) and radii.hero (22) with no
+// strong reason to snap to either, and the small-action chip's radius has
+// no other consumer. Named constants (not bare literals) so the
+// no-restricted-syntax guardrail's radius check passes on its own terms —
+// see DESIGN_SYSTEM.md §1/§7.
+const BAR_RADIUS = 20;
+const SMALL_ACTION_RADIUS = 11;
+
 const CONTAINER_STYLE = {
   backgroundColor: colors.primary,
-  borderRadius: 20,
+  borderRadius: BAR_RADIUS,
+  // Physical shadow constant, not a design decision — deliberately left raw
+  // (see DESIGN_SYSTEM.md §2 "Not every color is a token").
   shadowColor: '#000000',
   shadowOffset: { width: 0, height: 10 },
   shadowOpacity: 0.3,
@@ -51,9 +63,11 @@ const CONTAINER_STYLE = {
 // text. Floating, non-modal in both states, so the exercise list underneath
 // stays scrollable/interactive.
 export function BottomLiveActivity(props: Props) {
+  const insets = useSafeAreaInsets();
+
   if (props.state === 'working') {
     return (
-      <View style={{ position: 'absolute', left: 14, right: 14, bottom: spacing.lg }}>
+      <View style={{ position: 'absolute', left: 14, right: 14, bottom: insets.bottom + spacing.md }}>
         <Pressable
           onPress={props.onPress}
           disabled={props.disabled}
@@ -65,7 +79,9 @@ export function BottomLiveActivity(props: Props) {
             opacity: props.disabled ? 0.6 : 1,
           }}
         >
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.onPrimary }}>{props.label}</Text>
+          <Text variant="body" color="onPrimary" style={{ fontWeight: '700' }}>
+            {props.label}
+          </Text>
         </Pressable>
       </View>
     );
@@ -76,17 +92,22 @@ export function BottomLiveActivity(props: Props) {
 
 function RestBar({ remainingSeconds, durationSeconds, nextSet, onAddTime, onSkip }: Extract<Props, { state: 'rest' }>) {
   const { t } = useTranslation(['workout', 'common']);
+  const insets = useSafeAreaInsets();
   const progress = durationSeconds > 0 ? Math.min(1, Math.max(0, 1 - remainingSeconds / durationSeconds)) : 0;
 
   return (
-    <View style={{ position: 'absolute', left: 14, right: 14, bottom: spacing.lg }}>
+    <View style={{ position: 'absolute', left: 14, right: 14, bottom: insets.bottom + spacing.md }}>
       <View style={{ ...CONTAINER_STYLE, paddingVertical: spacing.md - 1, paddingHorizontal: spacing.md + 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <View>
-            <Text style={{ fontSize: 10, letterSpacing: 1, textTransform: 'uppercase', fontWeight: '700', color: '#50534E' }}>
+            <Text
+              variant="sectionLabel"
+              color="onPrimarySecondary"
+              style={{ textTransform: 'uppercase' }}
+            >
               {t('restTimer.label')}
             </Text>
-            <Text style={{ fontSize: 24, lineHeight: 27, fontWeight: '700', color: colors.onPrimary, fontVariant: ['tabular-nums'] }}>
+            <Text variant="numeric" color="onPrimary">
               {formatSeconds(remainingSeconds)}
             </Text>
           </View>
@@ -109,7 +130,7 @@ function RestBar({ remainingSeconds, durationSeconds, nextSet, onAddTime, onSkip
         </View>
 
         {nextSet && (
-          <Text style={{ marginTop: spacing.xs, fontSize: 11, fontWeight: '600', color: '#50534E' }} numberOfLines={1}>
+          <Text variant="caption" color="onPrimarySecondary" style={{ marginTop: spacing.xs, fontWeight: '600' }} numberOfLines={1}>
             {t('restTimer.notificationNextSet', {
               exercise: nextSet.exerciseName,
               current: nextSet.setNumber,
@@ -148,12 +169,12 @@ function SmallAction({
       style={{
         paddingVertical: 9,
         paddingHorizontal: 12,
-        borderRadius: 11,
-        backgroundColor: tone === 'dark' ? colors.onPrimary : '#E3E6DF',
+        borderRadius: SMALL_ACTION_RADIUS,
+        backgroundColor: tone === 'dark' ? colors.onPrimary : colors.onPrimarySurface,
         opacity: pressed ? 0.7 : 1,
       }}
     >
-      <Text style={{ fontSize: 11, fontWeight: '600', color: tone === 'dark' ? '#FFFFFF' : '#171917' }}>
+      <Text variant="caption" color={tone === 'dark' ? 'primary' : 'onPrimary'} style={{ fontWeight: '600' }}>
         {label}
       </Text>
     </Pressable>

@@ -19,7 +19,7 @@ const progression = (exerciseId: string, deltaKg: number): HighlightCandidate =>
 
 describe('selectHighlight', () => {
   test('a personal best beats a progression and consistency', () => {
-    const result = selectHighlight([progression('a', 5), pr('b', 1)], { workoutsThisWeek: 5, goalPerWeek: 3 });
+    const result = selectHighlight([progression('a', 5), pr('b', 1)], { workoutsThisWeek: 3, goalPerWeek: 3 });
     expect(result).toEqual({ type: 'personal_best', exerciseId: 'b', exerciseName: 'b', weightKg: 100, deltaKg: 1 });
   });
 
@@ -41,6 +41,14 @@ describe('selectHighlight', () => {
 
   test('consistency is not shown when the weekly goal is not met', () => {
     const result = selectHighlight([], { workoutsThisWeek: 2, goalPerWeek: 3 });
+    expect(result).toBeNull();
+  });
+
+  test('consistency is not shown again for a later session the same week that already passed the goal', () => {
+    // Reward must be earned once, not become a standing state for the rest
+    // of the week (design handoff §84) — the 4th/5th session past a 3-goal
+    // no longer qualifies, unlike the >= check this replaces.
+    const result = selectHighlight([], { workoutsThisWeek: 4, goalPerWeek: 3 });
     expect(result).toBeNull();
   });
 

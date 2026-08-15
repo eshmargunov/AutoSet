@@ -55,12 +55,15 @@ module.exports = [
     // Everything under the design-system layer, minus components not yet
     // brought into this pass — DateField/Input are the project's low-level
     // TextInput wrappers (the handoff's own "approved low-level input"
-    // carve-out, §13 "Typography"); BottomLiveActivity's on-primary micro
-    // palette is a self-contained one-off that predates this pass (§13
-    // intro: "do not block the entire legacy codebase immediately"). Widen
-    // this list down as those get migrated rather than widening it up.
+    // carve-out, §13 "Typography"). BottomLiveActivity was excepted for the
+    // same "predates this pass" reason until its own hardening pass (now
+    // fully tokenized — colors.onPrimarySecondary/onPrimarySurface,
+    // typography.* variants via Text, named local radius constants — see
+    // DESIGN_SYSTEM.md §3); removed from this list rather than left in it.
+    // Widen this list down as DateField/Input get migrated too, rather than
+    // widening it up.
     files: ['src/components/ui/**/*.{ts,tsx}'],
-    ignores: ['src/components/ui/BottomLiveActivity.tsx', 'src/components/ui/DateField.tsx', 'src/components/ui/Input.tsx'],
+    ignores: ['src/components/ui/DateField.tsx', 'src/components/ui/Input.tsx'],
     rules: {
       'no-restricted-syntax': noRawDesignValues,
     },
