@@ -335,6 +335,85 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        calls themselves (`useHistoryExport.ts`) aren't unit-tested, only the
        pure logic around them — same untested-native-wrapper pattern as
        `avatarStorage.ts`.
+       **On-device verification (2026-08-15):** confirmed end-to-end on the
+       Android emulator — the email sheet's validation, `expo-mail-composer`
+       opening with the JSON attachment and pre-filled recipient/subject/
+       body, and a real device mail app being available to hand off to. No
+       open caveats remain here.
+21. [x] **State-aware Home, active-workout hierarchy, and reward loop**
+       (2026-08-15) — a product-state/hierarchy pass on top of the "AutoSet
+       Minimal" design system (PR #14, see DESIGN_SYSTEM.md), implementing
+       the P0 items (plus P1 items reusing the same plumbing) from a
+       product-experience handoff. Not a token/component pass — this one is
+       about which state each screen shows and how it's prioritized.
+       - **`HomeStateHero`** (`src/features/workout/components/`) — one Home
+         surface with six states (`ready` / `in_progress` /
+         `deload_suggested` / `deload_active` / `completed_today` /
+         `neutral`, selection logic in `homeState.ts`), replacing the old
+         resume-button-or-hero-card split and the separate deload `Callout`
+         that used to compete with it for attention. `deload_suggested`'s
+         "Start adjusted workout" now calls `acceptDeload` before starting,
+         so the volume/weight reduction the label promises actually applies
+         (previously the deload only took effect once separately accepted).
+       - **`getWorkoutHighlight`** (`src/features/workout/highlight.ts` +
+         `api.ts`) — one earned highlight per finished session (personal
+         best beats progression beats consistency beats nothing), shared
+         verbatim by the Summary screen and Home's `completed_today` state
+         via `WorkoutHighlight.tsx`. The consistency case only fires on the
+         exact session that crosses the weekly goal (`===`, not `>=`) — a
+         reward earned once, not a standing state for every remaining
+         session that week.
+       - **Active workout screen**: the current set now outranks the
+         exercise counter in the `AppBar` (was reversed); completed
+         exercises recede behind a "N completed" toggle instead of sitting
+         at the same list prominence as what's still ahead; the Collapse
+         action is removed (the active exercise always stays expanded,
+         Swap remains); `BottomLiveActivity` grew a `working` state so
+         Finish-set is pinned and reachable without scrolling, and its
+         `rest` state now shows next-set context on-screen instead of only
+         in the OS notification.
+       - **Non-judgmental semantic colors**: fatigued/recovering muscle
+         pills off `danger`, subjective workout feedback (`excellent`/
+         `average`/`poor`) fully neutral rather than `excellent` alone
+         reading as rewarded, a declining strength trend off red.
+       - **Progress screen**: renamed "Progress trends" → "Progress", new
+         Overview metrics row (`src/features/progress/overview.ts`:
+         strength delta / workouts / consistency-per-week / on-target
+         ratio) above the existing detailed strength/volume breakdown.
+       - **`BottomLiveActivity` design-system hardening** — brought fully
+         onto the token system (new `colors.onPrimarySecondary`/
+         `onPrimarySurface`, `typography.*` variants via `Text`,
+         `useSafeAreaInsets()` instead of a flat `bottom: spacing.lg`) and
+         removed from `eslint.config.js`'s guardrail `ignores` list — see
+         DESIGN_SYSTEM.md §3/§7.
+       - **Bugs found and fixed via on-device testing, not just typecheck/
+         lint/test** (the "N completed" toggle and the session progress bar
+         had both quietly relied on array *position*, not the exercise's
+         own `completed` flag): completing exercises out of order (jumping
+         to a later one via manual selection) used to leave an already-done
+         exercise stuck under "Up next" with its checkmark showing instead
+         of receding into the completed group, and separately used to
+         inflate the top progress bar (position-based fill read as much
+         more progress than was actually logged); both are now computed
+         per-exercise from `completed`/active status, not from `activeIndex`.
+         Also: `completed_today` compared `startedAt` against "today", so a
+         session begun late (e.g. 23:50) and finished just after midnight
+         read as yesterday's session and was wrongly skipped — fixed to key
+         off `endedAt` (`isSessionCompletedToday`, `homeState.ts`).
+       - New pure/DB-free tests (`homeState.test.ts`, `highlight.test.ts`,
+         `progressOverview.test.ts`) plus `workoutApi.test.ts` coverage for
+         the new `excludeSessionId` param on `getExercisePr`/
+         `getLastPerformance` and for `getWorkoutHighlight` against a real
+         in-memory DB — 336 tests, typecheck, and lint all pass.
+       **On-device verification (2026-08-15):** a full pass confirmed on the
+       Android emulator — Home's `ready`/`in_progress`/`completed_today`
+       states, the active-workout screen's working→rest→working bottom-bar
+       transition with next-set context visible during rest, the
+       completed-exercises toggle expanding/collapsing, and the Summary
+       screen rendering an earned highlight banner. This same verification
+       pass is what surfaced the out-of-order-completion, progress-bar, and
+       midnight-crossing bugs above — fixed and re-verified, no open
+       caveats remain here.
 
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
