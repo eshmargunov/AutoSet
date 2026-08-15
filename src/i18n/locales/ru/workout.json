@@ -8,6 +8,10 @@
   },
   "finishWorkout": "Завершить тренировку",
   "upNext": "Далее",
+  "completedCount_one": "Выполнено: {{count}}",
+  "completedCount_few": "Выполнено: {{count}}",
+  "completedCount_many": "Выполнено: {{count}}",
+  "completedCount_other": "Выполнено: {{count}}",
   "exerciseProgress": "{{current}} из {{total}}",
   "addExercise": "Добавить упражнение",
   "addTitle": "Добавить упражнение",
@@ -32,7 +36,6 @@
   "repsCount_many": "{{count}} повторений",
   "repsCount_other": "{{count}} повторения",
   "swapAccessibility": "Тренажёр занят или сломан? Заменить упражнение",
-  "collapseAccessibility": "Свернуть упражнение",
   "swappedBadge": "Ротация",
   "cannotSwapTitle": "Не удалось заменить упражнение",
   "setLinePrefix": "Подход {{number}}:",
@@ -109,6 +112,19 @@
       "poor": "Плохо",
       "average": "Средне",
       "excellent": "Отлично"
+    },
+    "highlight": {
+      "personalBestTitle": "Новый рекорд",
+      "progressionTitle": "Прогресс",
+      "detail": "{{exercise}} · {{weight}} {{unit}}",
+      "personalBestDelta": "+{{delta}} {{unit}} с прошлого раза",
+      "progressionDelta": "+{{delta}} {{unit}} к прошлому разу",
+      "consistencyTitle": "Регулярность",
+      "consistencyDetail_one": "{{count}} тренировка на этой неделе",
+      "consistencyDetail_few": "{{count}} тренировки на этой неделе",
+      "consistencyDetail_many": "{{count}} тренировок на этой неделе",
+      "consistencyDetail_other": "{{count}} тренировки на этой неделе",
+      "consistencyMessage": "Недельная цель выполнена."
     }
   },
   "detail": {

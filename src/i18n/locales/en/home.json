@@ -32,6 +32,22 @@
     "active": "Deload week active",
     "activeMessage": "Sets and suggested weights are reduced through {{date}}."
   },
+  "hero": {
+    "inProgressEyebrow": "In progress",
+    "startedAt": "{{rotation}} · Started {{time}}",
+    "continueWorkout": "Continue workout",
+    "doneEyebrow": "Done for today",
+    "doneTitle": "{{rotation}} complete",
+    "viewWorkout": "View workout",
+    "neutralEyebrow": "Ready when you are",
+    "neutralMessage": "No workout scheduled right now.",
+    "deloadSuggestedTitle": "Lighter {{rotation}}",
+    "deloadSuggestedMessage": "We reduced today's volume based on your recent training.",
+    "startAdjustedWorkout": "Start adjusted workout",
+    "deloadActiveTitle": "Adjusted {{rotation}}",
+    "deloadActiveCaption": "Lower volume · Same movement pattern",
+    "deloadActiveMessage": "Your deload is active through {{date}}."
+  },
   "weekday": {
     "mon": "Mo",
     "tue": "Tu",

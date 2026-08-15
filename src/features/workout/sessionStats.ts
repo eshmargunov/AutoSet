@@ -1,4 +1,4 @@
-import type { WorkoutSessionDetail } from './types';
+import type { WorkoutExerciseWithDetails, WorkoutSessionDetail } from './types';
 
 export type SessionStats = {
   durationMinutes: number;
@@ -24,4 +24,18 @@ export function getSessionStats(session: WorkoutSessionDetail): SessionStats {
   const totalSets = session.exercises.reduce((sum, workoutExercise) => sum + workoutExercise.sets.length, 0);
 
   return { durationMinutes, totalVolumeKg, totalSets };
+}
+
+export type CurrentSetDisplay = { current: number; total: number };
+
+// "Set X of Y" for one exercise — total accounts for a completed exercise
+// that picked up extra sets beyond its original target (see
+// ActiveExerciseCard/ExerciseRow's Math.max(targetSets, sets.length) fix,
+// 2026-08-09), current is capped at that same total. Shared by the active
+// workout screen's AppBar (design handoff §7: set outranks exercise) and
+// ActiveExerciseCard's own SetProgress label, so the two can never disagree.
+export function getCurrentSetDisplay(workoutExercise: WorkoutExerciseWithDetails): CurrentSetDisplay {
+  const total = Math.max(workoutExercise.targetSets, workoutExercise.sets.length);
+  const current = Math.min(workoutExercise.sets.length + 1, total);
+  return { current, total };
 }

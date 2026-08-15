@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AppBar } from '@/components/ui/AppBar';
 import { Callout } from '@/components/ui/Callout';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { Metric } from '@/components/ui/Metric';
 import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -12,7 +13,7 @@ import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { StrengthTrendTile } from '@/features/progress/components/StrengthTrendTile';
 import { useProgressDashboard } from '@/features/progress/hooks/useProgressDashboard';
-import type { MuscleVolumeTrendEntry } from '@/features/progress/types';
+import type { MuscleVolumeTrendEntry, ProgressOverview } from '@/features/progress/types';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
@@ -32,7 +33,7 @@ export default function TrendsScreen() {
   const { t } = useTranslation(['common', 'profile', 'muscleGroups']);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { strengthTrends, needsAttention, onTarget, recommendationGroupNames, isLoading } = useProgressDashboard(
+  const { strengthTrends, needsAttention, onTarget, recommendationGroupNames, overview, isLoading } = useProgressDashboard(
     user?.id,
     user?.fitnessLevel,
   );
@@ -56,6 +57,8 @@ export default function TrendsScreen() {
         <Text color="textSecondary">{t('common:loading')}</Text>
       ) : (
         <>
+          <ProgressOverviewRow overview={overview} t={t} />
+
           {recommendationGroupNames.length > 0 ? (
             <View style={{ marginBottom: spacing.xl }}>
               <Callout tone="warning" title={t('profile:trends.weekOverline')}>
@@ -122,6 +125,56 @@ export default function TrendsScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+type ProgressOverviewRowProps = {
+  overview: ProgressOverview;
+  t: TFunc;
+};
+
+// "Am I improving?" answered before the detailed strength/volume analysis
+// below it (design handoff §21/§22) — same Metric tiles used everywhere
+// else in the app, just four of them in a 2x2 grid (no second dashboard UI
+// system). The strength tile is omitted rather than shown as a placeholder
+// when nothing qualifies (e.g. a fresh install) — see
+// computeStrengthDeltaPercent's doc comment.
+function ProgressOverviewRow({ overview, t }: ProgressOverviewRowProps) {
+  const { strengthDeltaPercent, workoutsCount, consistencyPerWeek, onTarget, onTargetTotal } = overview;
+
+  return (
+    <View style={{ marginBottom: spacing.xl }}>
+      <Text variant="caption" color="textTertiary" style={{ marginBottom: spacing.sm }}>
+        {t('profile:trends.overview.window')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {strengthDeltaPercent !== null && (
+          <View style={{ flexBasis: '45%', flexGrow: 1 }}>
+            <Metric
+              label={t('profile:trends.overview.strength')}
+              value={`${strengthDeltaPercent > 0 ? '+' : ''}${strengthDeltaPercent.toFixed(1)}%`}
+            />
+          </View>
+        )}
+        <View style={{ flexBasis: '45%', flexGrow: 1 }}>
+          <Metric label={t('profile:trends.overview.workouts')} value={workoutsCount} />
+        </View>
+        <View style={{ flexBasis: '45%', flexGrow: 1 }}>
+          <Metric
+            label={t('profile:trends.overview.consistency')}
+            value={consistencyPerWeek.toFixed(1)}
+            unit={t('profile:trends.overview.perWeek')}
+          />
+        </View>
+        <View style={{ flexBasis: '45%', flexGrow: 1 }}>
+          <Metric
+            label={t('profile:trends.overview.trainingRange')}
+            value={`${onTarget} / ${onTargetTotal}`}
+            unit={t('profile:trends.overview.onTarget')}
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 

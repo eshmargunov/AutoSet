@@ -18,6 +18,21 @@ export type RestNotificationPlan = {
   endBody: string;
 };
 
+// What to log next — the caller only has this when the set just logged
+// wasn't the exercise's last one, since a following exercise's target
+// weight/reps aren't known at the call site (app/workout/[id]/index.tsx).
+// Defined here (not useRestTimer.ts) because the persistent bottom bar
+// (design handoff §11/§12) needs this on-screen, not just baked into the
+// notification text, and it has to survive navigating to the exercise
+// detail screen and back — same reason endsAt/durationSec are store state.
+export type RestContext = {
+  exerciseName: string;
+  setNumber: number;
+  totalSets: number;
+  targetReps: number;
+  weight: number;
+};
+
 // Ephemeral rest-timer session state — not workout data (no schema field,
 // nothing persisted), so it belongs in a store per CLAUDE.md's "State"
 // convention rather than the DB. Global so it survives navigating from the
@@ -27,7 +42,8 @@ type RestTimerState = {
   endsAt: number | null;
   durationSec: number;
   plan: RestNotificationPlan | null;
-  start: (durationSec: number, plan: RestNotificationPlan) => Promise<void>;
+  nextSetContext: RestContext | null;
+  start: (durationSec: number, plan: RestNotificationPlan, nextSetContext: RestContext | null) => Promise<void>;
   addSeconds: (delta: number) => Promise<void>;
   skip: () => Promise<void>;
 };
@@ -51,7 +67,7 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => {
     clearCompletionTimeout();
     completionTimeout = setTimeout(() => {
       completionTimeout = null;
-      set({ endsAt: null, plan: null });
+      set({ endsAt: null, plan: null, nextSetContext: null });
       // Only touch the tray if the user is actually looking at the app. While
       // backgrounded, the OS has just swapped in the "rest is over"
       // notification and clearing it here would delete the one signal the
@@ -71,14 +87,15 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => {
     endsAt: null,
     durationSec: 0,
     plan: null,
+    nextSetContext: null,
 
-    async start(durationSec, plan) {
+    async start(durationSec, plan, nextSetContext) {
       // Captured before the awaits below, so endsAt reflects the moment the
       // rest was actually requested rather than however long permission checks
       // / notification scheduling took on top.
       const startedAt = Date.now();
       const endsAt = startedAt + durationSec * 1000;
-      set({ endsAt, durationSec, plan });
+      set({ endsAt, durationSec, plan, nextSetContext });
       scheduleCompletion(endsAt);
       // Posted first so the tray updates immediately; it also replaces any
       // "rest is over" notification still showing from the previous set,
@@ -110,7 +127,7 @@ export const useRestTimerStore = create<RestTimerState>((set, get) => {
 
     async skip() {
       clearCompletionTimeout();
-      set({ endsAt: null, plan: null });
+      set({ endsAt: null, plan: null, nextSetContext: null });
       await clearRestNotificationAsync();
     },
   };

@@ -349,12 +349,36 @@ the active-workout weight control, which stays a bespoke component
 (`WeightHero`) for its extra tap-to-edit/locale behavior, restyled to match
 this rather than reusing it directly.
 
-### SetProgress, BottomLiveActivity, BottomAction
+### SetProgress, BottomAction
 
-Unchanged in shape by the hardening pass beyond token cleanup.
-`BottomLiveActivity` (the rest-timer floating bar) keeps a small palette of
-its own on-primary colors that are **not** tokenized — see §7's guardrail
-exceptions for why.
+Unchanged in shape since the hardening pass beyond token cleanup.
+
+### BottomLiveActivity
+
+The persistent bottom workout-state bar — a discriminated union on `state`,
+one floating pill container shared by both:
+
+```tsx
+<BottomLiveActivity state="working" label="..." onPress={...} disabled={...} />
+<BottomLiveActivity
+  state="rest"
+  remainingSeconds={...}
+  durationSeconds={...}
+  nextSet={{ exerciseName, setNumber, totalSets, targetReps, weight } | null}
+  onAddTime={...}
+  onSkip={...}
+/>
+```
+
+Originally rest-only (`RestTimerBar`'s replacement, see the intro above);
+`working` was added so the workout screen's bottom zone is never empty while
+an exercise is active — it pins the Finish-set action so it's reachable
+without scrolling. `nextSet` (the `rest` state's on-screen "up next"
+line — exercise/set/weight/reps, `null` when the set just logged was the
+session's last one) is the same `RestContext` shape `restTimerStore` already
+threads through to the OS notification, now also rendered in-app rather than
+living only in the tray. Keeps a small palette of its own on-primary colors
+that are **not** tokenized — see §7's guardrail exceptions for why.
 
 ### Chip
 
@@ -469,6 +493,8 @@ RecommendationCard  → use Callout until at least two recommendation surfaces
 StatusBanner        → this is Callout. Don't add a second one.
 MetricTile          → this is Metric. Don't rename or add a second one.
 ScreenHeader         → this is AppBar. Don't add a second one.
+BottomWorkoutAction  → this is BottomLiveActivity's working/rest states.
+                       Don't add a second bottom-bar component.
 ```
 
 ---
@@ -500,10 +526,11 @@ stop new violations, not to fail the build for everything pre-existing):
   - `BottomLiveActivity.tsx` — keeps a small self-contained palette of
     on-primary colors/sizes (a label tint, a light action-button
     background, two text-on-tone colors, a bar radius, an action-button
-    radius) that are genuinely specific to this one component's "light
-    chip on a light bar" treatment and aren't reused anywhere else. Forcing
-    each into its own one-off global token would violate the "don't create
-    a token catalogue for every number" principle more than it would help.
+    radius, the `working`-state button's label size) that are genuinely
+    specific to this one component's "light chip on a light bar" treatment
+    and aren't reused anywhere else. Forcing each into its own one-off
+    global token would violate the "don't create a token catalogue for
+    every number" principle more than it would help.
   - `DateField.tsx`, `Input.tsx` — the project's low-level `TextInput`
     wrappers, not otherwise touched by this pass (see §8).
 - `app/(tabs)/index.tsx`, `app/(tabs)/exercises.tsx`,

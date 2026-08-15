@@ -1,12 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Image, type ImageSource } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppBar } from '@/components/ui/AppBar';
-import { Button } from '@/components/ui/Button';
-import { Callout } from '@/components/ui/Callout';
 import { CheckIcon } from '@/components/ui/CheckIcon';
 import { ChevronIcon } from '@/components/ui/ChevronIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -15,40 +12,20 @@ import { Pill } from '@/components/ui/Pill';
 import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
-import type { DeloadStatus } from '@/features/workout/deload';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
-import type { Gender } from '@/features/profile/types';
+import { HomeStateHero } from '@/features/workout/components/HomeStateHero';
 import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
-import { useHomeWorkout, type NextRotationPreview } from '@/features/workout/hooks/useHomeWorkout';
-import { orderMuscleNamesByStatus } from '@/features/workout/muscleHeatmap';
-import type { MuscleHeatmapEntry } from '@/features/workout/muscleHeatmap';
+import { useHomeState } from '@/features/workout/hooks/useHomeState';
+import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
-import type { RotationKey } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
+import { getWeekStart, isSameDay } from '@/utils/date';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
 const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-
-// Decorative athlete imagery for the hero card only (see
-// autoset_gender_assets_package/HANDOFF_GENDERED_HERO_IMAGES.md) — grayscale,
-// transparent-background cutouts, one per gender × rotation. No image is
-// shown if gender is unavailable (e.g. still onboarding) rather than
-// guessing.
-const HERO_IMAGES: Record<Gender, Record<RotationKey, ImageSource>> = {
-  male: {
-    push: require('../../assets/hero/male-push.webp'),
-    pull: require('../../assets/hero/male-pull.webp'),
-    legs: require('../../assets/hero/male-legs.webp'),
-  },
-  female: {
-    push: require('../../assets/hero/female-push.webp'),
-    pull: require('../../assets/hero/female-pull.webp'),
-    legs: require('../../assets/hero/female-legs.webp'),
-  },
-};
 
 // useHomeWorkout's isRefreshing flips true for every refresh (navigation
 // focus and the app returning to the foreground both trigger one silently,
@@ -80,20 +57,6 @@ function useDelayedFlag(value: boolean, delayMs: number): boolean {
   }, [value, delayMs]);
 
   return delayed;
-}
-
-function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
-// Monday-start week (ISO 8601), local time — matches the annotation's
-// "current ISO week" framing for the weekly-frequency streak.
-function getWeekStart(date: Date): Date {
-  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const day = start.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  start.setDate(start.getDate() + diffToMonday);
-  return start;
 }
 
 function getGreetingKey(date: Date): 'morning' | 'afternoon' | 'evening' {
@@ -174,6 +137,15 @@ export default function WorkoutsScreen() {
     });
   }
 
+  const homeState = useHomeState({
+    userId: user?.id,
+    inProgressSessionId,
+    history,
+    nextRotation,
+    deloadStatus: deload.status,
+    deloadActiveUntil: deload.activeUntil,
+  });
+
   async function handlePress() {
     if (inProgressSessionId) {
       router.push(`/workout/${inProgressSessionId}`);
@@ -181,6 +153,16 @@ export default function WorkoutsScreen() {
     }
     const sessionId = await start();
     router.push(`/workout/${sessionId}`);
+  }
+
+  // deload_suggested's "Start adjusted workout" button has to accept the
+  // recommendation first — deloadActive only actually reduces weight/volume
+  // once status is 'active' (see estimateStartingWeightKg/
+  // estimateTargetSetsReps), not merely 'recommended' — then start, so the
+  // single button does what its label promises.
+  async function handleStartAdjusted() {
+    await deload.accept();
+    await handlePress();
   }
 
   return (
@@ -196,39 +178,17 @@ export default function WorkoutsScreen() {
         }
       />
 
-      {inProgressSessionId ? (
-        <Button
-          label={isStarting ? t('home:starting') : t('home:resumeWorkout')}
-          onPress={handlePress}
-          disabled={isStarting}
-        />
-      ) : nextRotation ? (
-        <WorkoutHero
-          nextRotation={nextRotation}
-          gender={user?.gender ?? null}
-          isStarting={isStarting}
-          onPress={handlePress}
-          onViewPlan={() => router.push('/workout/preview')}
-          t={t}
-        />
-      ) : (
-        <Button
-          label={isStarting ? t('home:starting') : t('home:startWorkout')}
-          onPress={handlePress}
-          disabled={isStarting}
-        />
-      )}
-
-      <View style={{ marginTop: spacing.xl }}>
-        <DeloadBanner
-          status={deload.status}
-          activeUntil={deload.activeUntil}
-          onAccept={deload.accept}
-          onDismiss={deload.dismiss}
-          language={i18n.language}
-          t={t}
-        />
-      </View>
+      <HomeStateHero
+        state={homeState}
+        gender={user?.gender ?? null}
+        isStarting={isStarting}
+        language={i18n.language}
+        onPress={handlePress}
+        onStartAdjusted={handleStartAdjusted}
+        onDismissDeload={deload.dismiss}
+        onViewPlan={() => router.push('/workout/preview')}
+        onViewWorkout={(sessionId) => router.push(`/workout/${sessionId}`)}
+      />
 
       <WeeklyFrequency history={history} t={t} />
 
@@ -293,207 +253,6 @@ function historySubtitle(item: CompletedSessionSummary, language: string, t: TFu
   const duration = formatDuration(item.startedAt, item.endedAt, t);
   const dateLabel = item.startedAt.toLocaleDateString(language);
   return duration ? `${dateLabel} · ${duration}` : dateLabel;
-}
-
-type WorkoutHeroProps = {
-  nextRotation: NextRotationPreview;
-  gender: Gender | null;
-  isStarting: boolean;
-  onPress: () => void;
-  onViewPlan: () => void;
-  t: TFunc;
-};
-
-// The "what's waiting for me today" preview — see annotation 1 in the design
-// audit: startWorkoutSession already computes the same rotation entry
-// internally, but the user previously only found out which day it was after
-// pressing Start. previewNextRotation surfaces it here read-only.
-function WorkoutHero({ nextRotation, gender, isStarting, onPress, onViewPlan, t }: WorkoutHeroProps) {
-  const heroImage = gender ? HERO_IMAGES[gender][nextRotation.key] : undefined;
-
-  return (
-    <View
-      style={{
-        borderRadius: radii.hero,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-        // One flat background color — same for every card, with or without
-        // an image — rather than the diagonal two-tone gradient this used
-        // to have. A gradient here meant the athlete cutout's transparent
-        // edges had to fade into a shade that shifts across the card, which
-        // banded/tinted visibly on some renderers; a single flat color is
-        // both simpler and exactly matchable everywhere.
-        backgroundColor: colors.surfaceHero,
-      }}
-    >
-      {heroImage && (
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '46%' }}
-        >
-          <Image source={heroImage} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition="top" />
-          {/* Some poses (e.g. a lunge) reach lower than others and would
-              otherwise sit under the Start Workout button / View plan row —
-              a flat translucent block (not a gradient — gradients here were
-              the source of the visible banding) keeps that row readable
-              regardless of pose. */}
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: '32%',
-              backgroundColor: colors.surfaceHero,
-              opacity: 0.8,
-            }}
-          />
-        </View>
-      )}
-
-      <View style={{ padding: spacing.lg + 2 }}>
-        <View style={heroImage ? { maxWidth: '58%' } : undefined}>
-          <Text variant="sectionLabel" color="textTertiary" style={{ textTransform: 'uppercase' }}>
-            {t('home:next')}
-          </Text>
-
-          <Text variant="display" style={{ marginTop: spacing.sm }}>
-            {t(`workout:rotationLabel.${nextRotation.key}`)}
-          </Text>
-
-          <MuscleSummary nextRotation={nextRotation} t={t} />
-
-          <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
-            {t('home:exerciseRange')} · {t('home:autoSelected')}
-          </Text>
-        </View>
-
-        <View style={{ marginTop: spacing.lg }}>
-          <Button
-            label={isStarting ? t('home:starting') : t('home:startWorkout')}
-            onPress={onPress}
-            disabled={isStarting}
-          />
-        </View>
-
-        <Pressable
-          onPress={onViewPlan}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 4,
-            minHeight: 44,
-            marginTop: spacing.xs,
-          }}
-        >
-          <Text variant="caption" color="textSecondary" style={{ fontWeight: '500' }}>
-            {t('home:viewPlan')}
-          </Text>
-          <ChevronIcon size={12} color={colors.textSecondary} />
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-type MuscleSummaryProps = {
-  nextRotation: NextRotationPreview;
-  t: TFunc;
-};
-
-// Muscle groups render as plain secondary text by default — a Pill is only
-// spent on the exceptional cases (recovering/fatigued) so it stays a real
-// signal instead of the "13 identical Fresh chips" noise a first attempt at
-// this ran into (see ALGORITHM.md §7b).
-function MuscleSummary({ nextRotation, t }: MuscleSummaryProps) {
-  const ordered = orderMuscleNamesByStatus(nextRotation.muscleNames, nextRotation.muscleStatus);
-  const plain: string[] = [];
-  const exceptional: { name: string; bucket: 'recovering' | 'fatigued' }[] = [];
-
-  for (const name of ordered) {
-    const bucket = bucketFor(nextRotation.muscleStatus, name);
-    if (bucket === 'fresh') {
-      plain.push(t(`muscleGroups:${name}`, { defaultValue: name }));
-    } else {
-      exceptional.push({ name, bucket });
-    }
-  }
-
-  return (
-    <>
-      {plain.length > 0 && (
-        <Text variant="body" color="textSecondary" style={{ marginTop: spacing.xs }}>
-          {plain.join(' · ')}
-        </Text>
-      )}
-      {exceptional.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
-          {exceptional.map(({ name, bucket }) => (
-            <Pill
-              key={name}
-              tone={bucket === 'fatigued' ? 'danger' : 'warning'}
-              label={`${t(`muscleGroups:${name}`, { defaultValue: name })} · ${t(`home:muscleStatus.${bucket}`)}`}
-            />
-          ))}
-        </View>
-      )}
-    </>
-  );
-}
-
-function bucketFor(status: MuscleHeatmapEntry[], name: string): MuscleHeatmapEntry['bucket'] {
-  return status.find((entry) => entry.muscleName === name)?.bucket ?? 'fresh';
-}
-
-type DeloadBannerProps = {
-  status: DeloadStatus;
-  activeUntil: Date | null;
-  onAccept: () => void;
-  onDismiss: () => void;
-  language: string;
-  t: TFunc;
-};
-
-// Rule-based deload recommendation (ALGORITHM.md §1h) — deliberately
-// surfaced here rather than applied silently: a
-// week-long volume/intensity cut is a big enough change that it needs an
-// explicit opt-in, unlike the light per-session feedback nudges elsewhere in
-// the algorithm. Renders nothing for 'none'.
-function DeloadBanner({ status, activeUntil, onAccept, onDismiss, language, t }: DeloadBannerProps) {
-  if (status === 'none') return null;
-
-  if (status === 'active') {
-    return (
-      <Callout tone="neutral" title={t('home:deload.active')}>
-        {t('home:deload.activeMessage', {
-          date: activeUntil ? activeUntil.toLocaleDateString(language) : '',
-        })}
-      </Callout>
-    );
-  }
-
-  return (
-    <Callout
-      tone="warning"
-      title={t('home:deload.title')}
-      action={
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <Button label={t('home:deload.accept')} onPress={onAccept} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label={t('home:deload.dismiss')} variant="secondary" onPress={onDismiss} />
-          </View>
-        </View>
-      }
-    >
-      {t('home:deload.message')}
-    </Callout>
-  );
 }
 
 type WeeklyFrequencyProps = {

@@ -25,8 +25,11 @@ export function StrengthTrendTile({ trend }: Props) {
   const first = trend.points[0].oneRepMax;
   const latest = trend.points[trend.points.length - 1].oneRepMax;
   const deltaKg = Math.round(latest - first);
-  const deltaColor = deltaKg > 0 ? colors.success : deltaKg < 0 ? colors.danger : colors.textSecondary;
-  const deltaTone: 'success' | 'danger' | 'neutral' = deltaKg > 0 ? 'success' : deltaKg < 0 ? 'danger' : 'neutral';
+  // A declining 1RM is normal training variation, not a failure — no red
+  // (design handoff §13/§23: lower weight reads as neutral/informational,
+  // not judgmental).
+  const deltaColor = deltaKg > 0 ? colors.success : colors.textSecondary;
+  const deltaTone: 'success' | 'neutral' = deltaKg > 0 ? 'success' : 'neutral';
   const deltaLabel = `${deltaKg > 0 ? '+' : ''}${deltaKg} ${t('common:kg')}`;
 
   const chartData = trend.points.map((p) => ({ value: Math.round(p.oneRepMax) }));

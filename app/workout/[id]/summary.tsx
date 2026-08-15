@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +11,11 @@ import { Screen } from '@/components/ui/Screen';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
+import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import type { WorkoutFeedback } from '@/features/workout/api';
+import { getWorkoutHighlight } from '@/features/workout/api';
+import { WorkoutHighlight } from '@/features/workout/components/WorkoutHighlight';
+import type { WorkoutHighlightData } from '@/features/workout/highlight';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import { matchRotationKey } from '@/features/workout/rotation';
 import { getSessionStats } from '@/features/workout/sessionStats';
@@ -28,7 +33,24 @@ export default function WorkoutSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const router = useRouter();
+  const { user } = useCurrentUser();
   const { session, isLoading, setFeedback } = useWorkoutSession(sessionId);
+  const [highlight, setHighlight] = useState<WorkoutHighlightData | null>(null);
+
+  // Computed once the session is loaded and completed — same
+  // getWorkoutHighlight the Home screen's completed_today state reuses, so
+  // the two never disagree about what today's win was (see
+  // src/features/workout/highlight.ts).
+  useEffect(() => {
+    if (!user || !session || session.status !== 'completed') return;
+    let cancelled = false;
+    getWorkoutHighlight(user.id, session).then((result) => {
+      if (!cancelled) setHighlight(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, session]);
 
   if (isLoading || !session) {
     return (
@@ -87,6 +109,12 @@ export default function WorkoutSummaryScreen() {
         />
         <Metric label={t('workout:summary.setsLabel')} value={totalSets} />
       </View>
+
+      {highlight && (
+        <View style={{ marginBottom: spacing.xl }}>
+          <WorkoutHighlight highlight={highlight} />
+        </View>
+      )}
 
       <SectionHeader label={t('workout:summary.howWasWorkout')} />
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>

@@ -5,7 +5,7 @@
 // previously entirely untested (see ALGORITHM.md §6 item 5 / ROADMAP.md P1).
 import { eq } from 'drizzle-orm';
 
-import { userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutSessions } from '@/db/schema';
+import { sets, userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutSessions } from '@/db/schema';
 
 import { setUserEquipment } from '../src/features/profile/api';
 import {
@@ -15,9 +15,12 @@ import {
   dismissDeload,
   finishWorkoutSession,
   getDeloadState,
+  getExercisePr,
+  getLastPerformance,
   getLikedExerciseIds,
   getMuscleGroupRecoveryContext,
   getWeeklyVolumeByMuscleGroup,
+  getWorkoutHighlight,
   getWorkoutSession,
   logSet,
   NoReplacementAvailableError,
@@ -739,6 +742,124 @@ describe('workout/api', () => {
 
       await clearExercisePreference(userId, exerciseId);
       expect(await getLikedExerciseIds(userId)).toEqual(new Set());
+    });
+  });
+
+  // excludeSessionId exists specifically for getWorkoutHighlight (below):
+  // once a session is marked 'completed', getExercisePr/getLastPerformance
+  // would otherwise "beat themselves" using their own just-logged sets.
+  describe('getExercisePr / getLastPerformance excludeSessionId', () => {
+    test('excluding a session drops its sets from both the PR and the last-performance lookup', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['back']);
+      const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 1);
+
+      const [session1] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(2024, 0, 1), endedAt: new Date(2024, 0, 1), status: 'completed' })
+        .returning();
+      const [we1] = await db
+        .insert(workoutExercises)
+        .values({ sessionId: session1.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+        .returning();
+      await db.insert(sets).values({ workoutExerciseId: we1.id, setNumber: 1, weight: 50, reps: 10, completedAt: new Date(2024, 0, 1) });
+
+      const [session2] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(2024, 0, 8), endedAt: new Date(2024, 0, 8), status: 'completed' })
+        .returning();
+      const [we2] = await db
+        .insert(workoutExercises)
+        .values({ sessionId: session2.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+        .returning();
+      await db.insert(sets).values({ workoutExerciseId: we2.id, setNumber: 1, weight: 60, reps: 10, completedAt: new Date(2024, 0, 8) });
+
+      expect(await getExercisePr(userId, exerciseId)).toBe(60);
+      expect(await getExercisePr(userId, exerciseId, session2.id)).toBe(50);
+
+      expect(await getLastPerformance(userId, exerciseId)).toEqual({ weight: 60, reps: 10 });
+      expect(await getLastPerformance(userId, exerciseId, session2.id)).toEqual({ weight: 50, reps: 10 });
+    });
+  });
+
+  describe('getWorkoutHighlight', () => {
+    test('a session that beats the prior PR surfaces a personal_best highlight', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['back']);
+      const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 1);
+
+      const [priorSession] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(2024, 0, 1), endedAt: new Date(2024, 0, 1), status: 'completed' })
+        .returning();
+      const [priorWe] = await db
+        .insert(workoutExercises)
+        .values({ sessionId: priorSession.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+        .returning();
+      await db.insert(sets).values({ workoutExerciseId: priorWe.id, setNumber: 1, weight: 50, reps: 10, completedAt: new Date(2024, 0, 1) });
+
+      const [session] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(), endedAt: new Date(), status: 'completed' })
+        .returning();
+      const [we] = await db
+        .insert(workoutExercises)
+        .values({ sessionId: session.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+        .returning();
+      await db.insert(sets).values({ workoutExerciseId: we.id, setNumber: 1, weight: 55, reps: 10, completedAt: new Date() });
+
+      const detail = await getWorkoutSession(session.id);
+      const highlight = await getWorkoutHighlight(userId, detail!);
+      expect(highlight).toEqual({ type: 'personal_best', exerciseId, exerciseName: expect.any(String), weightKg: 55, deltaKg: 5 });
+    });
+
+    test('a session with no PR/progression and no history falls back to consistency once the weekly goal is met', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['back']);
+      const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 1);
+
+      const sessionIds: number[] = [];
+      for (let i = 0; i < MUSCLE_GROUP_ROTATION.length; i++) {
+        const [session] = await db
+          .insert(workoutSessions)
+          .values({ userId, startedAt: new Date(), endedAt: new Date(), status: 'completed' })
+          .returning();
+        const [we] = await db
+          .insert(workoutExercises)
+          .values({ sessionId: session.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+          .returning();
+        // Same weight every time: never a PR, never a progression.
+        await db.insert(sets).values({ workoutExerciseId: we.id, setNumber: 1, weight: 40, reps: 10, completedAt: new Date() });
+        sessionIds.push(session.id);
+      }
+
+      const lastSessionId = sessionIds[sessionIds.length - 1];
+      const detail = await getWorkoutSession(lastSessionId);
+      const highlight = await getWorkoutHighlight(userId, detail!);
+      expect(highlight).toEqual({
+        type: 'consistency',
+        workoutsThisWeek: MUSCLE_GROUP_ROTATION.length,
+        goalPerWeek: MUSCLE_GROUP_ROTATION.length,
+      });
+    });
+
+    test('nothing meaningful happened -> null, not a placeholder', async () => {
+      const userId = await insertUser();
+      const muscleGroupIds = await insertMuscleGroups(['back']);
+      const [exerciseId] = await insertExercisesForMuscleGroup(muscleGroupIds.get('back')!, 'back-ex', 1);
+
+      const [session] = await db
+        .insert(workoutSessions)
+        .values({ userId, startedAt: new Date(), endedAt: new Date(), status: 'completed' })
+        .returning();
+      const [we] = await db
+        .insert(workoutExercises)
+        .values({ sessionId: session.id, exerciseId, position: 0, targetSets: 1, targetReps: 10, completed: true })
+        .returning();
+      await db.insert(sets).values({ workoutExerciseId: we.id, setNumber: 1, weight: 40, reps: 10, completedAt: new Date() });
+
+      const detail = await getWorkoutSession(session.id);
+      expect(await getWorkoutHighlight(userId, detail!)).toBeNull();
     });
   });
 });

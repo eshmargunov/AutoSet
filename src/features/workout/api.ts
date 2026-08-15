@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
 
 import { db } from '@/db/client';
 import {
@@ -14,7 +14,7 @@ import {
   workoutSessionMuscleGroups,
   workoutSessions,
 } from '@/db/schema';
-import { calculateAge } from '@/utils/date';
+import { calculateAge, getWeekStart } from '@/utils/date';
 
 import {
   DELOAD_ACTIVE_DURATION_DAYS,
@@ -25,6 +25,8 @@ import {
   oneRepMaxTrendsByExercise,
 } from './deload';
 import type { CompoundSetRow, DeloadStatus } from './deload';
+import { selectHighlight } from './highlight';
+import type { HighlightCandidate, WorkoutHighlightData } from './highlight';
 import { buildMuscleHeatmap } from './muscleHeatmap';
 import type { MuscleHeatmapEntry } from './muscleHeatmap';
 import { estimateSessionMinutes } from './restDuration';
@@ -914,8 +916,16 @@ export type LastPerformance = { weight: number; reps: number } | null;
 // Most recent logged set for this exercise from a previously *completed*
 // session (never the in-progress one) — feeds the "last time" reference and
 // weight-delta the active workout screen shows, so progression is visible at
-// a glance instead of requiring a trip to history.
-export async function getLastPerformance(userId: number, exerciseId: string): Promise<LastPerformance> {
+// a glance instead of requiring a trip to history. `excludeSessionId` lets
+// getWorkoutHighlight ask "what was the last performance *before* this
+// session" for a session that's already been marked completed by the time
+// the highlight is computed (see highlight.ts) — every other call site
+// leaves it unset, matching the previous unconditional behavior.
+export async function getLastPerformance(
+  userId: number,
+  exerciseId: string,
+  excludeSessionId?: number,
+): Promise<LastPerformance> {
   const [row] = await db
     .select({ weight: sets.weight, reps: sets.reps })
     .from(sets)
@@ -926,6 +936,7 @@ export async function getLastPerformance(userId: number, exerciseId: string): Pr
         eq(workoutSessions.userId, userId),
         eq(workoutSessions.status, 'completed'),
         eq(workoutExercises.exerciseId, exerciseId),
+        excludeSessionId !== undefined ? ne(workoutSessions.id, excludeSessionId) : undefined,
       ),
     )
     .orderBy(desc(sets.completedAt), desc(sets.id))
@@ -937,8 +948,13 @@ export async function getLastPerformance(userId: number, exerciseId: string): Pr
 // sessions (never the in-progress one) — the "new PR" moment on the active
 // workout screen compares a just-logged set's weight against this to decide
 // whether to celebrate. Mirrors getLastPerformance's shape/scope, just
-// ordered/maxed on weight instead of most recent.
-export async function getExercisePr(userId: number, exerciseId: string): Promise<number | null> {
+// ordered/maxed on weight instead of most recent. See getLastPerformance's
+// doc comment for why `excludeSessionId` exists.
+export async function getExercisePr(
+  userId: number,
+  exerciseId: string,
+  excludeSessionId?: number,
+): Promise<number | null> {
   const [row] = await db
     .select({ weight: sets.weight })
     .from(sets)
@@ -949,11 +965,67 @@ export async function getExercisePr(userId: number, exerciseId: string): Promise
         eq(workoutSessions.userId, userId),
         eq(workoutSessions.status, 'completed'),
         eq(workoutExercises.exerciseId, exerciseId),
+        excludeSessionId !== undefined ? ne(workoutSessions.id, excludeSessionId) : undefined,
       ),
     )
     .orderBy(desc(sets.weight))
     .limit(1);
   return row?.weight ?? null;
+}
+
+// One earned highlight for a just-finished workout (design handoff §16/§17/
+// §18/§31) — computed once from the completed session plus this user's
+// history, reused verbatim by the Summary screen and by Home's
+// completed_today state (useHomeState.ts) so the two never disagree about
+// what "today's win" was. `session` must already be the *completed*
+// WorkoutSessionDetail — its own id is excluded from the PR/last-performance
+// comparisons below (see getExercisePr/getLastPerformance's
+// excludeSessionId) since by the time this runs the session itself already
+// counts as completed history and would otherwise "beat" itself.
+export async function getWorkoutHighlight(
+  userId: number,
+  session: WorkoutSessionDetail,
+): Promise<WorkoutHighlightData | null> {
+  const candidates: HighlightCandidate[] = [];
+
+  for (const workoutExercise of session.exercises) {
+    if (workoutExercise.sets.length === 0) continue;
+    const sessionBest = workoutExercise.sets.reduce((max, set) => Math.max(max, set.weight), 0);
+    const { exerciseId } = workoutExercise;
+    const exerciseName = workoutExercise.exercise.name;
+
+    const priorPr = await getExercisePr(userId, exerciseId, session.id);
+    if (priorPr !== null && sessionBest > priorPr) {
+      candidates.push({
+        type: 'personal_best',
+        exerciseId,
+        exerciseName,
+        weightKg: sessionBest,
+        deltaKg: Math.round((sessionBest - priorPr) * 10) / 10,
+      });
+      continue;
+    }
+
+    const lastPerformance = await getLastPerformance(userId, exerciseId, session.id);
+    if (lastPerformance !== null && sessionBest > lastPerformance.weight) {
+      candidates.push({
+        type: 'progression',
+        exerciseId,
+        exerciseName,
+        weightKg: sessionBest,
+        deltaKg: Math.round((sessionBest - lastPerformance.weight) * 10) / 10,
+      });
+    }
+  }
+
+  // Consistency fallback: this week's completed-session count (including the
+  // session just finished) against the same weekly goal WeeklyFrequency
+  // already shows on Home (one session per rotation entry).
+  const completedSessions = await getCompletedSessions(userId);
+  const weekStart = getWeekStart(new Date()).getTime();
+  const workoutsThisWeek = completedSessions.filter((s) => s.startedAt.getTime() >= weekStart).length;
+
+  return selectHighlight(candidates, { workoutsThisWeek, goalPerWeek: MUSCLE_GROUP_ROTATION.length });
 }
 
 // Every set logged for this exercise in the user's most recently *completed*

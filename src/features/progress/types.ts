@@ -33,3 +33,14 @@ export type MuscleVolumeTrendEntry = {
   status: VolumeStatus;
   landmark: VolumeLandmark;
 };
+
+// Glanceable "am I improving?" row shown above the detailed strength/volume
+// analysis (design handoff §21/§22) — see overview.ts for how each field is
+// derived.
+export type ProgressOverview = {
+  strengthDeltaPercent: number | null;
+  workoutsCount: number;
+  consistencyPerWeek: number;
+  onTarget: number;
+  onTargetTotal: number;
+};
