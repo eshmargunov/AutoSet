@@ -208,17 +208,17 @@ export default function WorkoutScreen() {
       ? t(`workout:rotationLabel.${rotationKey}`)
       : translateMuscleGroupNames(t, session.muscleGroupNames);
 
-  // Everything before the active exercise (already completed, or simply
-  // earlier in the order) renders as plain done rows with no heading — only
-  // what's still ahead gets the "Up next" label, matching the redesign's
-  // "next exercise rows are the lowest-priority secondary content" framing.
-  // In read-only mode activeIndex is always -1, so every exercise falls into
-  // `afterActive` and renders under a single "Exercises" heading instead.
-  const splitIndex = activeIndex === -1 ? session.exercises.length : activeIndex;
-  const beforeActive = session.exercises.slice(0, splitIndex);
-  const afterActive = session.exercises
-    .slice(splitIndex)
-    .filter((workoutExercise) => workoutExercise.id !== activeExercise?.id);
+  // Completed vs. still-to-do, split by the `completed` flag rather than
+  // array position. manualActiveId lets the user work exercises out of
+  // order (jump ahead, finish one, jump back), so "everything before the
+  // active one" doesn't reliably mean "done" once that happens — a later
+  // exercise finished first used to stay stuck under "Up next" with its
+  // checkmark showing instead of receding into the completed group (design
+  // handoff §9). Read-only (completed session) rendering doesn't use these
+  // — it always lists every exercise regardless of status.
+  const otherExercises = session.exercises.filter((workoutExercise) => workoutExercise.id !== activeExercise?.id);
+  const completedExercises = otherExercises.filter((workoutExercise) => workoutExercise.completed);
+  const upcomingExercises = otherExercises.filter((workoutExercise) => !workoutExercise.completed);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -357,7 +357,7 @@ export default function WorkoutScreen() {
           <View style={{ marginTop: spacing.xl }}>
             <SectionHeader label={t('workout:summary.exercises')} />
             <ListGroup>
-              {beforeActive.map((workoutExercise) => (
+              {session.exercises.map((workoutExercise) => (
                 <Animated.View key={workoutExercise.id} layout={LinearTransition}>
                   <ReadOnlyExerciseRow
                     workoutExercise={workoutExercise}
@@ -369,16 +369,16 @@ export default function WorkoutScreen() {
           </View>
         ) : (
           <>
-            {beforeActive.length > 0 && (
+            {completedExercises.length > 0 && (
               <View style={{ marginTop: spacing.lg }}>
                 <CompletedSectionToggle
-                  count={beforeActive.filter((e) => e.completed).length}
+                  count={completedExercises.length}
                   expanded={showCompleted}
                   onToggle={() => setShowCompleted((prev) => !prev)}
                 />
                 {showCompleted && (
                   <ListGroup>
-                    {beforeActive.map((workoutExercise) => (
+                    {completedExercises.map((workoutExercise) => (
                       <Animated.View key={workoutExercise.id} layout={LinearTransition}>
                         <ExerciseRow
                           workoutExercise={workoutExercise}
@@ -391,11 +391,11 @@ export default function WorkoutScreen() {
               </View>
             )}
 
-            {afterActive.length > 0 && (
+            {upcomingExercises.length > 0 && (
               <View style={{ marginTop: spacing.lg }}>
                 <SectionHeader label={t('workout:upNext')} />
                 <ListGroup>
-                  {afterActive.map((workoutExercise) => (
+                  {upcomingExercises.map((workoutExercise) => (
                     <Animated.View key={workoutExercise.id} layout={LinearTransition}>
                       <ExerciseRow
                         workoutExercise={workoutExercise}
