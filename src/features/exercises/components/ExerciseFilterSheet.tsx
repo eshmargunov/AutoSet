@@ -4,10 +4,12 @@ import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/Button';
+import { Chip } from '@/components/ui/Chip';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Sheet } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
 import { tCount } from '@/i18n';
-import { colors, radii, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import type { FilterSheetSelection } from '../hooks/useExerciseCatalog';
 import { MUSCLE_CLUSTER_ORDER, type MuscleCluster } from '../muscleClusters';
@@ -96,7 +98,7 @@ export const ExerciseFilterSheet = forwardRef<BottomSheet, Props>(function Exerc
 
       <FilterSection label={t('catalog:section_muscles')}>
         {MUSCLE_CLUSTER_ORDER.map((cluster) => (
-          <FilterChip
+          <Chip
             key={cluster}
             label={t(`catalog:muscleClusters.${cluster}`)}
             selected={draftMuscles.has(cluster)}
@@ -107,7 +109,7 @@ export const ExerciseFilterSheet = forwardRef<BottomSheet, Props>(function Exerc
 
       <FilterSection label={t('catalog:section_equipment')}>
         {equipmentOptions.map((value) => (
-          <FilterChip
+          <Chip
             key={value}
             label={t(`equipment:${value}`, { defaultValue: value })}
             selected={draftEquipment.has(value)}
@@ -118,7 +120,7 @@ export const ExerciseFilterSheet = forwardRef<BottomSheet, Props>(function Exerc
 
       <FilterSection label={t('catalog:section_category')} last>
         {categoryOptions.map((value) => (
-          <FilterChip
+          <Chip
             key={value}
             label={t(`enums:category.${value}`, { defaultValue: value })}
             selected={draftCategories.has(value)}
@@ -143,44 +145,8 @@ type FilterSectionProps = {
 function FilterSection({ label, children, last = false }: FilterSectionProps) {
   return (
     <View style={{ marginBottom: last ? 0 : spacing.lg }}>
-      <Text
-        variant="caption"
-        color="textTertiary"
-        style={{ textTransform: 'uppercase', letterSpacing: 1, fontWeight: '600', marginBottom: spacing.sm }}
-      >
-        {label}
-      </Text>
+      <SectionHeader label={label} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>
     </View>
-  );
-}
-
-type FilterChipProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-};
-
-// Matches the muted-fill selected style already established in
-// EquipmentPicker (primaryMuted bg + primary border/text), rather than
-// Chip.tsx's solid-fill selected state used elsewhere for tab-like toggles.
-function FilterChip({ label, selected, onPress }: FilterChipProps) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{
-        minHeight: 44,
-        justifyContent: 'center',
-        borderRadius: radii.pill,
-        borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primaryMuted : colors.surface,
-        paddingHorizontal: spacing.md,
-      }}
-    >
-      <Text variant="body" color={selected ? 'primary' : 'textSecondary'} style={{ fontWeight: selected ? '600' : '400' }}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }

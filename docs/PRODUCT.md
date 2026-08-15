@@ -126,7 +126,11 @@ was added later (2026-07-25) as a third tab, between Home and Profile.
   selection (extra caution against expert-level movements past a caution-age
   threshold) plus the starting-weight and target-set estimates; gender feeds
   only the starting-weight estimate, not which exercises get picked — see
-  ALGORITHM.md §1d for the full breakdown and rationale.
+  ALGORITHM.md §1d for the full breakdown and rationale. An "Export history"
+  action (2026-08-15), below "Delete profile", emails a JSON backup of the
+  full workout history to an address the user enters in a modal — the app's
+  only way to get data out, since there's no cloud sync (see "Non-MVP /
+  backlog" below).
 
 ## Screens (MVP)
 

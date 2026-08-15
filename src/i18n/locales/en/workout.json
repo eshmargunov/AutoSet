@@ -7,6 +7,10 @@
     "legs": "Legs"
   },
   "finishWorkout": "Finish Workout",
+  "upNext": "Up next",
+  "completedCount_one": "{{count}} completed",
+  "completedCount_other": "{{count}} completed",
+  "exerciseProgress": "{{current}} of {{total}}",
   "addExercise": "Add exercise",
   "addTitle": "Add exercise",
   "addContext": "To \"{{name}}\" · {{count}} exercises now",
@@ -17,13 +21,13 @@
   "addEmptyHint": "Check the spelling of the exercise name.",
   "addSelectAccessibility": "Add to selection",
   "addDeselectAccessibility": "Remove from selection",
+  "addAlreadyInSession": "Already in workout",
   "targetPrefix": "Target:",
   "setsCount_one": "{{count}} set",
   "setsCount_other": "{{count}} sets",
   "repsCount_one": "{{count}} rep",
   "repsCount_other": "{{count}} reps",
   "swapAccessibility": "Machine busy or broken? Swap exercise",
-  "collapseAccessibility": "Collapse exercise",
   "swappedBadge": "Rotated",
   "cannotSwapTitle": "Cannot swap exercise",
   "setLinePrefix": "Set {{number}}:",
@@ -39,8 +43,13 @@
   "swapShort": "Swap",
   "stepHint": "step {{step}}",
   "preview": {
+    "title": "Workout preview",
     "exercisesCount_one": "{{count}} exercise",
-    "exercisesCount_other": "{{count}} exercises"
+    "exercisesCount_other": "{{count}} exercises",
+    "builtForYou": {
+      "title": "Built for you",
+      "summary": "{{goal}} · {{level}} · your equipment"
+    }
   },
   "weightHero": {
     "perHand": "per hand",
@@ -84,13 +93,26 @@
     "exercises": "Exercises",
     "howWasWorkout": "How was this workout?",
     "done": "Done",
+    "viewDetails": "Workout details",
     "feedback": {
       "poor": "Poor",
       "average": "Average",
       "excellent": "Excellent"
+    },
+    "highlight": {
+      "personalBestTitle": "New best",
+      "progressionTitle": "Progress",
+      "detail": "{{exercise}} · {{weight}} {{unit}}",
+      "personalBestDelta": "+{{delta}} {{unit}} since last time",
+      "progressionDelta": "+{{delta}} {{unit}} vs last time",
+      "consistencyTitle": "Consistency",
+      "consistencyDetail_one": "{{count}} workout this week",
+      "consistencyDetail_other": "{{count}} workouts this week",
+      "consistencyMessage": "You hit your weekly goal."
     }
   },
   "detail": {
+    "appBarLabel": "Exercise",
     "instructionsTab": "Instructions",
     "instructions": "Instructions",
     "showMore": "Show more",
@@ -120,7 +142,12 @@
       "prWeight": "PR (kg)",
       "latestWeight": "Latest (kg)",
       "sessions": "Sessions",
-      "trendHint": "Log this exercise in one more workout to see a trend"
+      "trendHint": "Log this exercise in one more workout to see a trend",
+      "maxWeightLabel": "Max weight",
+      "trendWeeks_one": "{{count}} week",
+      "trendWeeks_other": "{{count}} weeks",
+      "recentSessions": "Recent sessions",
+      "prBadge": "PR"
     }
   }
 }

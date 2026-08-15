@@ -4,7 +4,7 @@ This file is an instruction guide for Claude Code, opencode, and other AI assist
 
 ## About the project
 
-See [PRODUCT.md](./docs/PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design.
+See [PRODUCT.md](./docs/PRODUCT.md) for the product concept, target audience, and MVP feature list. See [DATABASE.md](./DATABASE.md) for the full entity/schema design. See [ALGORITHM.md](./ALGORITHM.md) for the workout-generation / exercise-selection algorithm design. See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for the design tokens, shared UI components, and the lint guardrail that enforces using them.
 
 A mobile app for gym workouts. It allows users to:
 - log workouts (exercises, sets, weight, reps)
@@ -21,7 +21,7 @@ Platforms: Android (priority), iOS (later). Single codebase.
 - **Navigation**: expo-router (file-based routing — routes match the folder structure in `app/`)
 - **Local DB**: expo-sqlite (with drizzle-orm on top for type-safe queries)
 - **State**: Zustand for global UI state (do not store workout data in the store — the DB is the source of truth). First real usage: `src/store/restTimerStore.ts` (rest-timer countdown, ephemeral — needs to survive navigating from the workout screen to the exercise detail screen and back, which local component state can't do). Add further stores only when a screen has a similar cross-component/cross-navigation UI-state need, not preemptively.
-- **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
+- **Styling**: theme tokens (`src/theme/tokens.ts`: `colors`, `spacing`, `radii`, `typography`, `motion`, `opacity`, `controlSize`) applied via inline `style` props is the actual convention across every screen today — follow that pattern for new UI. See [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) for the full token reference and the shared `src/components/ui/*` primitives (a lint guardrail flags raw hex colors / font sizes / radii creeping back into that layer — see its §7). NativeWind is installed and configured but effectively unused (one component); don't invest further in NativeWind classes unless the team explicitly decides to migrate.
 - **Charts**: react-native-gifted-charts (used for the per-exercise weight-trend line chart, see `src/features/progress`)
 - **Images**: expo-image (`src/components/ExerciseAnimatedImage.tsx`), disk-cached (`cachePolicy="memory-disk"`) — needed because most exercise photos are loaded remotely, not bundled; see "Exercise images (Cloudflare R2)" below. Note `className` does **not** work on it (NativeWind only patches core RN host components) — use `style` with theme tokens.
 - **Testing**: Jest + React Native Testing Library
@@ -36,7 +36,9 @@ gym-app/
 │   │   ├── index.tsx        # Home: start/resume workout + inline session history list
 │   │   ├── exercises.tsx    # Exercises: searchable/filterable catalog of all exercises,
 │   │   │                    # favorites toggle per row — see src/features/exercises
-│   │   └── profile.tsx      # Profile: view/edit, workout count, language
+│   │   └── profile.tsx      # Profile: view/edit, workout count, language,
+│   │                        # export history (email JSON backup via
+│   │                        # HistoryExportSheet)
 │   ├── workout/
 │   │   ├── preview.tsx        # Read-only preview of the next auto-generated session
 │   │   │                      # (exercises grouped by muscle group, targets, time estimate),
@@ -59,7 +61,9 @@ gym-app/
 │   │   └── ui/                # Design-system primitives (Button, Card, Input, Chip, ...)
 │   ├── features/            # Feature-based logic
 │   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
-│   │   ├── profile/            # profile CRUD, validation, stats
+│   │   ├── profile/            # profile CRUD, validation, stats, history
+│   │   │                        # export (email JSON backup — see
+│   │   │                        # "Current MVP status" below)
 │   │   ├── onboarding/          # onboarding wizard state
 │   │   ├── progress/             # per-exercise history/trend (exercise detail "History" tab) +
 │   │   │                          # the cross-exercise trends dashboard (app/profile/trends.tsx):
@@ -221,6 +225,27 @@ npm run typecheck    # type check
       detail screen's "Recommend more" (`exercisePreferences.liked`, see
       `src/features/workout/hooks/useLikedExercises.ts`), not a separate
       bookmark list.
+- [x] Export workout history (2026-08-15) — "Export history" button on the
+      Profile screen, below "Delete profile". Opens a bottom sheet
+      (`HistoryExportSheet`) asking for an email address, then builds a JSON
+      backup of every completed session (muscle groups, exercises, sets —
+      `getWorkoutHistoryExport` in `src/features/workout/api.ts`) and hands
+      it to `expo-mail-composer`, which opens the device's own mail app with
+      the recipient/subject/body/attachment pre-filled. The user still has
+      to tap Send themselves — there's no backend or email-sending service
+      in this project (nor should there be one added just for this; see
+      rule 2 above on managed-workflow native modules), so this is the only
+      way to get data out of the app without a server component. If no mail
+      app is configured, `MailComposer.isAvailableAsync()` fails fast with an
+      inline error instead of opening a dead compose screen. This is a
+      voluntary, user-triggered export, not a rule 3 offline violation: every
+      other history/workout feature still works fully offline, and this one
+      degrades to a clear error rather than silently requiring network.
+      `src/features/profile/hooks/useHistoryExport.ts`,
+      `src/features/profile/historyExport.ts` (pure validation/payload
+      logic — kept free of `expo-file-system` imports on purpose, so it stays
+      unit-testable, unlike `historyExportFile.ts` which actually writes the
+      temp attachment).
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).

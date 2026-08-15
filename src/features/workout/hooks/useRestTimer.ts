@@ -4,26 +4,21 @@ import { useTranslation } from 'react-i18next';
 
 import { estimateRestSeconds } from '@/features/workout/restDuration';
 import { useRestTimerStore } from '@/store/restTimerStore';
+import type { RestContext } from '@/store/restTimerStore';
+
+export type { RestContext };
 
 const ADD_SECONDS_STEP = 15;
 const TICK_MS = 250;
-
-// What to log next, for the rest notifications (see notifications.ts) — the
-// caller only has this when the set just logged wasn't the exercise's last
-// one, since a following exercise's target weight/reps aren't known at the
-// call site (app/workout/[id]/index.tsx).
-export type RestContext = {
-  exerciseName: string;
-  setNumber: number;
-  totalSets: number;
-  targetReps: number;
-  weight: number;
-};
 
 export type UseRestTimer = {
   remainingSeconds: number | null;
   durationSeconds: number;
   isRunning: boolean;
+  // The next set to log, if known — surfaced on the persistent bottom bar
+  // during rest (design handoff §12), not just baked into the OS
+  // notification text.
+  nextSet: RestContext | null;
   start: (context?: RestContext) => void;
   addTime: () => void;
   skip: () => void;
@@ -38,6 +33,7 @@ export function useRestTimer(): UseRestTimer {
   const { t, i18n } = useTranslation(['workout', 'common']);
   const endsAt = useRestTimerStore((state) => state.endsAt);
   const durationSec = useRestTimerStore((state) => state.durationSec);
+  const nextSetContext = useRestTimerStore((state) => state.nextSetContext);
   const storeStart = useRestTimerStore((state) => state.start);
   const storeAddSeconds = useRestTimerStore((state) => state.addSeconds);
   const storeSkip = useRestTimerStore((state) => state.skip);
@@ -66,7 +62,7 @@ export function useRestTimer(): UseRestTimer {
     // the timer and its notification is restTimerStore's job now, so it also
     // happens on screens this hook isn't mounted on. Light impact rather than
     // the notificationAsync(Success) curve, to match the light-buzz feel used
-    // elsewhere (Button, NumericStepper) instead of a heavier pattern.
+    // elsewhere (Button, NumericControl) instead of a heavier pattern.
     if (endsAt === null || now < endsAt) return;
     // The store clears `endsAt` from its own timer at roughly this instant,
     // but the two race, so guard against buzzing twice for one rest. Also
@@ -94,18 +90,23 @@ export function useRestTimer(): UseRestTimer {
           unit: t('common:kg'),
         })
       : t('restTimer.notificationBody');
-    storeStart(durationSec, {
-      // Wall-clock end time instead of a live countdown: a notification can't
-      // tick without a running JS engine (see notifications.ts), but a fixed
-      // "until 14:32" answers the same question and never goes stale.
-      progressTitle: (endsAt) =>
-        t('restTimer.notificationProgressTitle', {
-          time: new Date(endsAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }),
-        }),
-      progressBody: nextSetLine,
-      endTitle: t('restTimer.notificationTitle'),
-      endBody: nextSetLine,
-    });
+    storeStart(
+      durationSec,
+      {
+        // Wall-clock end time instead of a live countdown: a notification
+        // can't tick without a running JS engine (see notifications.ts), but
+        // a fixed "until 14:32" answers the same question and never goes
+        // stale.
+        progressTitle: (endsAt) =>
+          t('restTimer.notificationProgressTitle', {
+            time: new Date(endsAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }),
+          }),
+        progressBody: nextSetLine,
+        endTitle: t('restTimer.notificationTitle'),
+        endBody: nextSetLine,
+      },
+      context ?? null,
+    );
   }
 
   function addTime() {
@@ -116,6 +117,7 @@ export function useRestTimer(): UseRestTimer {
     remainingSeconds,
     durationSeconds: durationSec,
     isRunning: endsAt !== null,
+    nextSet: nextSetContext,
     start,
     addTime,
     skip: storeSkip,

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 
 import type { FitnessLevel } from '@/features/profile/types';
+import { getCompletedSessions } from '@/features/workout/api';
 
 import { getStrengthTrends, getVolumeTrend } from '../api';
-import type { ExerciseStrengthTrend, MuscleVolumeTrendEntry } from '../types';
+import { computeConsistencyPerWeek, computeStrengthDeltaPercent, computeWorkoutsInWindow } from '../overview';
+import type { ExerciseStrengthTrend, MuscleVolumeTrendEntry, ProgressOverview } from '../types';
 
 // Splits this week's volume into the two groups the "priorities first"
 // layout renders separately (design_handoff_progress): muscles that need
@@ -44,7 +46,16 @@ export type UseProgressDashboard = {
   needsAttention: MuscleVolumeTrendEntry[];
   onTarget: MuscleVolumeTrendEntry[];
   recommendationGroupNames: string[];
+  overview: ProgressOverview;
   isLoading: boolean;
+};
+
+const EMPTY_OVERVIEW: ProgressOverview = {
+  strengthDeltaPercent: null,
+  workoutsCount: 0,
+  consistencyPerWeek: 0,
+  onTarget: 0,
+  onTargetTotal: 0,
 };
 
 export function useProgressDashboard(
@@ -53,6 +64,7 @@ export function useProgressDashboard(
 ): UseProgressDashboard {
   const [strengthTrends, setStrengthTrends] = useState<ExerciseStrengthTrend[]>([]);
   const [volumeTrend, setVolumeTrend] = useState<MuscleVolumeTrendEntry[]>([]);
+  const [workoutsCount, setWorkoutsCount] = useState(0);
   // Same derived-loading trick as useExerciseProgress: compare the key a
   // fetch resolved for against the current one instead of toggling a flag
   // imperatively, to avoid an extra synchronous render.
@@ -62,12 +74,15 @@ export function useProgressDashboard(
   useEffect(() => {
     if (userId === undefined || fitnessLevel === undefined) return;
     let cancelled = false;
-    Promise.all([getStrengthTrends(userId), getVolumeTrend(userId, fitnessLevel)]).then(([strength, volume]) => {
-      if (cancelled) return;
-      setStrengthTrends(strength);
-      setVolumeTrend(volume);
-      setLoadedKey(`${userId}:${fitnessLevel}`);
-    });
+    Promise.all([getStrengthTrends(userId), getVolumeTrend(userId, fitnessLevel), getCompletedSessions(userId)]).then(
+      ([strength, volume, history]) => {
+        if (cancelled) return;
+        setStrengthTrends(strength);
+        setVolumeTrend(volume);
+        setWorkoutsCount(computeWorkoutsInWindow(history, new Date()));
+        setLoadedKey(`${userId}:${fitnessLevel}`);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -75,11 +90,23 @@ export function useProgressDashboard(
 
   const { needsAttention, onTarget } = key !== undefined ? splitVolumeTrend(volumeTrend) : { needsAttention: [], onTarget: [] };
 
+  const overview: ProgressOverview =
+    key === undefined
+      ? EMPTY_OVERVIEW
+      : {
+          strengthDeltaPercent: computeStrengthDeltaPercent(strengthTrends, new Date()),
+          workoutsCount,
+          consistencyPerWeek: computeConsistencyPerWeek(workoutsCount),
+          onTarget: onTarget.length,
+          onTargetTotal: onTarget.length + needsAttention.length,
+        };
+
   return {
     strengthTrends: key !== undefined ? strengthTrends : [],
     needsAttention,
     onTarget,
     recommendationGroupNames: buildRecommendationGroupNames(needsAttention),
+    overview,
     isLoading: key !== undefined && loadedKey !== key,
   };
 }

@@ -1,5 +1,11 @@
 {
   "title": "Тренировки",
+  "today": "Сегодня",
+  "greeting": {
+    "morning": "Доброе утро",
+    "afternoon": "Добрый день",
+    "evening": "Добрый вечер"
+  },
   "startWorkout": "Начать тренировку",
   "resumeWorkout": "Продолжить тренировку",
   "starting": "Запуск...",
@@ -25,6 +31,22 @@
     "dismiss": "Не сейчас",
     "active": "Разгрузочная неделя активна",
     "activeMessage": "Подходы и рекомендуемый вес снижены до {{date}}."
+  },
+  "hero": {
+    "inProgressEyebrow": "В процессе",
+    "startedAt": "{{rotation}} · Начало в {{time}}",
+    "continueWorkout": "Продолжить тренировку",
+    "doneEyebrow": "На сегодня готово",
+    "doneTitle": "{{rotation}} · тренировка завершена",
+    "viewWorkout": "Посмотреть тренировку",
+    "neutralEyebrow": "Когда будете готовы",
+    "neutralMessage": "Сейчас нет запланированной тренировки.",
+    "deloadSuggestedTitle": "{{rotation}} · сниженный объём",
+    "deloadSuggestedMessage": "Мы снизили объём сегодняшней тренировки с учётом последних нагрузок.",
+    "startAdjustedWorkout": "Начать облегчённую тренировку",
+    "deloadActiveTitle": "{{rotation}} · скорректировано",
+    "deloadActiveCaption": "Меньше объём · Те же движения",
+    "deloadActiveMessage": "Разгрузочная неделя активна до {{date}}."
   },
   "weekday": {
     "mon": "Пн",

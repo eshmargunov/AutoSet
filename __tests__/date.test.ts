@@ -5,7 +5,7 @@
 // ageSetAdjustment — see ALGORITHM.md §1d/§1e). A birthday-boundary bug here
 // would silently shift every one of those thresholds by up to a year.
 
-import { calculateAge } from '../src/utils/date';
+import { calculateAge, getWeekStart, isSameDay } from '../src/utils/date';
 
 describe('calculateAge', () => {
   test('a birthday that already happened this year counts the current year', () => {
@@ -42,5 +42,29 @@ describe('calculateAge', () => {
     const today = new Date();
     const twentyYearsAgo = new Date(today.getFullYear() - 20, today.getMonth(), today.getDate());
     expect(calculateAge(twentyYearsAgo)).toBe(20);
+  });
+});
+
+describe('getWeekStart', () => {
+  test('a Wednesday rolls back to that week\'s Monday', () => {
+    expect(getWeekStart(new Date(2024, 5, 19))).toEqual(new Date(2024, 5, 17)); // Wed -> Mon
+  });
+
+  test('a Monday stays on itself', () => {
+    expect(getWeekStart(new Date(2024, 5, 17))).toEqual(new Date(2024, 5, 17));
+  });
+
+  test('a Sunday rolls back to the previous Monday, not forward', () => {
+    expect(getWeekStart(new Date(2024, 5, 23))).toEqual(new Date(2024, 5, 17)); // Sun -> preceding Mon
+  });
+});
+
+describe('isSameDay', () => {
+  test('same calendar day, different times, is the same day', () => {
+    expect(isSameDay(new Date(2024, 5, 17, 8, 0), new Date(2024, 5, 17, 23, 59))).toBe(true);
+  });
+
+  test('different calendar days are not the same day', () => {
+    expect(isSameDay(new Date(2024, 5, 17), new Date(2024, 5, 18))).toBe(false);
   });
 });

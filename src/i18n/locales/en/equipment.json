@@ -17,5 +17,6 @@
   "group_accessories": "Accessories",
   "selectAll": "Select all",
   "deselectAll": "Clear all",
-  "countSelected": "<b>{{count}}</b> of {{total}} selected"
+  "countSelected": "<b>{{count}}</b> of {{total}} selected",
+  "savesImmediately": "Changes save immediately."
 }

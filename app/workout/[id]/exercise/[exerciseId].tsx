@@ -1,15 +1,15 @@
-import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { ExerciseAnimatedImage } from '@/components/ExerciseAnimatedImage';
+import { AppBar } from '@/components/ui/AppBar';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Chip } from '@/components/ui/Chip';
 import { HeartIcon } from '@/components/ui/HeartIcon';
 import { Pill } from '@/components/ui/Pill';
+import { Screen } from '@/components/ui/Screen';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { ThumbsDownIcon } from '@/components/ui/ThumbsDownIcon';
@@ -26,7 +26,7 @@ import { tCount } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
 
 export default function ExerciseDetailScreen() {
-  const { t, i18n } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'exerciseInstructions']);
+  const { t, i18n } = useTranslation(['workout', 'common', 'exercises', 'muscleGroups', 'equipment', 'exerciseInstructions']);
   const { id, exerciseId, workoutExerciseId } = useLocalSearchParams<{
     id: string;
     exerciseId: string;
@@ -54,12 +54,19 @@ export default function ExerciseDetailScreen() {
   // away before the session finishes loading.
   if (isLoading || !exercise || isSessionLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, paddingTop: 64 }}>
-        <StatusBar style="light" />
+      <Screen variant="pushed" scroll>
+        <AppBar
+          back
+          centerSlot={
+            <Text variant="caption" color="textSecondary">
+              {t('workout:detail.appBarLabel')}
+            </Text>
+          }
+        />
         <Skeleton width={220} height={32} />
         <View style={{ height: spacing.lg }} />
         <Skeleton height={220} />
-      </View>
+      </Screen>
     );
   }
 
@@ -83,8 +90,8 @@ export default function ExerciseDetailScreen() {
   }) as string[];
 
   const exerciseImageFrames = getExerciseImages(exercise.id);
+  const displayName = t(`exercises:${exercise.id}`, { defaultValue: exercise.name });
 
-  const dislikeColor = preference.preference === 'disliked' ? colors.danger : colors.textTertiary;
   const dislikeLabel = isRegenerating
     ? t('workout:detail.findingReplacement')
     : preference.preference === 'disliked'
@@ -141,142 +148,143 @@ export default function ExerciseDetailScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 64, paddingBottom: spacing.xxxl }}>
-        <Text
-          variant="display"
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={{ marginBottom: spacing.lg }}
+    <Screen variant="pushed" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+      <AppBar
+        back
+        centerSlot={
+          <Text variant="caption" color="textSecondary">
+            {t('workout:detail.appBarLabel')}
+          </Text>
+        }
+      />
+
+      <Text
+        variant="pageTitle"
+        numberOfLines={2}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={{ marginBottom: spacing.lg }}
+      >
+        {displayName}
+      </Text>
+
+      {exerciseImageFrames && (
+        <View
+          style={{
+            marginBottom: spacing.lg,
+            height: 210,
+            borderRadius: radii.hero,
+            overflow: 'hidden',
+            backgroundColor: colors.surface,
+          }}
         >
-          {t(`exercises:${exercise.id}`, { defaultValue: exercise.name })}
-        </Text>
+          <ExerciseAnimatedImage frames={exerciseImageFrames} style={{ width: '100%', height: '100%' }} />
+        </View>
+      )}
 
-        {exerciseImageFrames && (
-          <ExerciseAnimatedImage
-            frames={exerciseImageFrames}
-            style={{ marginBottom: spacing.lg, height: 224, width: '100%', borderRadius: radii.card }}
-          />
+      {/* Primary/secondary muscles + equipment stay small, plain metadata —
+          not a hierarchy-competing element (HANDOFF.md §6 "Exercise Detail").
+          All neutral-toned, including the staple badge: HANDOFF.md warns
+          against permanently color-coding a recurring category with the
+          primary accent. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
+        {exercise.primaryMuscles.map((name) => (
+          <Pill key={`primary-${name}`} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+        ))}
+        {exercise.secondaryMuscles.map((name) => (
+          <Pill key={`secondary-${name}`} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
+        ))}
+        {exercise.equipment && (
+          <Pill tone="neutral" label={t(`equipment:${exercise.equipment}`, { defaultValue: exercise.equipment })} />
         )}
+        {exercise.priority === 3 && <Pill tone="neutral" label={t('workout:detail.stapleBadge')} />}
+      </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}>
-          {exercise.primaryMuscles.map((name) => (
-            <Pill key={`primary-${name}`} tone="primary" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
-          ))}
-          {exercise.secondaryMuscles.map((name) => (
-            <Pill key={`secondary-${name}`} tone="neutral" label={t(`muscleGroups:${name}`, { defaultValue: name })} />
-          ))}
-          {exercise.priority === 3 && <Pill tone="primary" label={t('workout:detail.stapleBadge')} />}
-        </View>
+      <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
+        {t('workout:targetPrefix')} {tCount(t, i18n.language, 'workout:setsCount', targetSets)} ×{' '}
+        {tCount(t, i18n.language, 'workout:repsCount', targetReps)}
+      </Text>
 
-        <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.xl }}>
-          {t('workout:targetPrefix')} {tCount(t, i18n.language, 'workout:setsCount', targetSets)} ×{' '}
-          {tCount(t, i18n.language, 'workout:repsCount', targetReps)}
-        </Text>
+      <SegmentedControl
+        options={[
+          { value: 'instructions' as const, label: t('workout:detail.instructionsTab') },
+          { value: 'history' as const, label: t('workout:detail.history.tab') },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg }}>
-          <Chip
-            label={t('workout:detail.instructionsTab')}
-            selected={tab === 'instructions'}
-            onPress={() => setTab('instructions')}
-          />
-          <Chip
-            label={t('workout:detail.history.tab')}
-            selected={tab === 'history'}
-            onPress={() => setTab('history')}
-          />
-        </View>
-
+      <View style={{ marginTop: spacing.xl }}>
         {tab === 'instructions' ? (
           <>
-            <Card style={{ marginBottom: spacing.xl }}>
-              <View style={{ gap: spacing.sm }}>
-                {(instructionsExpanded ? instructions : instructions.slice(0, 2)).map((step, index) => (
-                  <View key={index} style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    <View
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: radii.pill,
-                        backgroundColor: colors.surfaceRaised,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Text variant="caption" color="textSecondary">
-                        {index + 1}
-                      </Text>
-                    </View>
-                    <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
-                      {step}
+            <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
+              {(instructionsExpanded ? instructions : instructions.slice(0, 2)).map((step, index) => (
+                <View key={index} style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: radii.pill,
+                      backgroundColor: colors.surfaceRaised,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: 1,
+                    }}
+                  >
+                    <Text variant="caption" color="textSecondary">
+                      {index + 1}
                     </Text>
                   </View>
-                ))}
-              </View>
+                  <Text variant="body" color="textSecondary" style={{ flex: 1 }}>
+                    {step}
+                  </Text>
+                </View>
+              ))}
 
               {instructions.length > 2 && (
-                <Pressable onPress={() => setInstructionsExpanded((expanded) => !expanded)}>
-                  <Text variant="caption" color="primary" style={{ marginTop: spacing.sm }}>
+                <Pressable
+                  onPress={() => setInstructionsExpanded((expanded) => !expanded)}
+                  hitSlop={8}
+                  style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+                >
+                  <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
                     {instructionsExpanded ? t('workout:detail.showLess') : t('workout:detail.showMore')}
                   </Text>
                 </Pressable>
               )}
-            </Card>
+            </View>
 
-            <View style={{ marginBottom: spacing.sm }}>
+            {/* Preference actions are deliberately low hierarchy — secondary/
+                ghost weight, not competing with the workout screen's primary
+                CTA. Dislike keeps the danger tone since it's destructive
+                (swaps the exercise out of the current session). */}
+            <View style={{ gap: spacing.sm, marginBottom: spacing.xl }}>
               <Button
                 label={preference.preference === 'liked' ? t('workout:detail.liked') : t('workout:detail.like')}
-                variant={preference.preference === 'liked' ? 'primary' : 'secondary'}
+                variant="secondary"
                 onPress={preference.like}
                 icon={(color) => (
                   <HeartIcon color={preference.preference === 'liked' ? colors.danger : color} />
                 )}
               />
+              <Button
+                label={
+                  preference.preference === 'less_preferred'
+                    ? t('workout:detail.recommendingLess')
+                    : t('workout:detail.recommendLess')
+                }
+                variant="ghost"
+                onPress={preference.recommendLess}
+              />
+              <Button
+                label={dislikeLabel}
+                variant="danger"
+                disabled={isRegenerating}
+                onPress={handleDislike}
+                icon={isRegenerating ? undefined : (color) => <ThumbsDownIcon color={color} />}
+              />
             </View>
-
-            <Pressable
-              onPress={preference.recommendLess}
-              style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: 44,
-                marginBottom: spacing.sm,
-              }}
-            >
-              <Text
-                variant="caption"
-                color={preference.preference === 'less_preferred' ? 'primary' : 'textSecondary'}
-              >
-                {preference.preference === 'less_preferred'
-                  ? t('workout:detail.recommendingLess')
-                  : t('workout:detail.recommendLess')}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={handleDislike}
-              disabled={isRegenerating}
-              accessibilityLabel={dislikeLabel}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: spacing.xs,
-                minHeight: 44,
-                marginBottom: spacing.sm,
-                opacity: isRegenerating ? 0.5 : 1,
-              }}
-            >
-              {!isRegenerating && <ThumbsDownIcon size={14} color={dislikeColor} />}
-              <Text variant="caption" style={{ color: dislikeColor, fontWeight: '500' }}>
-                {dislikeLabel}
-              </Text>
-            </Pressable>
 
             <Button
               // Reached from the Exercises tab catalog (no active workout
@@ -291,7 +299,7 @@ export default function ExerciseDetailScreen() {
         ) : (
           <ExerciseHistoryTab userId={user?.id} exerciseId={exercise.id} />
         )}
-      </ScrollView>
-    </View>
+      </View>
+    </Screen>
   );
 }
