@@ -37,8 +37,7 @@ gym-app/
 │   │   ├── exercises.tsx    # Exercises: searchable/filterable catalog of all exercises,
 │   │   │                    # favorites toggle per row — see src/features/exercises
 │   │   └── profile.tsx      # Profile: view/edit, workout count, language,
-│   │                        # export history (email JSON backup via
-│   │                        # HistoryExportSheet)
+│   │                        # export history (JSON via the OS share sheet)
 │   ├── workout/
 │   │   ├── preview.tsx        # Read-only preview of the next auto-generated session
 │   │   │                      # (exercises grouped by muscle group, targets, time estimate),
@@ -62,7 +61,7 @@ gym-app/
 │   ├── features/            # Feature-based logic
 │   │   ├── workout/           # session generation/scoring/swap, hooks, api.ts, types.ts
 │   │   ├── profile/            # profile CRUD, validation, stats, history
-│   │   │                        # export (email JSON backup — see
+│   │   │                        # export (JSON via the OS share sheet — see
 │   │   │                        # "Current MVP status" below)
 │   │   ├── onboarding/          # onboarding wizard state
 │   │   ├── progress/             # per-exercise history/trend (exercise detail "History" tab) +
@@ -225,27 +224,37 @@ npm run typecheck    # type check
       detail screen's "Recommend more" (`exercisePreferences.liked`, see
       `src/features/workout/hooks/useLikedExercises.ts`), not a separate
       bookmark list.
-- [x] Export workout history (2026-08-15) — "Export history" button on the
-      Profile screen, below "Delete profile". Opens a bottom sheet
-      (`HistoryExportSheet`) asking for an email address, then builds a JSON
-      backup of every completed session (muscle groups, exercises, sets —
-      `getWorkoutHistoryExport` in `src/features/workout/api.ts`) and hands
-      it to `expo-mail-composer`, which opens the device's own mail app with
-      the recipient/subject/body/attachment pre-filled. The user still has
-      to tap Send themselves — there's no backend or email-sending service
-      in this project (nor should there be one added just for this; see
-      rule 2 above on managed-workflow native modules), so this is the only
-      way to get data out of the app without a server component. If no mail
-      app is configured, `MailComposer.isAvailableAsync()` fails fast with an
-      inline error instead of opening a dead compose screen. This is a
-      voluntary, user-triggered export, not a rule 3 offline violation: every
-      other history/workout feature still works fully offline, and this one
-      degrades to a clear error rather than silently requiring network.
-      `src/features/profile/hooks/useHistoryExport.ts`,
-      `src/features/profile/historyExport.ts` (pure validation/payload
-      logic — kept free of `expo-file-system` imports on purpose, so it stays
+- [x] Export workout history (2026-08-15, revised same day) — one-tap
+      "Export history" button on the Profile screen, below "Delete profile":
+      builds a JSON backup of every completed session (muscle groups,
+      exercises, sets — `getWorkoutHistoryExport` in
+      `src/features/workout/api.ts`) and hands it to the OS share sheet
+      (`expo-sharing`), so the user picks whichever app to send it through
+      (mail, Drive, messenger, ...) — no backend or email-sending service in
+      this project (nor should there be one added just for this; see rule 2
+      above on managed-workflow native modules), so this is the only way to
+      get data out of the app without a server component. If no share
+      target exists, `Sharing.isAvailableAsync()` fails fast with an inline
+      error. This is a voluntary, user-triggered export, not a rule 3
+      offline violation: every other history/workout feature still works
+      fully offline, and this one degrades to a clear error rather than
+      silently requiring network. First shipped as an email-only flow via
+      `expo-mail-composer`'s mail compose UI (recipient typed into a modal),
+      but that consistently failed to attach the file on a real Android
+      device with "Не удалось прикрепить файл" — `composeAsync` on Android
+      is fire-and-forget (resolves once the intent is dispatched, not once
+      Gmail has actually read the file), and the code was deleting the temp
+      attachment right after that resolved, deleting it out from under
+      Gmail's own read. Replaced same-day with the simpler share-sheet
+      flow, which also sidesteps the race: the export file
+      (`historyExportFile.ts`, fixed filename, overwritten per export — same
+      pattern as `avatarStorage.ts`'s per-user avatar file) is deliberately
+      never deleted by the app, left for the OS to reclaim from the cache
+      dir. `src/features/profile/hooks/useHistoryExport.ts`,
+      `src/features/profile/historyExport.ts` (pure payload-shaping logic —
+      kept free of `expo-file-system` imports on purpose, so it stays
       unit-testable, unlike `historyExportFile.ts` which actually writes the
-      temp attachment).
+      file).
 
 See [ROADMAP.md](./ROADMAP.md) for the full stage-by-stage breakdown (what's
 actually been verified end-to-end vs. just scaffolded).

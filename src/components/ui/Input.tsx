@@ -1,5 +1,5 @@
 import { TextInput, View } from 'react-native';
-import type { KeyboardTypeOptions, TextInputProps } from 'react-native';
+import type { KeyboardTypeOptions } from 'react-native';
 
 import { colors, radii, spacing } from '@/theme/tokens';
 
@@ -12,8 +12,6 @@ type Props = {
   onChangeText?: (text: string) => void;
   error?: string;
   keyboardType?: KeyboardTypeOptions;
-  autoCapitalize?: TextInputProps['autoCapitalize'];
-  autoCorrect?: boolean;
 };
 
 export function Input({
@@ -23,8 +21,6 @@ export function Input({
   onChangeText,
   error,
   keyboardType = 'default',
-  autoCapitalize = 'sentences',
-  autoCorrect = true,
 }: Props) {
   return (
     <View style={{ marginBottom: spacing.lg }}>
@@ -39,8 +35,6 @@ export function Input({
         placeholder={placeholder}
         placeholderTextColor={colors.textTertiary}
         keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        autoCorrect={autoCorrect}
         style={{
           borderRadius: radii.card,
           borderWidth: 1,

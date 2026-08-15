@@ -1,4 +1,4 @@
-import * as MailComposer from 'expo-mail-composer';
+import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,51 +10,41 @@ import { writeHistoryExportFile } from '../historyExportFile';
 export type UseHistoryExport = {
   isExporting: boolean;
   exportError: string | null;
-  exportHistory: (email: string) => Promise<boolean>;
+  exportHistory: () => Promise<void>;
 };
 
-// Sends the full workout history as a JSON attachment through the device's
-// own mail app (expo-mail-composer) rather than a backend email service —
-// this project has no server component, and the managed-Expo-workflow rule
-// (CLAUDE.md) rules out a custom native mailer. The user still reviews and
-// taps Send themselves; this only pre-fills the recipient/subject/body/attachment.
+// Hands the full workout history off as a JSON file through the OS share
+// sheet (expo-sharing) rather than a backend email service — this project
+// has no server component, and the managed-Expo-workflow rule (CLAUDE.md)
+// rules out a custom native mailer. The user picks whichever app they want
+// to send it through (mail, Drive, messenger, ...) from the system sheet
+// Android/iOS already provide.
 export function useHistoryExport(userId: number | undefined, firstName: string | undefined): UseHistoryExport {
   const { t } = useTranslation(['profile', 'common']);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
-  async function exportHistory(email: string): Promise<boolean> {
-    if (!userId) return false;
+  async function exportHistory(): Promise<void> {
+    if (!userId) return;
 
     setExportError(null);
     setIsExporting(true);
     try {
-      const available = await MailComposer.isAvailableAsync();
+      const available = await Sharing.isAvailableAsync();
       if (!available) {
-        setExportError(t('profile:historyExport.noMailApp'));
-        return false;
+        setExportError(t('profile:historyExport.noShareTarget'));
+        return;
       }
 
       const sessions = await getWorkoutHistoryExport(userId);
       const payload = buildHistoryExportPayload(firstName ?? '', sessions);
       const file = writeHistoryExportFile(payload);
-      try {
-        const result = await MailComposer.composeAsync({
-          recipients: [email],
-          subject: t('profile:historyExport.emailSubject'),
-          body: t('profile:historyExport.emailBody', { count: sessions.length }),
-          attachments: [file.uri],
-        });
-        return (
-          result.status === MailComposer.MailComposerStatus.SENT ||
-          result.status === MailComposer.MailComposerStatus.SAVED
-        );
-      } finally {
-        if (file.exists) file.delete();
-      }
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'application/json',
+        dialogTitle: t('profile:historyExport.shareDialogTitle'),
+      });
     } catch (err) {
       setExportError(err instanceof Error ? err.message : t('common:genericError'));
-      return false;
     } finally {
       setIsExporting(false);
     }

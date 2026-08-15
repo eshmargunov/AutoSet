@@ -21,16 +21,9 @@
   "deleteConfirmConfirm": "Delete",
   "historyExport": {
     "button": "Export history",
-    "title": "Export workout history",
-    "hint": "We'll put together a JSON file with your full workout history and open your mail app with it already attached — you just need to hit send.",
-    "emailLabel": "Email",
-    "emailPlaceholder": "you@example.com",
-    "invalidEmail": "Enter a valid email address",
-    "noMailApp": "No mail app is set up on this device",
-    "send": "Send",
-    "sending": "Sending...",
-    "emailSubject": "AutoSet workout history backup",
-    "emailBody": "Attached: your workout history as JSON ({{count}} workouts)."
+    "exporting": "Exporting...",
+    "shareDialogTitle": "Workout history",
+    "noShareTarget": "No app available to share files on this device"
   },
   "trends": {
     "title": "Progress",

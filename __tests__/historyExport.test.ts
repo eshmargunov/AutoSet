@@ -1,22 +1,6 @@
-import { buildHistoryExportPayload, isValidEmail } from '../src/features/profile/historyExport';
+import { buildHistoryExportPayload } from '../src/features/profile/historyExport';
 
 describe('historyExport', () => {
-  describe('isValidEmail', () => {
-    test.each(['a@b.com', 'first.last@example.co.uk', '  a@b.com  '])(
-      'accepts %s',
-      (email) => {
-        expect(isValidEmail(email)).toBe(true);
-      },
-    );
-
-    test.each(['', 'not-an-email', 'a@b', '@b.com', 'a@.com', 'a b@c.com'])(
-      'rejects %s',
-      (email) => {
-        expect(isValidEmail(email)).toBe(false);
-      },
-    );
-  });
-
   describe('buildHistoryExportPayload', () => {
     test('carries the session count and list through unchanged', () => {
       const sessions = [

@@ -311,35 +311,50 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
          `startWorkoutSession`'s persisted shape end-to-end against a real
          in-memory DB — all 291 tests, lint, and typecheck pass after the
          refactor.
-20. [x] **Export workout history** (2026-08-15) — new "Export history" button
-       on the Profile screen, below "Delete profile", opening a bottom sheet
-       that asks for an email address and then emails a JSON backup of the
-       full completed-workout history. No backend/email-sending service
-       exists in this project, so this is built on `expo-mail-composer`
-       (~57.0.1, new dependency, config plugin auto-registered in
-       `app.json`): it opens the device's own mail app pre-filled with
-       recipient/subject/body and the JSON file attached, and the user taps
-       Send themselves — not a silent server-side send. New
-       `getWorkoutHistoryExport` (`src/features/workout/api.ts`) batches
+20. [x] **Export workout history** (2026-08-15, revised same day) — new
+       one-tap "Export history" button on the Profile screen, below "Delete
+       profile", that builds a JSON backup of the full completed-workout
+       history and hands it to the OS share sheet. No backend/email-sending
+       service exists in this project, so this stays entirely on-device.
+       New `getWorkoutHistoryExport` (`src/features/workout/api.ts`) batches
        every completed session's muscle groups/exercises/sets in the same
        "one query per table, joined back together in JS" style as
        `getCompletedSessions`, rather than one round-trip per session.
-       `src/features/profile/historyExport.ts` holds the pure email-format
-       validation and payload shaping (unit-tested,
-       `__tests__/historyExport.test.ts`); `historyExportFile.ts` is kept
-       separate since it's the one piece that touches `expo-file-system` to
-       write the temp attachment — importing that module directly breaks
-       under the project's plain-Jest config (no `jest-expo` preset wired
-       into `jest.config.js`, so native-module JS/TS source isn't
-       transformed), which is also why the file-writing and mail-composer
-       calls themselves (`useHistoryExport.ts`) aren't unit-tested, only the
-       pure logic around them — same untested-native-wrapper pattern as
-       `avatarStorage.ts`.
-       **On-device verification (2026-08-15):** confirmed end-to-end on the
-       Android emulator — the email sheet's validation, `expo-mail-composer`
-       opening with the JSON attachment and pre-filled recipient/subject/
-       body, and a real device mail app being available to hand off to. No
-       open caveats remain here.
+       `src/features/profile/historyExport.ts` holds the pure payload
+       shaping (unit-tested, `__tests__/historyExport.test.ts`);
+       `historyExportFile.ts` is kept separate since it's the one piece that
+       touches `expo-file-system` to write the export file — importing that
+       module directly breaks under the project's plain-Jest config (no
+       `jest-expo` preset wired into `jest.config.js`, so native-module
+       JS/TS source isn't transformed), which is also why the file-writing
+       and share-sheet calls themselves (`useHistoryExport.ts`) aren't
+       unit-tested, only the pure logic around them — same
+       untested-native-wrapper pattern as `avatarStorage.ts`.
+       - **First shipped as an email-only flow, replaced same day after a
+         real-device failure.** The original version put up a modal asking
+         for an email address, then handed the JSON off to
+         `expo-mail-composer`'s compose UI with that recipient pre-filled.
+         On a real Android device this consistently failed with Gmail's
+         "Не удалось прикрепить файл" ("Couldn't attach file"). Root cause:
+         `MailComposer.composeAsync` on Android is fire-and-forget — it
+         resolves once the compose intent is dispatched, not once Gmail has
+         actually read the attachment — but the code was deleting the temp
+         export file the instant that promise resolved, so the file was
+         usually gone before Gmail got around to reading it. Rather than
+         chase that race (e.g. never deleting, or delaying deletion by some
+         guessed timeout), switched to `expo-sharing`'s share sheet: the
+         user picks whichever app to send the file through (mail, Drive,
+         messenger, ...), which is also simpler UX (no email modal — see
+         PRODUCT.md's Profile bullet) and sidesteps the race entirely, since
+         the export file (`historyExportFile.ts`, fixed filename,
+         overwritten per export like `avatarStorage.ts`'s avatar file) is
+         now deliberately never deleted by the app — left for the OS to
+         reclaim from the cache dir on its own schedule.
+       - **Verification status:** the original mail-composer version was the
+         one tested on a real device (that's how the attachment bug was
+         found); the replacement share-sheet flow has only been verified via
+         lint/typecheck/unit tests so far, not yet re-confirmed on a real
+         device.
 21. [x] **State-aware Home, active-workout hierarchy, and reward loop**
        (2026-08-15) — a product-state/hierarchy pass on top of the "AutoSet
        Minimal" design system (PR #14, see DESIGN_SYSTEM.md), implementing

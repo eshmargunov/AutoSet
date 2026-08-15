@@ -47,7 +47,7 @@
           "backgroundColor": "#0B0D0C"
         }
       ],
-      "expo-mail-composer"
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

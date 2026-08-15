@@ -127,8 +127,9 @@ was added later (2026-07-25) as a third tab, between Home and Profile.
   threshold) plus the starting-weight and target-set estimates; gender feeds
   only the starting-weight estimate, not which exercises get picked — see
   ALGORITHM.md §1d for the full breakdown and rationale. An "Export history"
-  action (2026-08-15), below "Delete profile", emails a JSON backup of the
-  full workout history to an address the user enters in a modal — the app's
+  action (2026-08-15), below "Delete profile", builds a JSON backup of the
+  full workout history and hands it to the OS share sheet, so the user picks
+  which app to send it through (mail, Drive, messenger, ...) — the app's
   only way to get data out, since there's no cloud sync (see "Non-MVP /
   backlog" below).
 
