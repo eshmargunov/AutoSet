@@ -26,6 +26,7 @@ import {
   logSet,
   NoReplacementAvailableError,
   previewNextRotation,
+  previewWhyExplainerExample,
   setExerciseCompleted,
   setExercisePreference,
   setWorkoutSessionFeedback,
@@ -155,6 +156,56 @@ describe('workout/api', () => {
       const preview = await previewNextRotation(userId);
       expect(preview.key).toBe(MUSCLE_GROUP_ROTATION[0].key);
       expect(preview.muscleStatus).toContainEqual({ muscleName: trainedMuscle, bucket: 'fatigued' });
+    });
+  });
+
+  describe('previewWhyExplainerExample (design_handoff_algo_why_rotation pages 2-3)', () => {
+    test('falls back to a first-time estimate when the example exercise has no logged history', async () => {
+      const userId = await seedDefaultWorld(3);
+      const example = await previewWhyExplainerExample(userId, false);
+
+      expect(example).not.toBeNull();
+      expect(example!.rotationKey).toBe(MUSCLE_GROUP_ROTATION[0].key); // push, no history yet
+      expect(example!.weight.isFirstTime).toBe(true);
+      if (example!.weight.isFirstTime) {
+        expect(example!.weight.todayKg).not.toBeNull();
+        expect(example!.weight.todayReps).toBeGreaterThan(0);
+      }
+    });
+
+    test('switches to a logged-history projection once the example exercise has been trained in an earlier cycle', async () => {
+      // Exactly one exercise per muscle group (see the swapWorkoutExercise
+      // test above for why this makes selection deterministic) — so every
+      // pull session picks the exact same 4 exercises, just possibly in a
+      // different order. Logging the same known weight/reps on all four
+      // means whichever one buildSessionComposition later orders first is
+      // guaranteed to already have that exact history to project from.
+      const userId = await seedDefaultWorld(1);
+
+      const push1 = await startWorkoutSession(userId);
+      await finishWorkoutSession(push1);
+
+      const pullSessionId = await startWorkoutSession(userId);
+      const pullDetail = await getWorkoutSession(pullSessionId);
+      for (const exercise of pullDetail!.exercises) {
+        await logSet(exercise.id, 60, 8);
+      }
+      await finishWorkoutSession(pullSessionId);
+
+      await finishWorkoutSession(await startWorkoutSession(userId)); // legs
+      await finishWorkoutSession(await startWorkoutSession(userId)); // push again
+
+      // Rotation is now back on pull — the same entry trained (and logged)
+      // two cycles ago above.
+      const example = await previewWhyExplainerExample(userId, false);
+      expect(example).not.toBeNull();
+      expect(example!.rotationKey).toBe(MUSCLE_GROUP_ROTATION[1].key); // pull
+      expect(example!.weight.isFirstTime).toBe(false);
+      if (!example!.weight.isFirstTime) {
+        expect(example!.weight.lastKg).toBe(60);
+        expect(example!.weight.lastReps).toBe(8);
+        expect(example!.weight.todayKg).not.toBeNull();
+      }
     });
   });
 

@@ -44,7 +44,7 @@ import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutF
 import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
 import { loadLayout, type LoadLayout } from '@/features/workout/loadLayout';
 import { matchRotationKey } from '@/features/workout/rotation';
-import { getCurrentSetDisplay, getSessionStats } from '@/features/workout/sessionStats';
+import { getCurrentSetDisplay, getSessionStats, groupConsecutiveSets } from '@/features/workout/sessionStats';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
 import { estimateProgressedWeightKg, estimateStartingWeightKg } from '@/features/workout/weightEstimation';
@@ -1217,21 +1217,34 @@ type ReadOnlyExerciseRowProps = {
   onPress: () => void;
 };
 
-// Completed-session row — condenses every logged set into one tabular line
-// instead of the in-progress checkbox/target treatment (HANDOFF.md's
-// completed-workout-detail reference).
+// Completed-session row — condenses every logged set into one line of green
+// chips instead of the in-progress checkbox/target treatment (HANDOFF.md's
+// completed-workout-detail reference). A run of identical weight×reps sets
+// collapses into one chip (groupConsecutiveSets) with a "× count" repeat
+// count next to it, rather than repeating the same chip once per set. The
+// repeat count sits outside the chip, in plain secondary text — it's not
+// part of what was lifted, just how many times.
 function ReadOnlyExerciseRow({ workoutExercise, onPress }: ReadOnlyExerciseRowProps) {
   const { t } = useTranslation(['exercises']);
-  const setsSummary = workoutExercise.sets.map((set) => `${set.weight}×${set.reps}`).join(' · ');
+  const setGroups = groupConsecutiveSets(workoutExercise.sets);
 
   return (
     <ListRow
       onPress={onPress}
       title={t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
       subtitle={
-        <Text variant="caption" color="textSecondary" style={{ marginTop: 4, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-          {setsSummary}
-        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
+          {setGroups.map((group, index) => (
+            <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Pill tone="success" label={`${group.weight}×${group.reps}`} />
+              {group.count > 1 && (
+                <Text variant="caption" color="textSecondary" style={{ fontWeight: '600' }}>
+                  {`× ${group.count}`}
+                </Text>
+              )}
+            </View>
+          ))}
+        </View>
       }
       trailing={<ChevronIcon size={18} color={colors.textTertiary} />}
     />

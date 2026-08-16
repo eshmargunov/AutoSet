@@ -17,7 +17,6 @@
   "exerciseRange": "5–7 exercises",
   "autoSelected": "auto-selected",
   "viewPlan": "View plan",
-  "whyThisWorkout": "Why this workout",
   "weeklyFrequency": "This week",
   "weeklyProgress": "{{done}} of {{total}}",
   "volumeUnit": "kg volume",
@@ -50,16 +49,56 @@
     "deloadActiveMessage": "Your deload is active through {{date}}."
   },
   "why": {
-    "title": "Why {{rotation}} today",
-    "leadWithLast": "Training cycles through {{cycle}}. Last time was {{last}} — so next up is {{next}}.",
-    "leadFirst": "Training cycles through {{cycle}}. Starting with {{next}}.",
-    "restHeader": "It also got some rest",
-    "notTrainedYet": "not yet",
-    "today": "today",
-    "yesterday": "yesterday",
-    "daysAgo_one": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago",
-    "footnote": "Want something else? Start any group — the cycle shifts from there."
+    "open": "Why this workout",
+    "nav": {
+      "back": "Back",
+      "next": "Next",
+      "done": "Got it"
+    },
+    "page1": {
+      "title": "Why {{rotation}} today",
+      "leadWithLast": "Training cycles through {{cycle}}. Last time was {{last}} — so next up is {{next}}.",
+      "leadFirst": "Training cycles through {{cycle}}. Starting with {{next}}.",
+      "restHeader": "It also got some rest",
+      "notTrainedYet": "not yet",
+      "today": "today",
+      "yesterday": "yesterday",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "footnote": "Want something else? Start any group — the cycle shifts from there."
+    },
+    "page2": {
+      "title": "How exercises are chosen",
+      "lead": "For each day, the app scores every movement that fits and picks from the best — with a bit of variety so workouts don't repeat.",
+      "factors": {
+        "goal": { "name": "Goal & level", "desc": "Set which movements and how many sets suit you." },
+        "equipment": { "name": "Your equipment", "desc": "Only exercises your available equipment can do are used." },
+        "recovery": { "name": "What's had time to rest", "desc": "Muscles you haven't trained in a while, and new movements, get priority." },
+        "preferences": { "name": "Your ratings", "desc": "\"Like\" boosts an exercise, \"don't show\" removes it entirely." }
+      },
+      "exampleEyebrow": "Example · {{rotation}} today",
+      "goalTag": "your goal",
+      "compoundTag": "Compound",
+      "isolationTag": "Isolation",
+      "hasEquipmentTag": "Has {{equipment}}",
+      "noEquipmentTag": "No equipment",
+      "footnote": "Compound movements carry more weight; a second exercise in a group complements the first.",
+      "unavailable": "No example yet — log a bit of workout history first."
+    },
+    "page3": {
+      "title": "Where the weight comes from",
+      "lead": "Weight is a suggestion, not an order. It's calculated differently depending on whether you've done the exercise before.",
+      "firstTimeTag": "First time",
+      "firstTimeBody": "A rough estimate from your body stats and equipment type — just a starting point, change it as you like.",
+      "nextTimeTag": "After that",
+      "nextTimeBody": "Takes your best set from last time and recalculates it for today's rep target.",
+      "exampleTag": "Example · {{exercise}}",
+      "lastTime": "last time",
+      "todayTime": "today",
+      "firstTimeLabel": "first time",
+      "footnote": "How your last session felt also nudges weight slightly: tough — a bit less, easy — a bit more.",
+      "unavailable": "No example yet — log a bit of workout history first."
+    }
   },
   "weekday": {
     "mon": "Mo",

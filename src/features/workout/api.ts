@@ -61,7 +61,13 @@ import type {
 } from './types';
 import { classifyVolume, getVolumeLandmark } from './volumeLandmarks';
 import type { VolumeStatus } from './volumeLandmarks';
-import { estimateTargetSetsReps, latestSessionSets } from './weightEstimation';
+import {
+  estimateOneRepMax,
+  estimateProgressedWeightKg,
+  estimateStartingWeightKg,
+  estimateTargetSetsReps,
+  latestSessionSets,
+} from './weightEstimation';
 import type { LoggedSet, UserBody } from './weightEstimation';
 
 // Derived from scoring.ts's RECENCY_PENALTY table so the two can't drift out
@@ -839,6 +845,75 @@ export async function previewWorkoutSession(
       estimatedMinutes: estimateSessionMinutes(totalTargetSets),
     },
     composition,
+  };
+}
+
+// The "example-anchor" exercise + weight data behind pages 2-3 of the "Why"
+// explainer sheet (design_handoff_algo_why_rotation) — reuses
+// previewWorkoutSession as-is (same selection previewed by the "View plan"
+// screen, per that handoff's "не пересчитывать заново" rule) rather than
+// running any new selection logic, then reads back the first exercise it
+// picked plus the exact weight-estimation functions the active workout
+// screen already uses for that exercise. deloadActive is passed in (not
+// re-queried) since the Home screen already has it from useDeloadStatus.
+export type WhyExplainerWeight =
+  | { isFirstTime: true; todayKg: number | null; todayReps: number }
+  | { isFirstTime: false; lastKg: number; lastReps: number; todayKg: number | null; todayReps: number };
+
+export type WhyExplainerExample = {
+  rotationKey: RotationKey;
+  exerciseId: string;
+  exerciseName: string;
+  groupName: string;
+  mechanic: 'compound' | 'isolation' | null;
+  equipment: string | null;
+  weight: WhyExplainerWeight;
+};
+
+export async function previewWhyExplainerExample(userId: number, deloadActive: boolean): Promise<WhyExplainerExample | null> {
+  const { composition } = await previewWorkoutSession(userId);
+  const exerciseId = composition.orderedExerciseIds[0];
+  const exercise = exerciseId ? composition.combinedPoolById.get(exerciseId) : undefined;
+  const targets = exerciseId ? composition.targetsByExerciseId.get(exerciseId) : undefined;
+  if (!exerciseId || !exercise || !targets) return null;
+
+  const group = composition.groups.find((g) => g.exercises.some((e) => e.exerciseId === exerciseId));
+  const targetReps = targets.targetReps;
+
+  const [lastSessionSets, lastFeedback, userBody] = await Promise.all([
+    getLastSessionSets(userId, exerciseId),
+    getLastWorkoutFeedback(userId),
+    getUserBody(userId),
+  ]);
+
+  let weight: WhyExplainerWeight;
+  if (lastSessionSets.length > 0) {
+    const bestSet = lastSessionSets.reduce((best, s) =>
+      estimateOneRepMax(s.weight, s.reps) > estimateOneRepMax(best.weight, best.reps) ? s : best,
+    );
+    weight = {
+      isFirstTime: false,
+      lastKg: bestSet.weight,
+      lastReps: bestSet.reps,
+      todayKg: estimateProgressedWeightKg(lastSessionSets, targetReps, lastFeedback, deloadActive),
+      todayReps: targetReps,
+    };
+  } else {
+    weight = {
+      isFirstTime: true,
+      todayKg: userBody ? estimateStartingWeightKg(exercise, userBody, lastFeedback, deloadActive) : null,
+      todayReps: targetReps,
+    };
+  }
+
+  return {
+    rotationKey: composition.rotationKey,
+    exerciseId,
+    exerciseName: exercise.name,
+    groupName: group?.groupName ?? '',
+    mechanic: exercise.mechanic,
+    equipment: exercise.equipment,
+    weight,
   };
 }
 

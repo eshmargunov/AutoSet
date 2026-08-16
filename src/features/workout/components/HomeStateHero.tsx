@@ -1,6 +1,4 @@
-import type BottomSheet from '@gorhom/bottom-sheet';
 import { Image, type ImageSource } from 'expo-image';
-import { useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -17,8 +15,6 @@ import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { orderMuscleNamesByStatus } from '../muscleHeatmap';
 import type { NextRotationPreview } from '../hooks/useHomeWorkout';
 import type { RotationKey } from '../rotation';
-import type { RestDaysByRotationKey } from '../rotationExplanation';
-import { WhyRotationSheet } from './WhyRotationSheet';
 import { WorkoutHighlight } from './WorkoutHighlight';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
@@ -46,13 +42,17 @@ type Props = {
   gender: Gender | null;
   isStarting: boolean;
   language: string;
-  // "Why this workout" sheet data (design_handoff_algo_why_rotation) —
-  // derived from `history` via useRotationExplanation on the Home screen,
-  // not recomputed here. Only read by the ready/deload_suggested/
-  // deload_active cases (RotationHeroCard), which are the only ones with a
-  // rotation to explain.
-  lastRotationKey: RotationKey | null;
-  restDaysByRotationKey: RestDaysByRotationKey;
+  // Opens the "Why this workout" sheet (design_handoff_algo_why_rotation).
+  // The sheet itself is mounted at the Home screen level, as a sibling to
+  // Screen's ScrollView rather than nested inside this card — @gorhom/
+  // bottom-sheet's plain (non-modal) BottomSheet positions itself absolute
+  // relative to its nearest parent, so mounting it inside RotationHeroCard
+  // (overflow: hidden, card-sized) or inside scrollable content (position
+  // relative to the scrolling content, not the viewport) both clip/misplace
+  // it instead of a real edge-to-edge, viewport-pinned sheet. Only read by
+  // the ready/deload_suggested/deload_active cases (RotationHeroCard), which
+  // are the only ones with a rotation to explain.
+  onOpenWhy: () => void;
   // Starts a fresh session, or resumes the in-progress one — Home's existing
   // handlePress already branches on that internally, so every state that
   // leads to "get me into a workout" shares this one callback.
@@ -76,8 +76,7 @@ export function HomeStateHero({
   gender,
   isStarting,
   language,
-  lastRotationKey,
-  restDaysByRotationKey,
+  onOpenWhy,
   onPress,
   onStartAdjusted,
   onDismissDeload,
@@ -89,14 +88,7 @@ export function HomeStateHero({
   switch (state.type) {
     case 'ready':
       return (
-        <RotationHeroCard
-          rotation={state.rotation}
-          gender={gender}
-          t={t}
-          language={language}
-          lastRotationKey={lastRotationKey}
-          restDaysByRotationKey={restDaysByRotationKey}
-        >
+        <RotationHeroCard rotation={state.rotation} gender={gender} t={t} onOpenWhy={onOpenWhy}>
           <View style={{ marginTop: spacing.lg }}>
             <Button label={isStarting ? t('home:starting') : t('home:startWorkout')} onPress={onPress} disabled={isStarting} />
           </View>
@@ -110,9 +102,7 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
-          language={language}
-          lastRotationKey={lastRotationKey}
-          restDaysByRotationKey={restDaysByRotationKey}
+          onOpenWhy={onOpenWhy}
           titleOverride={t('home:hero.deloadSuggestedTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           message={t('home:hero.deloadSuggestedMessage')}
         >
@@ -142,9 +132,7 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
-          language={language}
-          lastRotationKey={lastRotationKey}
-          restDaysByRotationKey={restDaysByRotationKey}
+          onOpenWhy={onOpenWhy}
           titleOverride={t('home:hero.deloadActiveTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           caption={t('home:hero.deloadActiveCaption')}
           message={t('home:hero.deloadActiveMessage', {
@@ -267,9 +255,7 @@ type RotationHeroCardProps = {
   rotation: NextRotationPreview;
   gender: Gender | null;
   t: TFunc;
-  language: string;
-  lastRotationKey: RotationKey | null;
-  restDaysByRotationKey: RestDaysByRotationKey;
+  onOpenWhy: () => void;
   titleOverride?: string;
   caption?: string;
   message?: string;
@@ -280,20 +266,8 @@ type RotationHeroCardProps = {
 // muscle summary, gendered image. deload variants swap in a different
 // title/caption/message but keep the same card so "today" never reads as a
 // jump-cut to a different UI, just a different message on the same surface.
-function RotationHeroCard({
-  rotation,
-  gender,
-  t,
-  language,
-  lastRotationKey,
-  restDaysByRotationKey,
-  titleOverride,
-  caption,
-  message,
-  children,
-}: RotationHeroCardProps) {
+function RotationHeroCard({ rotation, gender, t, onOpenWhy, titleOverride, caption, message, children }: RotationHeroCardProps) {
   const heroImage = gender ? HERO_IMAGES[gender][rotation.key] : undefined;
-  const whySheetRef = useRef<BottomSheet>(null);
 
   return (
     <View
@@ -327,10 +301,10 @@ function RotationHeroCard({
           design_handoff_algo_why_rotation/README.md). hitSlop brings the
           tap target to 44px despite the visual mark staying tiny. */}
       <Pressable
-        onPress={() => whySheetRef.current?.expand()}
+        onPress={onOpenWhy}
         hitSlop={14}
         accessibilityRole="button"
-        accessibilityLabel={t('home:whyThisWorkout')}
+        accessibilityLabel={t('home:why.open')}
         style={{
           position: 'absolute',
           top: spacing.md,
@@ -349,14 +323,6 @@ function RotationHeroCard({
           ?
         </Text>
       </Pressable>
-
-      <WhyRotationSheet
-        ref={whySheetRef}
-        nextKey={rotation.key}
-        lastKey={lastRotationKey}
-        restDaysByKey={restDaysByRotationKey}
-        language={language}
-      />
 
       <View style={{ padding: spacing.lg + 2 }}>
         <View style={heroImage ? { maxWidth: '58%' } : undefined}>

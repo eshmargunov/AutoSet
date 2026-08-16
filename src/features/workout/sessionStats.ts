@@ -1,4 +1,4 @@
-import type { WorkoutExerciseWithDetails, WorkoutSessionDetail } from './types';
+import type { ExerciseSet, WorkoutExerciseWithDetails, WorkoutSessionDetail } from './types';
 
 export type SessionStats = {
   durationMinutes: number;
@@ -38,4 +38,27 @@ export function getCurrentSetDisplay(workoutExercise: WorkoutExerciseWithDetails
   const total = Math.max(workoutExercise.targetSets, workoutExercise.sets.length);
   const current = Math.min(workoutExercise.sets.length + 1, total);
   return { current, total };
+}
+
+export type SetGroup = { weight: number; reps: number; count: number };
+
+// Consecutive sets logged with the same weight and reps collapse into one
+// group ("60×7 ×6" instead of six repeated "60×7" chips) — read by the
+// completed-session detail screen's ReadOnlyExerciseRow
+// (app/workout/[id]/index.tsx), which is also what a past session in Home's
+// history list opens. Only merges adjacent sets, not the same weight/reps
+// recurring later after something else in between — a set log is
+// chronological, and collapsing non-adjacent runs would hide the order sets
+// were actually performed in.
+export function groupConsecutiveSets(sets: ExerciseSet[]): SetGroup[] {
+  const groups: SetGroup[] = [];
+  for (const set of sets) {
+    const last = groups[groups.length - 1];
+    if (last && last.weight === set.weight && last.reps === set.reps) {
+      last.count += 1;
+    } else {
+      groups.push({ weight: set.weight, reps: set.reps, count: 1 });
+    }
+  }
+  return groups;
 }

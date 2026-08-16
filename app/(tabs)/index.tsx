@@ -1,5 +1,6 @@
+import type BottomSheet from '@gorhom/bottom-sheet';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -14,10 +15,12 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { HomeStateHero } from '@/features/workout/components/HomeStateHero';
+import { WhyExplainerSheet } from '@/features/workout/components/WhyExplainerSheet';
 import { useDeloadStatus } from '@/features/workout/hooks/useDeloadStatus';
 import { useHomeState } from '@/features/workout/hooks/useHomeState';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 import { useRotationExplanation } from '@/features/workout/hooks/useRotationExplanation';
+import { useWhyExplainer } from '@/features/workout/hooks/useWhyExplainer';
 import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
@@ -117,6 +120,8 @@ export default function WorkoutsScreen() {
   const showRefreshingIndicator = useDelayedFlag(isRefreshing, REFRESH_INDICATOR_DELAY_MS);
   const deload = useDeloadStatus(user?.id);
   const { lastKey: lastRotationKey, restDaysByKey: restDaysByRotationKey } = useRotationExplanation(history);
+  const whyExplainer = useWhyExplainer(user?.id, deload.status === 'active');
+  const whySheetRef = useRef<BottomSheet>(null);
 
   const weekGroups = useMemo(() => groupHistoryByWeek(history), [history]);
   // Only the most-recent week (whichever one is first, per the desc-sorted
@@ -168,81 +173,110 @@ export default function WorkoutsScreen() {
   }
 
   return (
-    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
-      <AppBar
-        subtitle={t(`home:greeting.${getGreetingKey(new Date())}`)}
-        rightAction={
-          showRefreshingIndicator ? (
-            <ActivityIndicator size="small" color={colors.textSecondary} accessibilityLabel={t('home:refreshing')} />
-          ) : undefined
-        }
-      />
+    // WhyExplainerSheet is mounted as a sibling of Screen, not a descendant —
+    // @gorhom/bottom-sheet's plain (non-modal) BottomSheet positions itself
+    // absolute relative to its nearest parent, so nesting it inside Screen's
+    // ScrollView content would anchor/clip it to the scrolling content
+    // instead of the actual viewport (same reasoning as BottomLiveActivity
+    // living outside Screen on the active-workout screen).
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+        <AppBar
+          subtitle={t(`home:greeting.${getGreetingKey(new Date())}`)}
+          rightAction={
+            showRefreshingIndicator ? (
+              <ActivityIndicator size="small" color={colors.textSecondary} accessibilityLabel={t('home:refreshing')} />
+            ) : undefined
+          }
+        />
 
-      <HomeStateHero
-        state={homeState}
-        gender={user?.gender ?? null}
-        isStarting={isStarting}
-        language={i18n.language}
-        lastRotationKey={lastRotationKey}
-        restDaysByRotationKey={restDaysByRotationKey}
-        onPress={handlePress}
-        onStartAdjusted={handleStartAdjusted}
-        onDismissDeload={deload.dismiss}
-        onViewPlan={() => router.push('/workout/preview')}
-        onViewWorkout={(sessionId) => router.push(`/workout/${sessionId}`)}
-      />
+        <HomeStateHero
+          state={homeState}
+          gender={user?.gender ?? null}
+          isStarting={isStarting}
+          language={i18n.language}
+          onOpenWhy={() => {
+            // Kicks off the example load directly from the tap, rather than
+            // relying solely on WhyExplainerSheet's Sheet onChange(0) — that
+            // callback exists too (for e.g. a future re-open path), but the
+            // library's onChange timing around an imperative .expand() call
+            // isn't guaranteed to fire before content first paints, which
+            // left pages 2-3 stuck showing their loading placeholder forever
+            // on some runs. load() itself is idempotent (see
+            // useWhyExplainer), so calling it from both places is safe.
+            whyExplainer.load();
+            whySheetRef.current?.expand();
+          }}
+          onPress={handlePress}
+          onStartAdjusted={handleStartAdjusted}
+          onDismissDeload={deload.dismiss}
+          onViewPlan={() => router.push('/workout/preview')}
+          onViewWorkout={(sessionId) => router.push(`/workout/${sessionId}`)}
+        />
 
-      <WeeklyFrequency history={history} t={t} />
+        <WeeklyFrequency history={history} t={t} />
 
-      <SectionHeader label={t('home:history')} />
+        <SectionHeader label={t('home:history')} />
 
-      {weekGroups.length === 0 ? (
-        <EmptyState compact title={t('home:noWorkouts')} />
-      ) : (
-        weekGroups.map((group, index) => {
-          const expanded = isWeekExpanded(group.key);
-          return (
-            <View key={group.key} style={{ marginTop: index > 0 ? spacing.lg : 0 }}>
-              <WeekSectionHeader
-                weekStart={group.weekStart}
-                count={group.data.length}
-                expanded={expanded}
-                onToggle={() => toggleWeek(group.key)}
-                language={i18n.language}
-                t={t}
-              />
-              {expanded && (
-                <ListGroup>
-                  {group.data.map((item) => (
-                    <ListRow
-                      key={item.id}
-                      leading={
-                        matchRotationKey(item.muscleGroupNames) ? (
-                          <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: colors.historyIndicator }} />
-                        ) : undefined
-                      }
-                      title={historyTitle(item, t)}
-                      subtitle={historySubtitle(item, i18n.language, t)}
-                      trailing={
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
-                            {Math.round(item.totalVolumeKg).toLocaleString(i18n.language)}
-                          </Text>
-                          <Text variant="micro" color="textTertiary" style={{ marginTop: 1 }}>
-                            {t('home:volumeUnit')}
-                          </Text>
-                        </View>
-                      }
-                      onPress={() => router.push(`/workout/${item.id}`)}
-                    />
-                  ))}
-                </ListGroup>
-              )}
-            </View>
-          );
-        })
+        {weekGroups.length === 0 ? (
+          <EmptyState compact title={t('home:noWorkouts')} />
+        ) : (
+          weekGroups.map((group, index) => {
+            const expanded = isWeekExpanded(group.key);
+            return (
+              <View key={group.key} style={{ marginTop: index > 0 ? spacing.lg : 0 }}>
+                <WeekSectionHeader
+                  weekStart={group.weekStart}
+                  count={group.data.length}
+                  expanded={expanded}
+                  onToggle={() => toggleWeek(group.key)}
+                  language={i18n.language}
+                  t={t}
+                />
+                {expanded && (
+                  <ListGroup>
+                    {group.data.map((item) => (
+                      <ListRow
+                        key={item.id}
+                        leading={
+                          matchRotationKey(item.muscleGroupNames) ? (
+                            <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: colors.historyIndicator }} />
+                          ) : undefined
+                        }
+                        title={historyTitle(item, t)}
+                        subtitle={historySubtitle(item, i18n.language, t)}
+                        trailing={
+                          <View style={{ alignItems: 'flex-end' }}>
+                            <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+                              {Math.round(item.totalVolumeKg).toLocaleString(i18n.language)}
+                            </Text>
+                            <Text variant="micro" color="textTertiary" style={{ marginTop: 1 }}>
+                              {t('home:volumeUnit')}
+                            </Text>
+                          </View>
+                        }
+                        onPress={() => router.push(`/workout/${item.id}`)}
+                      />
+                    ))}
+                  </ListGroup>
+                )}
+              </View>
+            );
+          })
+        )}
+      </Screen>
+
+      {nextRotation && (
+        <WhyExplainerSheet
+          ref={whySheetRef}
+          rotation={{ nextKey: nextRotation.key, lastKey: lastRotationKey, restDaysByKey: restDaysByRotationKey }}
+          example={whyExplainer.state}
+          language={i18n.language}
+          onOpen={whyExplainer.load}
+          onDone={() => whySheetRef.current?.close()}
+        />
       )}
-    </Screen>
+    </View>
   );
 }
 
