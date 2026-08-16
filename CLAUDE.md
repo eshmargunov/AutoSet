@@ -155,6 +155,25 @@ npm run lint         # linter check
 npm run typecheck    # type check
 ```
 
+## Release versioning
+
+- **Android `versionCode`** (the native build number) is fully automatic —
+  `eas.json`'s `cli.appVersionSource: "remote"` plus `autoIncrement: true`
+  on the `production`/`rustore` build profiles means EAS bumps it on every
+  cloud build (e.g. 1 → 2 → 3 across the RuStore builds on 2026-08-16).
+  Never hand-edit a build number anywhere — there is no local one to edit.
+- **Semantic `version`** (`app.json`'s `"version"` field, e.g. `1.0.0`) is
+  the one piece that *is* manual — bump it before cutting a real release
+  build (`production` or `rustore` profile), following semver: patch for
+  bug fixes, minor for new user-facing features, major for
+  breaking/redesign changes. It is independent of `versionCode`; EAS never
+  touches it.
+- The in-app version footer on the Profile screen (bottom of
+  `app/(tabs)/profile.tsx`, via `expo-application`'s
+  `nativeApplicationVersion`/`nativeBuildVersion`) always reflects whatever
+  was actually baked into the running build — it reads the native values
+  directly rather than a hardcoded string, so it can't drift out of sync.
+
 ## Important rules for the agent
 
 1. Before adding a new library — check whether something similar already exists in the project

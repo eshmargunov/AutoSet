@@ -47,7 +47,8 @@
           "backgroundColor": "#0B0D0C"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/withStrippedAndroidPermissions"
     ],
     "extra": {
       "eas": {

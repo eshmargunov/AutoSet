@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -393,6 +394,15 @@ export default function ProfileScreen() {
           {historyExport.isExporting ? t('profile:historyExport.exporting') : t('profile:historyExport.button')}
         </Text>
       </Pressable>
+
+      {Application.nativeApplicationVersion && Application.nativeBuildVersion && (
+        <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
+          {t('profile:version', {
+            version: Application.nativeApplicationVersion,
+            build: Application.nativeBuildVersion,
+          })}
+        </Text>
+      )}
     </Screen>
   );
 }
