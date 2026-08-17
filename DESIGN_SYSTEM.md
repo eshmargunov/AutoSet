@@ -242,8 +242,11 @@ Uppercase micro label + optional trailing value/action, using
 
 ### Button
 
-`variant`: `primary | secondary | ghost | danger`. `disabled`, `fullWidth`
-(default `true`). Icon-left layout via `icon={(color) => <Icon .../>}`.
+`variant`: `primary | secondary | ghost | danger | success`. `success` is the
+muted-fill-plus-border treatment (mirrors `danger`) in `colors.success` —
+used by the workout screen's "Finish workout" button once every
+exercise/set is logged. `disabled`, `fullWidth` (default `true`). Icon-left
+layout via `icon={(color) => <Icon .../>}`.
 
 ### IconButton
 

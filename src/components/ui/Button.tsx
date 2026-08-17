@@ -6,7 +6,7 @@ import { colors, radii, spacing } from '@/theme/tokens';
 
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 
 type Props = {
   label: string;
@@ -22,6 +22,7 @@ const textColorByVariant: Record<Variant, keyof typeof colors> = {
   secondary: 'textPrimary',
   ghost: 'textSecondary',
   danger: 'danger',
+  success: 'success',
 };
 
 export function Button({
@@ -105,4 +106,9 @@ const variantStyles = StyleSheet.create({
   // Muted treatment, not a solid danger fill — matches the danger button in
   // autoset_minimal_handoff/00_ui-kit.html (dangerMuted bg, danger text/border).
   danger: { backgroundColor: colors.dangerMuted, borderWidth: 1, borderColor: colors.dangerBorder },
+  // Same muted-fill-plus-border treatment as danger, in the palette's
+  // success color — used to highlight "Finish workout" once every
+  // exercise/set is logged (colors.success is reserved for
+  // success/completed/positive progression, see tokens.ts).
+  success: { backgroundColor: colors.successMuted, borderWidth: 1, borderColor: colors.successBorder },
 });

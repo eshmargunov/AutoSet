@@ -22,9 +22,7 @@ import { Text } from '@/components/ui/Text';
 import { useFitnessLevelOptions, useGenderOptions, useGoalOptions } from '@/constants/enumOptions';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSelection';
-import { useHistoryExport } from '@/features/profile/hooks/useHistoryExport';
 import { useProfileAvatar } from '@/features/profile/hooks/useProfileAvatar';
-import { useProfileDeletion } from '@/features/profile/hooks/useProfileDeletion';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
 import { MAX_HEIGHT_CM, MAX_WEIGHT_KG } from '@/features/profile/validation';
@@ -55,19 +53,10 @@ export default function ProfileScreen() {
   const editor = useProfileEditor(user, refetch);
   const avatar = useProfileAvatar(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
-  const deletion = useProfileDeletion(user?.id, user?.avatarPath);
   const equipment = useEquipmentSelection(user?.id);
-  const historyExport = useHistoryExport(user?.id, user?.firstName);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
   const genderOptions = useGenderOptions();
-
-  function confirmDelete() {
-    Alert.alert(t('profile:deleteConfirmTitle'), t('profile:deleteConfirmMessage'), [
-      { text: t('common:cancel'), style: 'cancel' },
-      { text: t('profile:deleteConfirmConfirm'), style: 'destructive', onPress: deletion.deleteProfile },
-    ]);
-  }
 
   function chooseAvatarAction() {
     const buttons: AlertButton[] = [
@@ -217,7 +206,7 @@ export default function ProfileScreen() {
   }
 
   return (
-    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+    <Screen variant="tab" scroll contentContainerStyle={{ paddingBottom: spacing.screen }}>
       <AppBar title={t('profile:title')} titleVariant="pageTitle" />
 
       <View style={{ alignItems: 'center', marginTop: spacing.sm, marginBottom: spacing.xl }}>
@@ -357,51 +346,18 @@ export default function ProfileScreen() {
         </ListGroup>
       </View>
 
-      {deletion.deleteError && (
-        <Text color="danger" style={{ marginTop: spacing.lg }}>
-          {deletion.deleteError}
-        </Text>
-      )}
-
-      <Pressable
-        onPress={confirmDelete}
-        disabled={deletion.isDeleting}
-        style={[
-          { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.xl },
-          deletion.isDeleting && { opacity: 0.5 },
-        ]}
-      >
-        <Text variant="caption" style={{ color: colors.danger }}>
-          {deletion.isDeleting ? t('common:saving') : t('profile:deleteProfile')}
-        </Text>
-      </Pressable>
-
-      {historyExport.exportError && (
-        <Text color="danger" style={{ marginTop: spacing.sm, textAlign: 'center' }}>
-          {historyExport.exportError}
-        </Text>
-      )}
-
-      <Pressable
-        onPress={historyExport.exportHistory}
-        disabled={historyExport.isExporting}
-        style={[
-          { alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.sm },
-          historyExport.isExporting && { opacity: 0.5 },
-        ]}
-      >
-        <Text variant="caption" color="textSecondary">
-          {historyExport.isExporting ? t('profile:historyExport.exporting') : t('profile:historyExport.button')}
-        </Text>
-      </Pressable>
-
       {Application.nativeApplicationVersion && Application.nativeBuildVersion && (
-        <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.lg, textAlign: 'center' }}>
-          {t('profile:version', {
-            version: Application.nativeApplicationVersion,
-            build: Application.nativeBuildVersion,
-          })}
-        </Text>
+        <Pressable
+          onPress={() => router.push('/profile/about')}
+          style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: spacing.screen }}
+        >
+          <Text variant="caption" color="textTertiary" style={{ textAlign: 'center' }}>
+            {t('profile:version', {
+              version: Application.nativeApplicationVersion,
+              build: Application.nativeBuildVersion,
+            })}
+          </Text>
+        </Pressable>
       )}
     </Screen>
   );

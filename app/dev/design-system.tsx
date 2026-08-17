@@ -60,6 +60,7 @@ export default function DesignSystemScreen() {
           <Button label="Secondary" variant="secondary" onPress={() => {}} />
           <Button label="Ghost" variant="ghost" onPress={() => {}} />
           <Button label="Danger" variant="danger" onPress={() => {}} />
+          <Button label="Success" variant="success" onPress={() => {}} />
           <Button label="Disabled" variant="primary" disabled onPress={() => {}} />
         </View>
       </GallerySection>

@@ -320,7 +320,13 @@ export default function WorkoutScreen() {
         {!isReadOnly && activeExercise && (
           <Animated.View layout={LinearTransition} style={{ marginTop: spacing.xl }}>
             <ActiveExerciseCard
-              key={activeExercise.id}
+              // Keyed on exerciseId too, not just the workoutExercise row id:
+              // swapWorkoutExercise mutates exerciseId on the same row rather
+              // than creating a new one, so keying on the id alone let React
+              // reuse this component's instance across a swap — leaving its
+              // weight/reps (and PR/prefill) useState holding values from the
+              // exercise that was just swapped out.
+              key={`${activeExercise.id}-${activeExercise.exerciseId}`}
               ref={activeCardRef}
               workoutExercise={activeExercise}
               user={user}
@@ -434,7 +440,11 @@ export default function WorkoutScreen() {
             </Pressable>
 
             <View style={{ marginTop: spacing.sm }}>
-              <Button label={t('workout:finishWorkout')} variant="ghost" onPress={handleFinishPress} />
+              <Button
+                label={t('workout:finishWorkout')}
+                variant={isIncomplete ? 'ghost' : 'success'}
+                onPress={handleFinishPress}
+              />
             </View>
           </>
         )}

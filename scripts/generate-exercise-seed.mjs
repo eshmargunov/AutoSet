@@ -4,7 +4,7 @@
 // Re-run this if the upstream free-exercise-db dataset changes.
 
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -18,6 +18,13 @@ const IMAGE_BASE_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-
 const IMAGES_DIR = path.join(ROOT, 'assets', 'exercises');
 const DATA_OUT = path.join(ROOT, 'src', 'db', 'seed', 'data.generated.ts');
 const IMAGE_MAP_OUT = path.join(ROOT, 'src', 'db', 'seed', 'imageMap.generated.ts');
+// Records which upstream image path each cached file was fetched from, so a
+// stale/mismatched local file (e.g. one fetched under an old, since-corrected
+// dataset entry) gets refetched instead of being trusted forever just because
+// something already exists at that filename — this bit us for real: a local
+// dev build had Barbell_Full_Squat's photo baked in from an old fetch and
+// kept reusing it across every reseed since the file was never re-verified.
+const MANIFEST_PATH = path.join(IMAGES_DIR, '.manifest.json');
 
 const TARGET_SETS_DEFAULT = 3;
 const TARGET_REPS_DEFAULT = 10;
@@ -151,7 +158,6 @@ async function fetchWithRetry(url) {
 }
 
 async function downloadImage(url, dest) {
-  if (existsSync(dest)) return;
   const res = await fetchWithRetry(url);
   if (!res.ok) throw new Error(`Failed to download ${url}: ${res.status}`);
   const buffer = Buffer.from(await res.arrayBuffer());
@@ -226,22 +232,43 @@ async function main() {
   // auto-selection — see isPooled) also get their end frame (images[1]),
   // since it exists purely to animate the detail screen for exercises the
   // generator can actually select into a workout.
-  const pooledCount = exercises.filter(isPooled).length;
-  console.log(
-    `Downloading ${exercises.length} start frames + ${pooledCount} end frames into ${IMAGES_DIR}...`,
-  );
   await mkdir(IMAGES_DIR, { recursive: true });
+  let manifest = {};
+  try {
+    manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+  } catch {
+    // no manifest yet (first run, or pre-existing assets/exercises/ predates
+    // this check) — treat everything as needing a fresh fetch below
+  }
+
   const downloadJobs = exercises.flatMap((e) => {
-    const jobs = [{ url: `${IMAGE_BASE_URL}/${e.images[0]}`, dest: path.join(IMAGES_DIR, `${e.id}.webp`) }];
+    const jobs = [{
+      key: `${e.id}:start`,
+      sourcePath: e.images[0],
+      url: `${IMAGE_BASE_URL}/${e.images[0]}`,
+      dest: path.join(IMAGES_DIR, `${e.id}.webp`),
+    }];
     if (isPooled(e) && e.images[1]) {
       jobs.push({
+        key: `${e.id}:end`,
+        sourcePath: e.images[1],
         url: `${IMAGE_BASE_URL}/${e.images[1]}`,
         dest: path.join(IMAGES_DIR, `${e.id}_end.webp`),
       });
     }
     return jobs;
   });
-  await runWithConcurrency(downloadJobs, CONCURRENCY, (job) => downloadImage(job.url, job.dest));
+
+  const nextManifest = Object.fromEntries(downloadJobs.map((job) => [job.key, job.sourcePath]));
+  const jobsToFetch = downloadJobs.filter(
+    (job) => !existsSync(job.dest) || manifest[job.key] !== job.sourcePath,
+  );
+  console.log(
+    `Downloading ${jobsToFetch.length} of ${downloadJobs.length} frames into ${IMAGES_DIR} ` +
+      `(${downloadJobs.length - jobsToFetch.length} already up to date)...`,
+  );
+  await runWithConcurrency(jobsToFetch, CONCURRENCY, (job) => downloadImage(job.url, job.dest));
+  await writeFile(MANIFEST_PATH, JSON.stringify(nextManifest, null, 2));
 
   await mkdir(path.dirname(DATA_OUT), { recursive: true });
 

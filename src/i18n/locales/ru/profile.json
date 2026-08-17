@@ -20,6 +20,9 @@
   "deleteConfirmMessage": "Это безвозвратно удалит ваш профиль и всю историю тренировок. Отменить это действие будет невозможно.",
   "deleteConfirmConfirm": "Удалить",
   "version": "Версия {{version}} ({{build}})",
+  "about": {
+    "title": "О приложении"
+  },
   "historyExport": {
     "button": "Экспорт истории",
     "exporting": "Экспорт...",

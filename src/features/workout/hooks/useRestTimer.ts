@@ -73,6 +73,24 @@ export function useRestTimer(): UseRestTimer {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, [endsAt, now]);
 
+  useEffect(() => {
+    // Safety net for restTimerStore's own completion timer (a single
+    // setTimeout scheduled once per rest, independent of this hook — see
+    // scheduleCompletion in restTimerStore.ts). That was built specifically
+    // so a rest ending while this hook isn't mounted (e.g. the user is on an
+    // exercise's detail screen) still clears itself and its tray
+    // notification. Reported bug: that long-lived timer can apparently get
+    // dropped across a screen transition (bar stuck at 0:00 after navigating
+    // to view another exercise mid-rest and coming back). This hook's own
+    // 250ms poll above is still tracking real wall-clock time regardless, so
+    // use it to self-heal the moment it's back on-screen rather than leaving
+    // the bar stuck indefinitely. storeSkip is idempotent once endsAt is
+    // already null, so this can't double-clear anything the store's own
+    // timer already handled.
+    if (endsAt === null || now < endsAt) return;
+    storeSkip();
+  }, [endsAt, now, storeSkip]);
+
   const remainingSeconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
   function start(context?: RestContext) {

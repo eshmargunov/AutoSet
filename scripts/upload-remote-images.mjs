@@ -7,6 +7,7 @@
 // Usage: run `npm run seed:fetch` first (with R2_PUBLIC_BASE_URL set) to
 // regenerate imageMap.generated.ts, then `node scripts/upload-remote-images.mjs`.
 
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,22 +43,28 @@ const s3 = new S3Client({
   credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
 });
 
-async function alreadyUploaded(key) {
+// Compares content (R2's ETag is the MD5 of the object body for a plain PUT,
+// same as S3) rather than just checking the key exists — an existence-only
+// check would let a bad object uploaded once (e.g. from a locally mismatched
+// file — see the analogous fix in generate-exercise-seed.mjs) stay wrong in
+// the bucket forever, since nothing would ever re-upload over it.
+async function remoteETag(key) {
   try {
-    await s3.send(new HeadObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
-    return true;
+    const res = await s3.send(new HeadObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+    return res.ETag?.replace(/"/g, '') ?? null;
   } catch (err) {
-    if (err.$metadata?.httpStatusCode === 404) return false;
+    if (err.$metadata?.httpStatusCode === 404) return null;
     throw err;
   }
 }
 
 async function uploadOne(filename) {
-  if (await alreadyUploaded(filename)) {
-    console.log(`skip (exists): ${filename}`);
+  const body = await readFile(path.join(IMAGES_DIR, filename));
+  const localHash = createHash('md5').update(body).digest('hex');
+  if ((await remoteETag(filename)) === localHash) {
+    console.log(`skip (unchanged): ${filename}`);
     return;
   }
-  const body = await readFile(path.join(IMAGES_DIR, filename));
   await s3.send(
     new PutObjectCommand({ Bucket: R2_BUCKET_NAME, Key: filename, Body: body, ContentType: 'image/webp' }),
   );
