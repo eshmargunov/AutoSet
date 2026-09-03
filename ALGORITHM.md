@@ -54,6 +54,12 @@ vertical + one horizontal pull; shoulders = press + side raise + rear delt
 (kept as a staple since it's chronically under-trained); hamstrings = hinge
 + curl; calves = standing + seated.
 
+When a group's slot count is `>= 2`, `pickForGroup` reserves one of those
+slots for a `mechanic: 'isolation'` candidate before running the normal MMR
+draw for the rest — otherwise the flat compound bonus below makes an
+isolation exercise tied at the same priority nearly unreachable (ALGORITHM.md
+§6 item 15).
+
 ### Session ordering
 
 Compounds first, isolation after (`orderSession`) — applied *within* one
@@ -67,8 +73,9 @@ runs once after every group's picks are in:
    lowest-relevance non-staple pick (never across groups — a chest slot only
    ever becomes a different chest exercise). If there are more than 2, the
    lowest-relevance excess staples get swapped back down the same way.
-   Degrades gracefully if a session's pools genuinely can't reach 2 (e.g. an
-   adductors/abductors-only slot has no staple candidate at all) — no error,
+   Degrades gracefully if a session's pools genuinely can't reach 2 (e.g. a
+   thin group with no staple candidate at all — historically adductors/
+   abductors, before §1a's pool-merge folded them into glutes) — no error,
    just whatever count is achievable.
 2. **Final order: staples first, then everything else** — except exercises
    from `ALWAYS_LAST_MUSCLE_GROUPS` (currently just abdominals, since it
@@ -112,7 +119,19 @@ recruited by bench/overhead press), not Legs:
 |---|---|---|
 | Push | chest, shoulders, triceps | 3 |
 | Pull | lats, middle back, lower back, biceps | 4 |
-| Legs | quadriceps, hamstrings, glutes, calves, adductors, abductors | 6 |
+| Legs | quadriceps, hamstrings, glutes, calves | 4 |
+
+adductors/abductors used to be their own Legs tags (6 total) — each
+guaranteed one exercise every session via `distributeExerciseCounts`, but
+each had only one pool-eligible exercise app-wide after exclusions
+(`Thigh_Adductor`/`Thigh_Abductor`), so that guaranteed slot made both
+appear in literally every Legs session. Folded into glutes' pool instead
+(`MUSCLE_GROUP_POOL_MERGES` in `rotation.ts`, applied in `api.ts`'s
+`buildSessionComposition` and `swapWorkoutExercise`) so they compete with
+the rest of the glutes pool for a slot rather than owning one — see §6 item
+13 for the incident this fixed. They keep their own weekly-volume landmark
+tracking regardless (`getWeeklyVolumeByMuscleGroup` reads from logged sets'
+actual primary-muscle tags, not from which rotation slot picked them).
 
 **Why PPL:** training a muscle 2×/week beats 1×/week at equal weekly volume
 for hypertrophy (Schoenfeld et al. 2016 and follow-ups) — better than a
@@ -436,10 +455,11 @@ pages/search still work) but are flagged out of automatic selection:
 - **Manual review** (`manual_review`): a curated per-id override — see §6
   item 2 for the 2026-07-26 full pool review.
 
-Validated: **341/873 remain in pool**, 532 excluded (254 category, 67
-technical, 11 odd-object, 3 partner, 197 manual_review — see §6 item 1 for
+Validated: **343/873 remain in pool**, 530 excluded (254 category, 67
+technical, 11 odd-object, 3 partner, 195 manual_review — see §6 item 1 for
 the 2026-07-25 human-review additions and §6 item 2 for the 2026-07-26 full
-pool review on top of the original rules above). `poolExercises(enriched)`
+pool review on top of the original rules above; §6 item 14 for why
+`manual_review` dropped from 197 to 195). `poolExercises(enriched)`
 returns the selectable set. Note: `priority` (§6 item 2) and pool membership
 are classified independently — a `manual_review` exclusion doesn't imply a
 particular priority, and vice versa.
@@ -466,8 +486,9 @@ particular priority, and vice versa.
   deterministic `classifyExercise`, `assertEnrichment` CI gate. Validated
   end-to-end: 100% region coverage, ~14 exotic movements with `pattern: null`
   (fall back to force + muscle overlap), priority split 45/rest.
-- **Pool exclusion** (§2a) — 341/873 selectable, 44/45 staples survive (see
-  §6 item 2 for the one exclusion).
+- **Pool exclusion** (§2a) — 343/873 selectable, 45/45 staples survive (see
+  §6 item 14 — the last excluded staple, Barbell_Hip_Thrust, was re-included
+  2026-08-25, along with the also-excluded Barbell_Glute_Bridge).
 - **Push/Pull/Legs rotation + 5–7 exercise volume** (§1a).
 - **Session feedback autoregulation + trend smoothing** (§1b).
 - **Exercise substitution (swap)** (§1c).
@@ -644,6 +665,123 @@ Ordered roughly by product impact.
     `RECOVERY_PENALTY_WEIGHT`, the size-tier MEV/MAV/MRV numbers, and every
     `DELOAD_*` threshold are literature-adjacent guesses, same caveat as
     items 3/9/10.
+13. ~~adductors/abductors appeared in literally every Legs session~~ —
+    **resolved (2026-08-25).** User feedback after 3 weeks of daily use: the
+    same two exercises (`Thigh_Adductor`, `Thigh_Abductor`) showed up in
+    every single Legs session. Root cause: `MUSCLE_GROUP_ROTATION`'s Legs
+    entry gave adductors/abductors each their own rotation slot (6 tags
+    total), and `distributeExerciseCounts` guarantees every slot at least 1
+    exercise — but after excluding stretches/plyometrics/manual-review
+    exclusions (item 2 above), each tag was down to exactly **one**
+    pool-eligible exercise app-wide, so the guaranteed slot + single
+    candidate combination made selection 100% deterministic, not a scoring
+    or "important exercise" effect. Fixed by dropping both from
+    `MUSCLE_GROUP_ROTATION`'s Legs entry and folding their pools into
+    glutes' instead (`MUSCLE_GROUP_POOL_MERGES`/`resolvePoolGroupNames` in
+    `rotation.ts`, consumed by `api.ts`'s `buildSessionComposition` and
+    `swapWorkoutExercise`) — see §1a. They now compete for a slot instead of
+    owning one outright (glutes' own pool-eligible count was thin too at the
+    time — see item 14); weekly volume tracking for both is unaffected since
+    it reads from logged sets' actual muscle tags, not rotation-slot
+    membership.
+14. ~~Step-up with Knee Raise appeared in every Legs session~~ — **resolved
+    (2026-08-25), same-day follow-up to item 13.** Same user, same 3-week
+    report: `Step-up_with_Knee_Raise` showed up 3/3 sessions. Different root
+    cause this time — not a single-candidate pool, but a **thin pool +
+    scoring bias**: `glutes` (DB muscle group 8) has 22 primary-tagged
+    exercises, but the 2026-07-26 manual review (item 2) excluded 19 of
+    them, leaving only 3 pool-eligible — `Butt_Lift_Bridge` (isolation),
+    `Leg_Lift` (isolation), `Step-up_with_Knee_Raise` (**compound**). Both
+    barbell hip-thrust variants were among the 19 excluded, including
+    `Barbell_Hip_Thrust` itself — one of the 45 curated `STAPLES`, priority
+    3 regardless (`classifyExercise` computes `priority` before checking
+    `MANUAL_EXCLUDED`), just unavailable for selection. With the only two
+    isolation alternatives lacking `scoreExercise`'s compound bonus,
+    Step-up won the temperature-0.2 softmax draw for the glutes slot most
+    of the time — not deterministic like item 13, but heavily favored by a
+    3-candidate pool with exactly one compound option. Fixed by changing
+    `Barbell_Hip_Thrust`'s decision in
+    `scripts/exercise-review-2026-07-26.json` from `excluded` to
+    `priority1` (moot for its actual priority — STAPLES membership already
+    forces 3 — but keeps the source-of-truth JSON and the regenerated
+    `manualReview.generated.ts` honest) and regenerating
+    `manualReview.generated.ts` via `scripts/apply-exercise-review.ts`.
+    `Barbell_Glute_Bridge` (also excluded that review, as a near-duplicate
+    of hip thrust per item 1 — same pattern, less range of motion) was
+    initially left excluded on the reasoning that it'd just add a
+    near-duplicate rather than real variety, but the user asked for it back
+    too as a same-day follow-up — given priority1 (not a staple; demoted
+    from `STAPLES` in item 1 specifically for the hip-thrust redundancy,
+    but that's a priority/curation call, independent of whether it's
+    pool-eligible at all). Pool: 341 → 343/873; `manual_review` exclusions:
+    197 → 195; glutes' pool-eligible count: 3 → 5 (7 combined with item 13's
+    adductors/abductors merge) — `Barbell_Hip_Thrust`/`Barbell_Glute_Bridge`
+    now give the glutes slot two real hip-hinge compound options alongside
+    `Step-up_with_Knee_Raise`, not just one. No image-map change needed for
+    either — `Barbell_Hip_Thrust` was already in `STAPLES` and thus already
+    locally bundled regardless of pool membership (see item 2's note on the
+    two axes being independent); `Barbell_Glute_Bridge` loads remotely like
+    any other priority 1-2 exercise. `__tests__/enrichment.test.ts`'s
+    old regression test for "a manually-excluded STAPLES id still reports
+    priority 3" depended on this exact case being the one real example in
+    the data; replaced with a positive invariant ("no staple exercise is
+    excluded from the pool") that would catch a future recurrence instead.
+15. ~~Leg_Extensions/Lying_Leg_Curls never once appeared~~ — **resolved
+    (2026-08-26), same investigation thread as items 13/14.** Same user:
+    `Leg_Extensions` (quadriceps, isolation, `STAPLES`) and `Lying_Leg_Curls`
+    (hamstrings, isolation, `STAPLES`) never appeared once in 3 weeks of
+    daily use, despite priority 3 and no exclusion. Equipment
+    (`availableEquipment`) and per-exercise dislikes were both confirmed
+    not at fault — a third, more fundamental cause: `scoreExercise` gives a
+    flat `+0.5` bonus for `mechanic === 'compound'` (ALGORITHM.md's scoring
+    inputs). Quadriceps' `STAPLES` pool has 4 compound exercises
+    (`Barbell_Squat`, `Barbell_Full_Squat`, `Dumbbell_Lunges`, `Leg_Press`,
+    all score 3.8) and 1 isolation (`Leg_Extensions`, score 3.2); hamstrings
+    has 2 compound (`Romanian_Deadlift`, `Stiff-Legged_Barbell_Deadlift`,
+    3.8) and 2 isolation (`Lying_Leg_Curls`, `Seated_Leg_Curl`, 3.2). At the
+    default `temperature=0.2`, that 0.6-point gap is enough for compound to
+    win the softmax draw ~98% of the time (measured via 2000-draw Monte
+    Carlo: `Leg_Extensions` won 26/2000, `Lying_Leg_Curls` 52/2000) — over
+    6–9 leg sessions in 3 weeks, close to a 90%/80% chance of literally zero
+    appearances. Not a data/pool bug like items 13/14 — a genuine
+    consequence of the documented compound-bonus + low-temperature design,
+    which is otherwise reasonable (compounds *should* usually win) but
+    leaves same-priority isolation staples essentially unreachable whenever
+    a compound alternative exists in the same pool. Fixed in `pickForGroup`
+    (scoring.ts): when a muscle-group slot has `count >= 2`, one slot is now
+    reserved for an isolation-mechanic candidate (picked via the same
+    MMR/softmax draw, just restricted to `mechanic === 'isolation'`
+    candidates) before the remaining `count - 1` slots run the normal
+    unrestricted draw; groups with no isolation candidate at all fall
+    through unchanged. Verified: `Leg_Extensions` now appears in 496/500
+    simulated quadriceps count=2 draws.
+
+    **Correction (same day, caught when the user asked whether this also
+    covers chest/back/arms):** the original version of this entry claimed
+    quadriceps was the *only* `count >= 2` slot app-wide — wrong; every
+    current rotation entry has exactly 4 DB muscle-group tags today (Push:
+    chest/shoulders/triceps/abdominals; Pull: lats/middle back/lower
+    back/biceps; Legs: quadriceps/hamstrings/glutes/calves), and
+    `distributeExerciseCounts(4)` = `[2, 1, 1, 1]` for all three — so
+    **chest** (Push index 0) and **lats** (Pull index 0) have *always* had 2
+    slots, same mechanism, predating today's fix entirely. The reservation
+    fix therefore already applies to chest and lats too, not just legs:
+    chest's own staples are all-compound (`Barbell_Bench_Press`,
+    `Incline_Dumbbell_Press`, etc. — zero isolation staples), same for lats
+    (`Pullups`, `Chin-Up`, `Wide-Grip_Lat_Pulldown`), but both have real
+    non-staple isolation candidates in the pool (chest: `Butterfly`,
+    `Cable_Crossover`, `Dumbbell_Flyes`, `Incline_Cable_Flye`,
+    `Cable_Iron_Cross`, `Low_Cable_Crossover`, priority 1-2; lats:
+    `Straight-Arm_Pulldown`, `Rope_Straight-Arm_Pulldown`,
+    `Cable_Incline_Pushdown`, priority 2) — the reservation draws among
+    those instead of leaving them permanently outcompeted by 6 (chest) or 3
+    (lats) all-compound staples. Middle back / lower back / shoulders /
+    triceps / biceps (and hamstrings/glutes/calves) all stay at `count = 1`
+    — none of them are their entry's array-index-0 remainder recipient — so
+    they're unaffected the same way hamstrings is: reserving a slot at
+    `count = 1` would mean *always* isolation there instead of balancing it,
+    which nobody asked for. New tests in `__tests__/scoring.test.ts`'s
+    `pickForGroup > isolation-slot reservation (count >= 2)` block.
 
 ---
 

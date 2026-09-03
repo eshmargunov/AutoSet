@@ -267,9 +267,13 @@ export function pickForGroup(
   const relevance = new Map(eligible.map((e) => [e.id, scoreExercise(e, ctx)]));
   const picked: Exercise[] = [];
 
-  while (picked.length < count) {
-    const remaining = eligible.filter((e) => !picked.includes(e));
-    if (remaining.length === 0) break;
+  // One MMR-adjusted softmax draw from `candidates` (a subset of `eligible`,
+  // normalized independently of the wider pool so e.g. an isolation-only
+  // draw compares isolation exercises against each other, not against the
+  // compound scores it was carved out to avoid).
+  const pickOneFrom = (candidates: Exercise[]): Exercise | undefined => {
+    const remaining = candidates.filter((e) => !picked.includes(e));
+    if (remaining.length === 0) return undefined;
 
     const rels = remaining.map((e) => relevance.get(e.id)!);
     const lo = Math.min(...rels);
@@ -283,7 +287,25 @@ export function pickForGroup(
       return lambda * rel - (1 - lambda) * maxSim;
     };
 
-    picked.push(softmaxSample(remaining, mmrScore, temperature, rng));
+    return softmaxSample(remaining, mmrScore, temperature, rng);
+  };
+
+  // Reserve one slot for an isolation movement when the group has room for
+  // more than one pick and an isolation candidate actually exists — without
+  // this, a same-priority compound staple wins the softmax draw for nearly
+  // every pick (scoreExercise's flat +0.5 compound bonus dominates at the
+  // default temperature=0.2), so an isolation staple tied at the same
+  // priority can go effectively unpicked forever even though it's
+  // top-priority. See ALGORITHM.md §6 item 15.
+  if (count >= 2) {
+    const isolationPick = pickOneFrom(eligible.filter((e) => e.mechanic === 'isolation'));
+    if (isolationPick) picked.push(isolationPick);
+  }
+
+  while (picked.length < count) {
+    const next = pickOneFrom(eligible);
+    if (!next) break;
+    picked.push(next);
   }
 
   return picked;

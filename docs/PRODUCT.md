@@ -156,7 +156,8 @@ calendar day:
 1. **Push** — chest, shoulders, triceps, abs (added 2026-07-25 once the
    catalog review flagged staple-worthy ab exercises with nowhere to slot in)
 2. **Pull** — back (lats, middle back, lower back), biceps
-3. **Legs** — quads, hamstrings, glutes, calves, adductors, abductors
+3. **Legs** — quads, hamstrings, glutes (which also absorbs adductors/
+   abductors — see ALGORITHM.md §1a/§6 item 13), calves
 
 Grouped by movement pattern rather than raw body part — e.g. shoulders sit on
 Push (they're a synergist in bench/overhead press), not on leg day. This

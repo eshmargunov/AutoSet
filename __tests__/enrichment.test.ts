@@ -144,13 +144,21 @@ describe('classifyExercise — manual review overrides (2026-07-26 pass)', () =>
     expect(classifyExercise(e).priority).toBe(3);
   });
 
-  test('a manually-excluded STAPLES id still reports priority 3 (pool membership and priority are independent)', () => {
-    const staple = [...STAPLES].find((id) => MANUAL_EXCLUDED.has(id));
-    expect(staple).toBeDefined();
-    const e = makeRaw({ id: staple!, name: staple!.replace(/_/g, ' ') });
-    const result = classifyExercise(e);
-    expect(result.priority).toBe(3);
-    expect(result.excludeFromPool).toBe(true);
+  // Regression guard, not just a unit test: a staple excluded from the pool
+  // defeats the point of TARGET_STAPLE_COUNT's staple-quota pass
+  // (scoring.ts's finalizeSessionComposition) for whichever muscle group it
+  // was the only strong compound option for — this is exactly what
+  // happened to Barbell_Hip_Thrust (excluded 2026-07-26, re-included
+  // 2026-08-25 once it surfaced as the reason the glutes pool had only one
+  // real compound candidate, ALGORITHM.md §6 item 13/14). If this ever
+  // fails again, `classifyExercise` itself still keeps priority and pool
+  // membership independent (priority is computed once, before the
+  // MANUAL_EXCLUDED branch) — but the DB-real-data question this test
+  // guards is "should any staple be excluded at all", not "does the code
+  // handle it correctly if one is".
+  test('no staple exercise is excluded from the pool', () => {
+    const excludedStaples = [...STAPLES].filter((id) => MANUAL_EXCLUDED.has(id));
+    expect(excludedStaples).toEqual([]);
   });
 
   test('an id absent from both manual maps falls through to the algorithmic rules', () => {

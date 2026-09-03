@@ -2,6 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { usePlannedSessionStore } from '@/store/plannedSessionStore';
+
 import { getCompletedSessions, getInProgressSession, previewNextRotation, startWorkoutSession } from '../api';
 import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { createRefreshCoordinator } from '../refreshCoordinator';
@@ -88,7 +90,18 @@ export function useHomeWorkout(userId: number | undefined): UseHomeWorkout {
     if (!userId) throw new Error('No current user');
     setIsStarting(true);
     try {
-      return await startWorkoutSession(userId);
+      // If "View plan" already primed the plannedSessionStore for this user,
+      // reuse that exact composition instead of resampling — otherwise a
+      // user who checked the plan and then hit this quick-start button
+      // (rather than the preview screen's own) could get a different
+      // session than the one they just looked at. See the store's doc
+      // comment and api.ts's buildSessionComposition for why a fresh call
+      // isn't guaranteed to agree with a prior one.
+      const stored = usePlannedSessionStore.getState();
+      const precomputed = stored.userId === userId ? (stored.composition ?? undefined) : undefined;
+      const sessionId = await startWorkoutSession(userId, precomputed);
+      usePlannedSessionStore.getState().clearPlanned();
+      return sessionId;
     } finally {
       setIsStarting(false);
     }

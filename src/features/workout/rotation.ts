@@ -28,11 +28,37 @@ export const MUSCLE_GROUP_ROTATION = [
   {
     key: 'legs',
     label: 'Legs',
-    muscleNames: ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors'],
+    muscleNames: ['quadriceps', 'hamstrings', 'glutes', 'calves'],
   },
 ] as const;
 
 export type RotationKey = (typeof MUSCLE_GROUP_ROTATION)[number]['key'];
+
+// adductors/abductors used to be their own Legs rotation slots (6 total),
+// each guaranteed one exercise every session via distributeExerciseCounts.
+// But after excluding stretches/plyometrics/manually-reviewed duplicates,
+// each tag was down to exactly one pool-eligible exercise (Thigh_Adductor,
+// Thigh_Abductor) — a "guaranteed slot, single candidate" combination that
+// made both appear in literally every Legs session, not because they're
+// unusually important but because there was nothing else to pick. Folded
+// into glutes' pool instead (closest synergist — hip abduction/adduction
+// heavily recruits glute medius/minimus) so they now compete with the rest
+// of the glutes pool for a slot rather than owning one outright. See
+// resolvePoolGroupNames (used by workout/api.ts's buildSessionComposition
+// and swapWorkoutExercise) for where this is applied.
+export const MUSCLE_GROUP_POOL_MERGES: Record<string, string[]> = {
+  glutes: ['glutes', 'adductors', 'abductors'],
+};
+
+// Given any DB muscle-group name, returns the full set of names whose
+// exercise pools should be combined when selecting for it — itself alone if
+// it isn't part of any merge above.
+export function resolvePoolGroupNames(muscleGroupName: string): string[] {
+  for (const names of Object.values(MUSCLE_GROUP_POOL_MERGES)) {
+    if (names.includes(muscleGroupName)) return names;
+  }
+  return [muscleGroupName];
+}
 
 // Maps a session's stored muscle-group names back to the rotation entry that
 // most likely produced it, for display only (e.g. a short "Legs" heading

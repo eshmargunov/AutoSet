@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { usePlannedSessionStore } from '@/store/plannedSessionStore';
+
 import { previewWorkoutSession, startWorkoutSession, type WorkoutPreview, type WorkoutSessionComposition } from '../api';
 import { createRefreshCoordinator } from '../refreshCoordinator';
 
@@ -29,7 +31,17 @@ export function useWorkoutPreview(userId: number | undefined): UseWorkoutPreview
       createRefreshCoordinator(
         async () => {
           if (!userId) return null;
+          // Reuse the plannedSessionStore entry if one already exists for
+          // this user (e.g. Home's own load already primed it, or this is a
+          // re-visit of this screen) instead of resampling — see the
+          // store's doc comment for why a fresh call isn't guaranteed to
+          // agree with what's already been shown/planned.
+          const stored = usePlannedSessionStore.getState();
+          if (stored.userId === userId && stored.preview && stored.composition) {
+            return { userId, result: { preview: stored.preview, composition: stored.composition } };
+          }
           const result = await previewWorkoutSession(userId);
+          usePlannedSessionStore.getState().setPlanned(userId, result.preview, result.composition);
           return { userId, result };
         },
         (data) => {
@@ -49,9 +61,10 @@ export function useWorkoutPreview(userId: number | undefined): UseWorkoutPreview
   // refetching on focus would silently swap in a different exercise list
   // every time the user navigates back from an exercise's detail screen,
   // even though nothing about their session changed. The preview is meant to
-  // be a stable snapshot for the lifetime of this screen; navigating away to
-  // Home and reopening "View plan" (a fresh mount) is the only thing that
-  // should reroll it.
+  // be a stable snapshot: even navigating away to Home and reopening "View
+  // plan" (a fresh mount) reuses the plannedSessionStore entry above rather
+  // than rerolling — the point is that this screen always shows the exact
+  // plan "Start workout" (from here or Home) is about to create.
   useEffect(() => {
     coordinator.refresh();
   }, [coordinator]);
@@ -60,7 +73,12 @@ export function useWorkoutPreview(userId: number | undefined): UseWorkoutPreview
     if (!userId) throw new Error('No current user');
     setIsStarting(true);
     try {
-      return await startWorkoutSession(userId, composition ?? undefined);
+      const sessionId = await startWorkoutSession(userId, composition ?? undefined);
+      // The plan has now been persisted as a real session — clear it so the
+      // *next* preview reflects the rotation advancing instead of repeating
+      // what was just started.
+      usePlannedSessionStore.getState().clearPlanned();
+      return sessionId;
     } finally {
       setIsStarting(false);
     }

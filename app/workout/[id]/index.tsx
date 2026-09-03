@@ -352,7 +352,7 @@ export default function WorkoutScreen() {
                         }),
                         setNumber: nextSetNumber,
                         totalSets: activeExercise.targetSets,
-                        targetReps: activeExercise.targetReps,
+                        targetReps: reps,
                         weight,
                       }
                     : undefined,

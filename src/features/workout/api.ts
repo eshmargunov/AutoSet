@@ -30,7 +30,7 @@ import type { HighlightCandidate, WorkoutHighlightData } from './highlight';
 import { buildMuscleHeatmap } from './muscleHeatmap';
 import type { MuscleHeatmapEntry } from './muscleHeatmap';
 import { estimateSessionMinutes } from './restDuration';
-import { MUSCLE_GROUP_ROTATION } from './rotation';
+import { MUSCLE_GROUP_ROTATION, resolvePoolGroupNames } from './rotation';
 import type { RotationKey } from './rotation';
 import {
   distributeExerciseCounts,
@@ -503,13 +503,16 @@ async function buildWorkoutContext(userId: number): Promise<WorkoutContext> {
   };
 }
 
-// Builds the scoring pool for one DB muscle group: every non-excluded
-// exercise that trains it as a 'primary' muscle, minus excludeIds. Shared by
-// selectExercisesForMuscleGroup (initial session generation) and
+// Builds the scoring pool for one or more DB muscle groups: every
+// non-excluded exercise that trains any of them as a 'primary' muscle, minus
+// excludeIds. Multiple ids are passed for a rotation slot that folds a
+// thin-pool tag into a sibling's pool (see rotation.ts's
+// MUSCLE_GROUP_POOL_MERGES) — normally this is just a single-id array.
+// Shared by selectExercisesForMuscleGroup (initial session generation) and
 // swapWorkoutExercise (mid-session replacement) so both draw from the same
 // pool-construction rules.
 async function buildScoringPool(
-  muscleGroupId: number,
+  muscleGroupIds: number[],
   excludeIds: ReadonlySet<string>,
 ): Promise<{ scoringPool: ScoringExercise[]; poolById: Map<string, Exercise> }> {
   // role = 'primary' only: exerciseMuscles also carries 'secondary' rows
@@ -522,7 +525,7 @@ async function buildScoringPool(
     .select()
     .from(exercises)
     .innerJoin(exerciseMuscles, eq(exerciseMuscles.exerciseId, exercises.id))
-    .where(and(eq(exerciseMuscles.muscleGroupId, muscleGroupId), eq(exerciseMuscles.role, 'primary')));
+    .where(and(inArray(exerciseMuscles.muscleGroupId, muscleGroupIds), eq(exerciseMuscles.role, 'primary')));
 
   // poolExercises() is generic over the closed Enrichment taxonomy (region/
   // pattern), which the exercises table stores as plain nullable text —
@@ -570,11 +573,11 @@ async function buildScoringPool(
 
 async function selectExercisesForMuscleGroup(
   ctx: WorkoutContext,
-  muscleGroupId: number,
+  muscleGroupIds: number[],
   count: number,
   excludeIds: ReadonlySet<string>,
 ): Promise<{ picked: ScoringExercise[]; candidates: ScoringExercise[]; poolById: Map<string, Exercise> }> {
-  const { scoringPool, poolById } = await buildScoringPool(muscleGroupId, excludeIds);
+  const { scoringPool, poolById } = await buildScoringPool(muscleGroupIds, excludeIds);
   if (scoringPool.length === 0) return { picked: [], candidates: [], poolById };
 
   const picked = orderSession(pickForGroup(scoringPool, ctx, count));
@@ -750,6 +753,18 @@ async function buildSessionComposition(userId: number): Promise<WorkoutSessionCo
   const deloadState = await getDeloadState(userId);
   const counts = distributeExerciseCounts(muscleGroupIds.length);
 
+  // A rotation slot can fold a thin-pool muscle tag into a sibling's
+  // candidate pool (rotation.ts's MUSCLE_GROUP_POOL_MERGES, e.g. glutes
+  // absorbing adductors/abductors) — resolve any such extra DB rows once,
+  // up front, so the per-group loop below doesn't need a query per iteration.
+  const idByName = new Map(muscleGroupRows.map((r) => [r.name, r.id]));
+  const extraNames = [...new Set(entry.muscleNames.flatMap((name) => resolvePoolGroupNames(name)))].filter(
+    (name) => !idByName.has(name),
+  );
+  if (extraNames.length > 0) {
+    for (const row of await getMuscleGroupsByNames(extraNames)) idByName.set(row.name, row.id);
+  }
+
   // Selection is read-only (and awaits the pool/preference queries). usedExerciseIds
   // is threaded through the loop so a later group in the same session can't
   // re-pick an exercise an earlier group already claimed.
@@ -757,7 +772,8 @@ async function buildSessionComposition(userId: number): Promise<WorkoutSessionCo
   const groupSelections: GroupSelection[] = [];
   const combinedPoolById = new Map<string, Exercise>();
   for (let i = 0; i < muscleGroupIds.length; i++) {
-    const { picked, candidates, poolById } = await selectExercisesForMuscleGroup(ctx, muscleGroupIds[i], counts[i], usedExerciseIds);
+    const poolGroupIds = resolvePoolGroupNames(muscleGroupRows[i].name).map((name) => idByName.get(name)!);
+    const { picked, candidates, poolById } = await selectExercisesForMuscleGroup(ctx, poolGroupIds, counts[i], usedExerciseIds);
     for (const exercise of picked) usedExerciseIds.add(exercise.id);
     for (const [id, exercise] of poolById) combinedPoolById.set(id, exercise);
     groupSelections.push({ groupName: muscleGroupRows[i].name, picked, candidates });
@@ -1280,8 +1296,17 @@ export async function swapWorkoutExercise(
   // rule startWorkoutSession applies across muscle groups.
   const excludeIds = new Set(otherExerciseRows.map((r) => r.exerciseId));
 
+  // Same pool-merge as buildSessionComposition (rotation.ts's
+  // MUSCLE_GROUP_POOL_MERGES) — a swap targeting a folded-in tag like
+  // adductors/abductors should offer the same combined pool a fresh session
+  // would, not just that tag's own near-empty one.
+  const [targetGroup] = await db.select({ name: muscleGroups.name }).from(muscleGroups).where(eq(muscleGroups.id, targetGroupId));
+  const poolGroupNames = targetGroup ? resolvePoolGroupNames(targetGroup.name) : [];
+  const poolGroupIds =
+    poolGroupNames.length > 1 ? (await getMuscleGroupsByNames(poolGroupNames)).map((r) => r.id) : [targetGroupId];
+
   const ctx = await buildWorkoutContext(userId);
-  const { scoringPool, poolById } = await buildScoringPool(targetGroupId, excludeIds);
+  const { scoringPool, poolById } = await buildScoringPool(poolGroupIds, excludeIds);
 
   let newExercise: Exercise | undefined;
   if (scoringPool.length > 0) {
@@ -1310,7 +1335,6 @@ export async function swapWorkoutExercise(
   if (!newExercise) throw new NoReplacementAvailableError();
   const userBody = await getUserBody(userId);
 
-  const [targetGroup] = await db.select({ name: muscleGroups.name }).from(muscleGroups).where(eq(muscleGroups.id, targetGroupId));
   const weeklyVolume = await getWeeklyVolumeByMuscleGroup(userId, Date.now() - WEEKLY_VOLUME_WINDOW_DAYS * 24 * 60 * 60 * 1000);
   const volumeStatus: VolumeStatus | null =
     userBody && targetGroup ? classifyVolume(weeklyVolume.get(targetGroup.name) ?? 0, getVolumeLandmark(targetGroup.name, userBody.fitnessLevel)) : null;

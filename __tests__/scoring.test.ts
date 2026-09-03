@@ -399,6 +399,48 @@ describe('pickForGroup', () => {
     const picked = pickForGroup([conflicted, plain], ctx, 1, { rng: mulberry32(1) });
     expect(picked.map((e) => e.id)).toEqual(['plain']);
   });
+
+  // ALGORITHM.md §6 item 15: a same-priority compound normally wins the
+  // softmax draw almost every time (the +0.5 compound bonus in scoreExercise
+  // dwarfs the difference at low temperature), so a tied-priority isolation
+  // staple could go unpicked indefinitely whenever a group has both. Reported
+  // in practice as Leg_Extensions/Lying_Leg_Curls never once appearing.
+  describe('isolation-slot reservation (count >= 2)', () => {
+    test('guarantees an isolation pick even though the compound would win every unconstrained draw', () => {
+      const compound = makeExercise({ id: 'compound', priority: 3, mechanic: 'compound' });
+      const isolation = makeExercise({ id: 'isolation', priority: 3, mechanic: 'isolation' });
+      // Near-zero temperature: without the reservation, softmax would pick
+      // "compound" first and then have nothing else to choose from a
+      // 2-exercise pool anyway — the real regression is a 3+-candidate pool
+      // where compound sweeps every slot, modeled here with two compounds
+      // competing for the non-reserved slot.
+      const compound2 = makeExercise({ id: 'compound2', priority: 3, mechanic: 'compound', pattern: 'incline_press' });
+      for (let seed = 1; seed <= 10; seed++) {
+        const picked = pickForGroup([compound, compound2, isolation], makeContext(), 2, {
+          temperature: 0.001,
+          rng: mulberry32(seed),
+        });
+        expect(picked.some((e) => e.id === 'isolation')).toBe(true);
+      }
+    });
+
+    test('does not force an isolation pick when the group is single-slot (count 1)', () => {
+      const compound = makeExercise({ id: 'compound', priority: 3, mechanic: 'compound' });
+      const isolation = makeExercise({ id: 'isolation', priority: 3, mechanic: 'isolation' });
+      for (let seed = 1; seed <= 10; seed++) {
+        const picked = pickForGroup([compound, isolation], makeContext(), 1, { temperature: 0.001, rng: mulberry32(seed) });
+        expect(picked.map((e) => e.id)).toEqual(['compound']);
+      }
+    });
+
+    test('falls through to the normal draw when the pool has no isolation candidate at all', () => {
+      const compound = makeExercise({ id: 'compound', priority: 2, mechanic: 'compound' });
+      const compound2 = makeExercise({ id: 'compound2', priority: 2, mechanic: 'compound', pattern: 'incline_press' });
+      const picked = pickForGroup([compound, compound2], makeContext(), 2, { rng: mulberry32(1) });
+      expect(picked).toHaveLength(2);
+      expect(new Set(picked.map((e) => e.id))).toEqual(new Set(['compound', 'compound2']));
+    });
+  });
 });
 
 describe('orderSession', () => {

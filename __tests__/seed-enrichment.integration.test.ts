@@ -56,20 +56,22 @@ describe('seed enrichment pipeline vs the real free-exercise-db dataset', () => 
     const enriched = enrichAll(raw);
     const pool = poolExercises(enriched);
     expect(raw.length).toBe(873);
-    expect(pool.length).toBe(341);
+    expect(pool.length).toBe(343);
 
     const byReason: Record<string, number> = {};
     for (const e of enriched) {
       if (e.excludeReason) byReason[e.excludeReason] = (byReason[e.excludeReason] ?? 0) + 1;
     }
     // manual_review: the 2026-07-26 full human review pass (see
-    // manualReview.generated.ts) additionally excluded 197 pool exercises.
+    // manualReview.generated.ts) excluded 197 pool exercises, minus
+    // Barbell_Hip_Thrust and Barbell_Glute_Bridge re-included 2026-08-25
+    // (ALGORITHM.md §6 item 14) = 195.
     expect(byReason).toEqual({
       category: 254,
       technical_lift: 67,
       odd_object: 11,
       partner_required: 3,
-      manual_review: 197,
+      manual_review: 195,
     });
   });
 
