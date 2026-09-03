@@ -183,7 +183,23 @@ async function main() {
   console.log('Fetching dataset...');
   const res = await fetchWithRetry(DATASET_URL);
   if (!res.ok) throw new Error(`Failed to fetch dataset: ${res.status}`);
-  const exercises = await res.json();
+  const rawExercises = await res.json();
+
+  // Upstream ships some entries with an empty `images: []` (three Kettlebell
+  // Halo/Overhead variants appeared that way on 2026-09-03, growing the
+  // dataset 873 -> 876 and breaking the EAS build: `images[0]` came through
+  // as undefined, so the downloader requested .../exercises/undefined and
+  // 404'd). An imageless exercise can't be seeded anyway — `previewImagePath`
+  // is NOT NULL in schema.ts and getExerciseImages() below assumes a start
+  // frame — so drop them here rather than guarding each use downstream.
+  const exercises = rawExercises.filter((e) => e.images?.[0]);
+  const skipped = rawExercises.filter((e) => !e.images?.[0]);
+  if (skipped.length) {
+    console.warn(
+      `Skipping ${skipped.length} exercise(s) with no upstream image: ` +
+        skipped.map((e) => e.id).join(', '),
+    );
+  }
 
   const muscleNames = new Set();
   for (const e of exercises) {
