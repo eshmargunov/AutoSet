@@ -408,8 +408,24 @@ interface Slot {
  * pools genuinely can't reach the target — e.g. a muscle group with no
  * staple exercise at all (adductors/abductors have none) just contributes
  * nothing to the swap-in search, same as if its pool were exhausted.
+ *
+ * The replacement candidate itself is a softmax draw (same temperature as
+ * pickForGroup), not a greedy best-score pick — see ALGORITHM.md §6 item 16.
+ * A strict `.sort()[0]` here made this pass the one place in the whole
+ * algorithm that picked deterministically: whichever non-staple candidate
+ * had the single highest score (e.g. the sole compound exercise in an
+ * otherwise-all-isolation pool, which always gets scoreExercise's +0.5
+ * compound bonus) won *every* session a swap triggered in, with a second
+ * candidate only ever surfacing via that top pick's own recency penalty —
+ * collapsing a 30+ exercise pool down to 1-2 outcomes regardless of how
+ * varied the underlying pool actually was. Which *slot* gets touched first
+ * stays a deterministic worst-first choice on purpose (minimize damage to
+ * the session, not a place variety is wanted); only the candidate that
+ * fills it is randomized.
  */
-function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: WorkoutContext): Slot[] {
+function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: WorkoutContext, opts: PickOptions = {}): Slot[] {
+  const temperature = opts.temperature ?? 0.2;
+  const rng = opts.rng ?? Math.random;
   const next = [...slots];
   const usedIds = () => new Set(next.map((s) => s.exercise.id));
   const eligible = (e: Exercise) => Number.isFinite(scoreExercise(e, ctx)) && !ctx.dislikes.has(e.id);
@@ -419,10 +435,9 @@ function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: Workou
   if (stapleCount < TARGET_STAPLE_COUNT) {
     for (let gi = 0; gi < groups.length && stapleCount < TARGET_STAPLE_COUNT; gi++) {
       const used = usedIds();
-      const bestStapleCandidate = groups[gi].candidates
-        .filter((c) => isStaple(c) && eligible(c) && !used.has(c.id))
-        .sort((a, b) => scoreExercise(b, ctx) - scoreExercise(a, ctx))[0];
-      if (!bestStapleCandidate) continue;
+      const stapleCandidates = groups[gi].candidates.filter((c) => isStaple(c) && eligible(c) && !used.has(c.id));
+      if (stapleCandidates.length === 0) continue;
+      const bestStapleCandidate = softmaxSample(stapleCandidates, (e) => scoreExercise(e, ctx), temperature, rng);
 
       const groupNonStapleSlots = next
         .map((s, i) => ({ s, i }))
@@ -443,10 +458,9 @@ function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: Workou
     for (const { s, i } of stapleSlotsByRelevance) {
       if (excess <= 0) break;
       const used = usedIds();
-      const bestNonStapleCandidate = groups[s.groupIdx].candidates
-        .filter((c) => !isStaple(c) && eligible(c) && !used.has(c.id))
-        .sort((a, b) => scoreExercise(b, ctx) - scoreExercise(a, ctx))[0];
-      if (!bestNonStapleCandidate) continue; // group has no non-staple alternative; leave it
+      const nonStapleCandidates = groups[s.groupIdx].candidates.filter((c) => !isStaple(c) && eligible(c) && !used.has(c.id));
+      if (nonStapleCandidates.length === 0) continue; // group has no non-staple alternative; leave it
+      const bestNonStapleCandidate = softmaxSample(nonStapleCandidates, (e) => scoreExercise(e, ctx), temperature, rng);
 
       next[i] = { groupIdx: s.groupIdx, exercise: bestNonStapleCandidate };
       excess--;
@@ -458,11 +472,13 @@ function enforceStapleCount(slots: Slot[], groups: GroupSelection[], ctx: Workou
 
 /**
  * Session-wide finalization pass — see the section comment above. Call once
- * per session, after every muscle group's picks are in.
+ * per session, after every muscle group's picks are in. `opts` (temperature/
+ * rng) is forwarded to enforceStapleCount's softmax draw; defaults match
+ * pickForGroup's so the swap step and the initial picks vary consistently.
  */
-export function finalizeSessionComposition(groups: GroupSelection[], ctx: WorkoutContext): Exercise[] {
+export function finalizeSessionComposition(groups: GroupSelection[], ctx: WorkoutContext, opts: PickOptions = {}): Exercise[] {
   const initialSlots: Slot[] = groups.flatMap((g, gi) => g.picked.map((exercise) => ({ groupIdx: gi, exercise })));
-  const finalSlots = enforceStapleCount(initialSlots, groups, ctx);
+  const finalSlots = enforceStapleCount(initialSlots, groups, ctx, opts);
 
   const rank = (s: Slot): number => {
     if (ALWAYS_LAST_MUSCLE_GROUPS.has(groups[s.groupIdx].groupName)) return 2;

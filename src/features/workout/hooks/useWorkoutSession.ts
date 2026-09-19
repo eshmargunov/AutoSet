@@ -7,6 +7,7 @@ import {
   getWorkoutSession,
   logSet,
   NoReplacementAvailableError,
+  removeWorkoutExercise,
   setExerciseCompleted,
   setWorkoutSessionFeedback,
   swapWorkoutExercise,
@@ -25,6 +26,7 @@ export type UseWorkoutSession = {
   swapExercise: (workoutExerciseId: number) => Promise<{ ok: true } | { ok: false; reason: string }>;
   setFeedback: (feedback: WorkoutFeedback) => Promise<void>;
   addExercises: (exerciseIds: string[]) => Promise<void>;
+  removeExercise: (workoutExerciseId: number) => Promise<void>;
 };
 
 export function useWorkoutSession(sessionId: number, userId?: number): UseWorkoutSession {
@@ -98,6 +100,15 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     await reload();
   }
 
+  // No userId gate, unlike addExercises/swapExercise — removal doesn't
+  // consult the user's profile/preferences, it only touches this session's
+  // own rows. The "last exercise" guard is the caller's to check up front
+  // (removeWorkoutExercise throws as a backstop, see api.ts).
+  async function removeExercise(workoutExerciseId: number) {
+    await removeWorkoutExercise(sessionId, workoutExerciseId);
+    await reload();
+  }
+
   return {
     session,
     isLoading,
@@ -108,5 +119,6 @@ export function useWorkoutSession(sessionId: number, userId?: number): UseWorkou
     swapExercise,
     setFeedback,
     addExercises,
+    removeExercise,
   };
 }

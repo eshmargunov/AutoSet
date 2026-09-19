@@ -62,10 +62,8 @@ export default function WorkoutScreen() {
   const sessionId = Number(id);
   const router = useRouter();
   const { user } = useCurrentUser();
-  const { session, isLoading, logSet, undoLastSet, toggleCompleted, finish, swapExercise } = useWorkoutSession(
-    sessionId,
-    user?.id,
-  );
+  const { session, isLoading, logSet, undoLastSet, toggleCompleted, finish, swapExercise, removeExercise } =
+    useWorkoutSession(sessionId, user?.id);
   const lastFeedback = useLastWorkoutFeedback(user?.id);
   const deload = useDeloadStatus(user?.id);
   const restTimer = useRestTimer();
@@ -190,6 +188,58 @@ export default function WorkoutScreen() {
     setSwappedIds((prev) => new Set(prev).add(workoutExerciseId));
   }
 
+  // Long-press on any exercise — a collapsed "Up next"/"Completed" row, or
+  // the active exercise's title — is the one gesture this screen hasn't
+  // already spent (tap = jump to that exercise / open its detail). Confirmed
+  // through a native Alert, same as the detail screen's "Don't suggest
+  // again" flow: it's destructive (logged sets go with the exercise, see
+  // removeWorkoutExercise in api.ts) and a long-press is easy to trigger by
+  // accident while scrolling with a sweaty thumb. The "last exercise" case
+  // gets an explanatory alert instead of the confirm — the API would throw
+  // anyway, but the user deserves to know why nothing happened.
+  function handleRemoveRequest(workoutExercise: WorkoutExerciseWithDetails) {
+    if (!session) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (session.exercises.length <= 1) {
+      Alert.alert(t('workout:cannotRemoveLastTitle'), t('workout:cannotRemoveLastMessage'));
+      return;
+    }
+    const name = t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name });
+    const loggedSets = workoutExercise.sets.length;
+    const message =
+      loggedSets > 0
+        ? `${tCount(t, i18n.language, 'workout:removeConfirmSetsWarning', loggedSets)} ${t('workout:removeConfirmMessage')}`
+        : t('workout:removeConfirmMessage');
+    Alert.alert(t('workout:removeConfirmTitle', { name }), message, [
+      { text: t('common:cancel'), style: 'cancel' },
+      {
+        text: t('workout:removeConfirmConfirm'),
+        style: 'destructive',
+        onPress: () => {
+          void confirmRemove(workoutExercise.id);
+        },
+      },
+    ]);
+  }
+
+  async function confirmRemove(workoutExerciseId: number) {
+    // Release the manual pin *before* the reload lands, not after: with the
+    // pin still pointing at a row that no longer exists, activeIndex would
+    // resolve to -1 for one render — no active card, no pinned "Finish set"
+    // bar, rotation label in the header — before snapping back. Clearing
+    // first lets activeIndex fall straight through to the next incomplete
+    // exercise (same release onToggleCompleted does once an exercise is
+    // actually done).
+    if (manualActiveId === workoutExerciseId) setManualActiveId(null);
+    await removeExercise(workoutExerciseId);
+    setSwappedIds((prev) => {
+      if (!prev.has(workoutExerciseId)) return prev;
+      const next = new Set(prev);
+      next.delete(workoutExerciseId);
+      return next;
+    });
+  }
+
   function openExerciseDetail(workoutExercise: WorkoutExerciseWithDetails) {
     router.push(`/workout/${sessionId}/exercise/${workoutExercise.exerciseId}?workoutExerciseId=${workoutExercise.id}`);
   }
@@ -259,6 +309,7 @@ export default function WorkoutScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Pressable
             onPress={activeExercise ? () => openExerciseDetail(activeExercise) : undefined}
+            onLongPress={activeExercise ? () => handleRemoveRequest(activeExercise) : undefined}
             disabled={!activeExercise}
             style={{ flex: 1, paddingRight: spacing.sm }}
           >
@@ -404,6 +455,7 @@ export default function WorkoutScreen() {
                         <ExerciseRow
                           workoutExercise={workoutExercise}
                           onPress={() => setManualActiveId(workoutExercise.id)}
+                          onLongPress={() => handleRemoveRequest(workoutExercise)}
                         />
                       </Animated.View>
                     ))}
@@ -421,6 +473,7 @@ export default function WorkoutScreen() {
                       <ExerciseRow
                         workoutExercise={workoutExercise}
                         onPress={() => setManualActiveId(workoutExercise.id)}
+                        onLongPress={() => handleRemoveRequest(workoutExercise)}
                       />
                     </Animated.View>
                   ))}
@@ -1189,17 +1242,20 @@ function PendingSetPip({ number }: { number: number }) {
 type ExerciseRowProps = {
   workoutExercise: WorkoutExerciseWithDetails;
   onPress: () => void;
+  // Long-press → remove from this workout (see handleRemoveRequest).
+  onLongPress: () => void;
 };
 
 // In-progress collapsed row — a checkbox-style state indicator, not a
 // permanent color (HANDOFF.md §4: "Selection uses checkbox / state, not blue
 // background").
-function ExerciseRow({ workoutExercise, onPress }: ExerciseRowProps) {
+function ExerciseRow({ workoutExercise, onPress, onLongPress }: ExerciseRowProps) {
   const { t, i18n } = useTranslation(['workout', 'exercises']);
 
   return (
     <ListRow
       onPress={onPress}
+      onLongPress={onLongPress}
       title={t(`exercises:${workoutExercise.exercise.id}`, { defaultValue: workoutExercise.exercise.name })}
       subtitle={`${tCount(t, i18n.language, 'workout:setsCount', workoutExercise.sets.length)} · ${t('workout:targetPrefix')} ${workoutExercise.targetSets}×${workoutExercise.targetReps}`}
       trailing={

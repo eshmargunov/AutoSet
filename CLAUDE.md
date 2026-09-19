@@ -208,6 +208,19 @@ npm run typecheck    # type check
       reselect — exercise picking samples with `Math.random`, so a second
       independent call is not guaranteed to agree with what was shown.
       `useWorkoutPreview` (`src/features/workout/hooks`).
+- [x] Remove an exercise from the in-progress workout (2026-09-19) —
+      long-press on any exercise on the active workout screen (an "Up
+      next"/"Completed" row, or the active exercise's title) opens a
+      native confirm; confirming deletes that `workoutExercises` row and
+      its logged sets (`removeWorkoutExercise` in
+      `src/features/workout/api.ts`, via `useWorkoutSession.removeExercise`).
+      Long-press was chosen because tap is already spent on those rows
+      (jump to exercise / open detail). Session-local only — it doesn't
+      touch `exercisePreferences`, unlike the detail screen's "Don't
+      suggest again". The last remaining exercise can't be removed (the
+      screen explains why; the API throws as a backstop), so a session
+      never finishes into an empty history row. `ListRow` gained an
+      `onLongPress` prop for this.
 - [x] Save history
 - [x] Progress view — per-exercise history/trend on the exercise detail screen's
       "History" tab (not a standalone Progress *tab* — that was tried and

@@ -1445,6 +1445,50 @@ export async function addWorkoutExercises(
   });
 }
 
+// Drops one exercise from an in-progress session entirely — the user's
+// "not doing this one today" escape hatch (long-press on an exercise in
+// app/workout/[id]/index.tsx), as opposed to swapWorkoutExercise, which keeps
+// the slot and its training stimulus and only changes which movement fills
+// it. Any sets already logged against it go with it: they belong to a
+// movement the session no longer contains, and leaving them orphaned would
+// still count toward history/PRs (getExercisePr etc. reach sets through
+// workout_exercises — and the sets FK has no ON DELETE CASCADE, so the
+// delete order here matters). Refuses to empty the session: a workout with
+// zero exercises has nothing to log and would finish into a blank history
+// row. The screen checks that first and explains it (see
+// handleRemoveRequest there), so this throw is a backstop, not the UX.
+// Surviving rows keep their `position` untouched — gaps are harmless
+// (getWorkoutSession orders by position, addWorkoutExercises appends after
+// the current max), so there's no renumbering to keep consistent.
+export async function removeWorkoutExercise(sessionId: number, workoutExerciseId: number): Promise<void> {
+  const [session] = await db
+    .select({ status: workoutSessions.status })
+    .from(workoutSessions)
+    .where(eq(workoutSessions.id, sessionId));
+  if (!session) throw new Error('Workout session not found');
+  if (session.status !== 'in_progress') {
+    throw new Error('Cannot remove exercises from a completed workout session');
+  }
+
+  const sessionExerciseRows = await db
+    .select({ id: workoutExercises.id })
+    .from(workoutExercises)
+    .where(eq(workoutExercises.sessionId, sessionId));
+  if (!sessionExerciseRows.some((r) => r.id === workoutExerciseId)) {
+    throw new Error('Workout exercise not found in this session');
+  }
+  if (sessionExerciseRows.length <= 1) {
+    throw new Error('Cannot remove the last exercise from a workout session');
+  }
+
+  // Synchronous callback: the expo-sqlite driver runs transactions
+  // synchronously (see startWorkoutSession above for the same constraint).
+  await db.transaction((tx) => {
+    tx.delete(sets).where(eq(sets.workoutExerciseId, workoutExerciseId)).run();
+    tx.delete(workoutExercises).where(eq(workoutExercises.id, workoutExerciseId)).run();
+  });
+}
+
 export async function finishWorkoutSession(sessionId: number): Promise<void> {
   await db
     .update(workoutSessions)

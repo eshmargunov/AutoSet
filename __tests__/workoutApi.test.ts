@@ -27,6 +27,7 @@ import {
   NoReplacementAvailableError,
   previewNextRotation,
   previewWhyExplainerExample,
+  removeWorkoutExercise,
   setExerciseCompleted,
   setExercisePreference,
   setWorkoutSessionFeedback,
@@ -343,6 +344,78 @@ describe('workout/api', () => {
     await expect(addWorkoutExercises(userId, sessionId, [newExerciseId])).rejects.toThrow(
       'Cannot add exercises to a completed workout session',
     );
+  });
+
+  test('removeWorkoutExercise deletes the exercise and its logged sets, leaving the rest of the session untouched', async () => {
+    const userId = await seedDefaultWorld(3);
+    const sessionId = await startWorkoutSession(userId);
+    const before = await getWorkoutSession(sessionId);
+    const [target, neighbor] = before!.exercises;
+
+    await logSet(target.id, 40, 12);
+    await logSet(target.id, 42, 10);
+    await logSet(neighbor.id, 60, 8);
+
+    await removeWorkoutExercise(sessionId, target.id);
+
+    const after = await getWorkoutSession(sessionId);
+    expect(after!.exercises).toHaveLength(before!.exercises.length - 1);
+    expect(after!.exercises.some((e) => e.id === target.id)).toBe(false);
+    // Remaining rows keep their original order/position — no renumbering.
+    expect(after!.exercises.map((e) => e.id)).toEqual(before!.exercises.slice(1).map((e) => e.id));
+    expect(after!.exercises.map((e) => e.position)).toEqual(before!.exercises.slice(1).map((e) => e.position));
+
+    // The removed exercise's sets are gone outright (the sets FK has no
+    // cascade, so this is the function's own doing), the neighbor's survive.
+    const orphanedSets = await db.select().from(sets).where(eq(sets.workoutExerciseId, target.id));
+    expect(orphanedSets).toHaveLength(0);
+    const neighborAfter = after!.exercises.find((e) => e.id === neighbor.id)!;
+    expect(neighborAfter.sets.map((s) => s.weight)).toEqual([60]);
+  });
+
+  test('removeWorkoutExercise refuses to empty the session', async () => {
+    const userId = await seedDefaultWorld(3);
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+
+    // Peel off every exercise but one, then the last removal must fail and
+    // leave that one in place.
+    const [last, ...others] = detail!.exercises;
+    for (const e of others) {
+      await removeWorkoutExercise(sessionId, e.id);
+    }
+    await expect(removeWorkoutExercise(sessionId, last.id)).rejects.toThrow(
+      'Cannot remove the last exercise from a workout session',
+    );
+
+    const after = await getWorkoutSession(sessionId);
+    expect(after!.exercises.map((e) => e.id)).toEqual([last.id]);
+  });
+
+  test('removeWorkoutExercise throws once the session is completed', async () => {
+    const userId = await seedDefaultWorld(3);
+    const sessionId = await startWorkoutSession(userId);
+    const detail = await getWorkoutSession(sessionId);
+    await finishWorkoutSession(sessionId);
+
+    await expect(removeWorkoutExercise(sessionId, detail!.exercises[0].id)).rejects.toThrow(
+      'Cannot remove exercises from a completed workout session',
+    );
+  });
+
+  test('removeWorkoutExercise rejects a workout exercise that belongs to a different session', async () => {
+    const userId = await seedDefaultWorld(3);
+    const firstSessionId = await startWorkoutSession(userId);
+    const firstDetail = await getWorkoutSession(firstSessionId);
+    await finishWorkoutSession(firstSessionId);
+    const secondSessionId = await startWorkoutSession(userId);
+
+    await expect(removeWorkoutExercise(secondSessionId, firstDetail!.exercises[0].id)).rejects.toThrow(
+      'Workout exercise not found in this session',
+    );
+    // The first session's row wasn't touched through the wrong session id.
+    const firstAfter = await getWorkoutSession(firstSessionId);
+    expect(firstAfter!.exercises).toHaveLength(firstDetail!.exercises.length);
   });
 
   test('undoLastSet removes only the most recently logged set and keeps numbering contiguous', async () => {

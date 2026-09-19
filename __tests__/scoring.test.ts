@@ -759,6 +759,42 @@ describe('finalizeSessionComposition', () => {
     expect(result.filter((e) => e.priority === 3)).toHaveLength(TARGET_STAPLE_COUNT);
   });
 
+  // Regression for ALGORITHM.md §6 item 16: the excess-staple swap used to
+  // pick the single highest-scoring non-staple candidate via `.sort()[0]`,
+  // a strict greedy pick — real biceps data has ~15 isolation candidates
+  // tied at the same score plus one compound outlier a hair above them, and
+  // that determinism collapsed the swap-in outcome to essentially one or
+  // two exercises regardless of pool size. Mirrors that shape: one outlier
+  // slightly ahead, several tied behind it.
+  test('excess-staple replacement is a softmax draw, not always the single best-scoring candidate', () => {
+    const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
+    const outlier = makeExercise({ id: 'chest-outlier', priority: 2, mechanic: 'compound' }); // scores a bit higher
+    const tied = Array.from({ length: 6 }, (_, i) => makeExercise({ id: `chest-tied-${i}`, priority: 2, mechanic: 'isolation' }));
+    const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });
+    const tricepsStaple = makeExercise({ id: 'triceps-staple', priority: 3, primaryMuscles: ['triceps'] });
+    const tricepsIso = makeExercise({ id: 'triceps-iso', priority: 2, primaryMuscles: ['triceps'] });
+
+    const groups: GroupSelection[] = [
+      { groupName: 'chest', picked: [chestStaple], candidates: [chestStaple, outlier, ...tied] },
+      { groupName: 'shoulders', picked: [shouldersStaple], candidates: [shouldersStaple] },
+      { groupName: 'triceps', picked: [tricepsStaple], candidates: [tricepsStaple, tricepsIso] },
+    ];
+
+    const outcomes = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const rng = mulberry32(seed);
+      const result = finalizeSessionComposition(groups, ctx, { rng });
+      const chestPick = result.find((e) => e.id.startsWith('chest-'))!;
+      outcomes.add(chestPick.id);
+    }
+
+    // Not deterministic: more than just the single top-scoring outlier shows up.
+    expect(outcomes.size).toBeGreaterThan(1);
+    // But not pure noise either: the higher-scoring outlier should still be
+    // reachable, i.e. genuinely still in the running (softmax, not uniform).
+    expect(outcomes.has('chest-outlier')).toBe(true);
+  });
+
   test('leaves the count as-is when it already matches (no unnecessary swaps)', () => {
     const chestStaple = makeExercise({ id: 'chest-staple', priority: 3 });
     const shouldersStaple = makeExercise({ id: 'shoulders-staple', priority: 3, primaryMuscles: ['shoulders'] });

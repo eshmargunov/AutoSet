@@ -782,6 +782,44 @@ Ordered roughly by product impact.
     `count = 1` would mean *always* isolation there instead of balancing it,
     which nobody asked for. New tests in `__tests__/scoring.test.ts`'s
     `pickForGroup > isolation-slot reservation (count >= 2)` block.
+16. ~~Pull day's biceps slot only ever showed "Preacher_Curl" or
+    "Drag_Curl"~~ — **resolved (2026-09-19), same user, new mechanism (not
+    items 13-15's).** Biceps has 4 `STAPLES` (priority 3) plus ~36 other
+    pool-eligible candidates — a large, varied pool. Equipment and
+    per-exercise dislikes were both already ruled out by this point in the
+    thread. Root cause: `enforceStapleCount` (the `TARGET_STAPLE_COUNT = 2`
+    corrective pass, item in the section comment above item 13) picked its
+    swap-in/swap-out replacement via `.sort((a,b) => scoreExercise(b,ctx) -
+    scoreExercise(a,ctx))[0]` — a strict greedy best-score pick, the one
+    place in the whole selection pipeline that wasn't a softmax draw. Pull
+    sessions reliably hit 2 staples from `lats` + `middle back` alone
+    (`middle back`'s pool has zero isolation `STAPLES` at all, so its slot
+    is staple-or-nothing) before biceps is even considered, so biceps'
+    own likely-staple pick is consistently the "excess" one swapped back
+    down. Among biceps' non-staple candidates, `Drag_Curl` is the *only*
+    compound-mechanic exercise, so `scoreExercise`'s `+0.5` compound bonus
+    makes it the single strict highest scorer under every goal
+    (2.6 vs. 2.2 for ~15 tied isolation candidates including
+    `Preacher_Curl`) — greedy `.sort()[0]` therefore picked it essentially
+    every time a swap triggered, with `Preacher_Curl` (first among the tied
+    2.2s in stable-sort order) surfacing only on the sessions where
+    `Drag_Curl`'s own recency penalty (`RECENCY_PENALTY`, item in
+    scoring.ts) had just dropped it below 2.2. A 30+ exercise pool
+    collapsed to exactly 2 reachable outcomes. Fixed by replacing both
+    `.sort()[0]` picks in `enforceStapleCount` (swap-in when short of the
+    target, swap-out replacement when over it) with `softmaxSample` at the
+    same default temperature (0.2) `pickForGroup` uses — `finalizeSessionComposition`
+    now takes an optional `PickOptions` (`temperature`/`rng`) and forwards
+    it, mirroring `pickForGroup`'s own signature, so tests can inject a
+    seeded rng the same way. *Which slot* gets swapped first stays a
+    deterministic worst-score choice on purpose (minimizing damage to the
+    session isn't a place variety is wanted); only *which candidate* fills
+    it is now randomized. New test in `__tests__/scoring.test.ts`'s
+    `finalizeSessionComposition` block ("excess-staple replacement is a
+    softmax draw, not always the single best-scoring candidate") — 200
+    seeded runs against a pool shaped like the real one (one outlier
+    slightly ahead of several tied candidates) must produce more than one
+    outcome while keeping the outlier reachable.
 
 ---
 

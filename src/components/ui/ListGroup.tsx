@@ -55,6 +55,11 @@ type RowProps = {
   subtitle?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
+  // Secondary gesture for rows whose tap is already spoken for (e.g. the
+  // workout screen's exercise rows: tap jumps to the exercise, long-press
+  // offers to remove it). Only takes effect alongside onPress — a row
+  // without a primary action isn't rendered as a Pressable at all.
+  onLongPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
   // Set only when this row is rendered outside a ListGroup (e.g. inside a
@@ -70,6 +75,7 @@ export function ListRow({
   subtitle,
   trailing,
   onPress,
+  onLongPress,
   disabled,
   accessibilityLabel,
   groupedPosition,
@@ -114,6 +120,7 @@ export function ListRow({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       disabled={disabled}
