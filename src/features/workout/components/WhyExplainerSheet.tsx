@@ -22,13 +22,16 @@ import { colors, radii, spacing } from '@/theme/tokens';
 
 import type { WhyExplainerExample } from '../api';
 import type { WhyExplainerState } from '../hooks/useWhyExplainer';
-import { MUSCLE_GROUP_ROTATION, type RotationKey } from '../rotation';
+import { MUSCLE_GROUP_ROTATION, type RotationKey, type SessionPlanKey } from '../rotation';
+import { FULL_BODY_SESSION_EXERCISES } from '../scoring';
 import type { RestDaysByRotationKey } from '../rotationExplanation';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
 
 type RotationProps = {
-  nextKey: RotationKey;
+  // The plan behind the next session: a rotation entry, or the full-body
+  // plan — which has no cycle to diagram, so page 1 branches on it below.
+  nextKey: SessionPlanKey;
   lastKey: RotationKey | null;
   restDaysByKey: RestDaysByRotationKey;
 };
@@ -195,6 +198,25 @@ function LoadingCard({ height }: { height: number }) {
 
 function Page1ThisWorkout({ rotation, language, t }: { rotation: RotationProps; language: string; t: TFunc }) {
   const { nextKey, lastKey, restDaysByKey } = rotation;
+
+  // Full-body mode has nothing to explain about *which* day came up: every
+  // session is the same plan. Both of this page's rotation-specific blocks
+  // (the prev → current → next cycle chips and the per-day rest list) would
+  // be actively misleading — the rest list is keyed by rotation entry, and
+  // full-body sessions are deliberately excluded from it — so this says what
+  // the plan actually is instead of dressing it up as a cycle of one.
+  if (nextKey === 'full_body') {
+    return (
+      <View style={{ paddingBottom: spacing.md }}>
+        <Text variant="sectionTitle">{t('home:why.page1.fullBodyTitle')}</Text>
+        <Text variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.md }}>
+          {t('home:why.page1.fullBodyLead', { n: FULL_BODY_SESSION_EXERCISES })}
+        </Text>
+        <Footnote icon={<ClockIcon size={13} color={colors.textTertiary} />} text={t('home:why.page1.fullBodyFootnote')} />
+      </View>
+    );
+  }
+
   const nextIndex = MUSCLE_GROUP_ROTATION.findIndex((entry) => entry.key === nextKey);
   const afterNextKey = MUSCLE_GROUP_ROTATION[(nextIndex + 1) % MUSCLE_GROUP_ROTATION.length].key;
   const cycleLabel = MUSCLE_GROUP_ROTATION.map((entry) => t(`workout:rotationLabel.${entry.key}`)).join(' → ');
@@ -346,7 +368,7 @@ function RestRow({ label, days, highlighted, language, t }: RestRowProps) {
 // don't map to any semantic color role in tokens.ts.
 const FACTOR_COLORS = { goal: '#7FB3FF', equipment: '#8FD9A8', recovery: '#F2C97D', preferences: '#C6A6F0' } as const;
 
-function Page2HowExercises({ nextKey, example, t }: { nextKey: RotationKey; example: WhyExplainerState; t: TFunc }) {
+function Page2HowExercises({ nextKey, example, t }: { nextKey: SessionPlanKey; example: WhyExplainerState; t: TFunc }) {
   const nextLabel = t(`workout:rotationLabel.${nextKey}`);
 
   return (

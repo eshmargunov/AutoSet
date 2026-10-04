@@ -7,10 +7,10 @@ import { usePlannedSessionStore } from '@/store/plannedSessionStore';
 import { getCompletedSessions, getInProgressSession, previewNextRotation, startWorkoutSession } from '../api';
 import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { createRefreshCoordinator } from '../refreshCoordinator';
-import type { RotationKey } from '../rotation';
+import type { SessionPlanKey } from '../rotation';
 import type { CompletedSessionSummary } from '../types';
 
-export type NextRotationPreview = { key: RotationKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] };
+export type NextRotationPreview = { key: SessionPlanKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] };
 
 export type UseHomeWorkout = {
   inProgressSessionId: number | null;

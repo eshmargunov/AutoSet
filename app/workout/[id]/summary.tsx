@@ -17,7 +17,7 @@ import { getWorkoutHighlights } from '@/features/workout/api';
 import { WorkoutHighlight } from '@/features/workout/components/WorkoutHighlight';
 import type { WorkoutHighlightData } from '@/features/workout/highlight';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
-import { matchRotationKey } from '@/features/workout/rotation';
+import { sessionPlanKey } from '@/features/workout/rotation';
 import { getSessionStats } from '@/features/workout/sessionStats';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -73,7 +73,7 @@ export default function WorkoutSummaryScreen() {
   }
 
   const { durationMinutes, totalVolumeKg, totalSets } = getSessionStats(session);
-  const rotationKey = matchRotationKey(session.muscleGroupNames);
+  const rotationKey = sessionPlanKey(session);
   const groupsLabel = rotationKey
     ? t(`workout:rotationLabel.${rotationKey}`)
     : translateMuscleGroupNames(t, session.muscleGroupNames);

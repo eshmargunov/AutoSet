@@ -4,7 +4,8 @@
   "rotationLabel": {
     "push": "Жим",
     "pull": "Тяга",
-    "legs": "Ноги"
+    "legs": "Ноги",
+    "full_body": "Комплексная"
   },
   "finishWorkout": "Завершить тренировку",
   "upNext": "Далее",

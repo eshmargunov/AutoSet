@@ -24,6 +24,10 @@ export type CompletedSessionSummary = {
   id: number;
   startedAt: Date;
   endedAt: Date | null;
+  // Which plan built it (workout_sessions.mode) — feeds sessionPlanKey in
+  // rotation.ts, since a full-body session is indistinguishable from a Push
+  // one by muscle groups alone.
+  mode: WorkoutSession['mode'];
   muscleGroupNames: string[];
   totalVolumeKg: number;
 };

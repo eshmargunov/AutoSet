@@ -12,7 +12,7 @@ import { isSameDay } from '@/utils/date';
 import type { DeloadStatus } from './deload';
 import type { WorkoutHighlightData } from './highlight';
 import type { NextRotationPreview } from './hooks/useHomeWorkout';
-import type { RotationKey } from './rotation';
+import type { SessionPlanKey } from './rotation';
 
 export type HomeState =
   | { type: 'ready'; rotation: NextRotationPreview }
@@ -25,7 +25,7 @@ export type HomeState =
       exerciseTotal: number;
       setIndex: number;
       setTotal: number;
-      rotationKey: RotationKey | null;
+      rotationKey: SessionPlanKey | null;
       startedAt: Date;
     }
   | { type: 'deload_suggested'; rotation: NextRotationPreview }
@@ -33,7 +33,7 @@ export type HomeState =
   | {
       type: 'completed_today';
       sessionId: number;
-      rotationKey: RotationKey | null;
+      rotationKey: SessionPlanKey | null;
       durationMinutes: number;
       totalSets: number;
       totalVolumeKg: number;

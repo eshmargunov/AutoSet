@@ -26,6 +26,18 @@ export const users = sqliteTable('users', {
   goal: text('goal', { enum: ['strength', 'hypertrophy', 'endurance'] })
     .notNull()
     .default('hypertrophy'),
+  // Which plan session generation follows (src/features/workout/rotation.ts):
+  // 'rotation' cycles Push/Pull/Legs (the default — a muscle group gets
+  // trained 2x/week at ~6 sessions/week, 1x/week at ~3), 'full_body' builds
+  // every session from the same whole-body movement-pattern template
+  // instead. The toggle exists because the rotation is derived from history
+  // with no calendar state, so the app cannot tell a once-a-week lifter
+  // (for whom PPL means each muscle group every 3 weeks) from a daily one —
+  // see ALGORITHM.md 1i. A text enum rather than a boolean so a third plan
+  // (e.g. upper/lower) needs no second migration.
+  workoutMode: text('workout_mode', { enum: ['rotation', 'full_body'] })
+    .notNull()
+    .default('rotation'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 
@@ -161,6 +173,16 @@ export const workoutSessions = sqliteTable('workout_sessions', {
   // Self-reported effort/difficulty rating, captured on the Workout Complete
   // screen. Null until the user picks one — not asked while still in progress.
   feedback: text('feedback', { enum: ['poor', 'average', 'excellent'] }),
+  // Which plan generated this session (users.workoutMode at creation time).
+  // Persisted per session rather than read back off the user row because the
+  // toggle only applies to new sessions: an old session has to stay labelled
+  // and interpreted the way it was built. Two things need it specifically:
+  // matchRotationKey cannot tell a full-body session apart by muscle groups
+  // (it overlaps all three rotation entries equally, 4/4/4, and would label
+  // every one of them "Push"), and determineNextRotationEntry has to skip
+  // full-body sessions so toggling back to 'rotation' resumes the
+  // Push/Pull/Legs cycle where it left off instead of always landing on Pull.
+  mode: text('mode', { enum: ['rotation', 'full_body'] }).notNull().default('rotation'),
 });
 
 // Which muscle group(s) the user picked on screen 1 for this session (may

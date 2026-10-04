@@ -19,7 +19,7 @@ function trend(points: { daysAgo: number; oneRepMax: number }[]): ExerciseStreng
 }
 
 function session(startedDaysAgo: number): CompletedSessionSummary {
-  return { id: startedDaysAgo, startedAt: daysAgo(startedDaysAgo), endedAt: daysAgo(startedDaysAgo), muscleGroupNames: [], totalVolumeKg: 0 };
+  return { id: startedDaysAgo, startedAt: daysAgo(startedDaysAgo), endedAt: daysAgo(startedDaysAgo), mode: 'rotation', muscleGroupNames: [], totalVolumeKg: 0 };
 }
 
 describe('computeStrengthDeltaPercent', () => {

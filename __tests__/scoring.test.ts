@@ -8,7 +8,9 @@ import {
   ALWAYS_LAST_MUSCLE_GROUPS,
   buildWorkout,
   distributeExerciseCounts,
+  finalizeFullBodyComposition,
   finalizeSessionComposition,
+  FULL_BODY_SESSION_EXERCISES,
   MAX_SESSION_EXERCISES,
   MIN_SESSION_EXERCISES,
   orderSession,
@@ -857,5 +859,54 @@ describe('finalizeSessionComposition', () => {
     // gracefully (0 staples) rather than borrowing chest's staple for legs.
     expect(result.filter((e) => e.priority === 3)).toHaveLength(0);
     expect(result.map((e) => e.id)).toEqual(['legs-iso']);
+  });
+});
+
+describe('finalizeFullBodyComposition', () => {
+  const slot = (groupName: string, exercise: Exercise): GroupSelection => ({
+    groupName,
+    picked: [exercise],
+    candidates: [exercise],
+  });
+
+  test('keeps slot order instead of sorting staples first', () => {
+    // The rotation path deliberately hoists staples; for a full-body session
+    // slot order *is* the plan (heaviest compounds first), so a staple curl
+    // must not jump ahead of a non-staple squat.
+    const squat = makeExercise({ id: 'squat', priority: 1, mechanic: 'compound', primaryMuscles: ['quadriceps'] });
+    const curl = makeExercise({ id: 'curl', priority: 3, mechanic: 'isolation', primaryMuscles: ['biceps'] });
+
+    const result = finalizeFullBodyComposition([slot('quadriceps', squat), slot('biceps', curl)]);
+    expect(result.map((e) => e.id)).toEqual(['squat', 'curl']);
+  });
+
+  test('never drops staples to hit the staple quota', () => {
+    // enforceStapleCount would cut a six-compound session down to
+    // TARGET_STAPLE_COUNT staples — exactly the big basics this plan is for.
+    const staples = ['squat', 'bench', 'row', 'press', 'pull', 'hinge'].map((id, i) =>
+      slot(`group-${i}`, makeExercise({ id, priority: 3, mechanic: 'compound', primaryMuscles: [`group-${i}`] })),
+    );
+
+    const result = finalizeFullBodyComposition(staples);
+    expect(result).toHaveLength(6);
+    expect(result.filter((e) => e.priority === 3)).toHaveLength(6);
+  });
+
+  test('still forces abs to the end of the session', () => {
+    const abs = makeExercise({ id: 'crunch', priority: 3, mechanic: 'isolation', primaryMuscles: ['abdominals'] });
+    const squat = makeExercise({ id: 'squat', priority: 1, mechanic: 'compound', primaryMuscles: ['quadriceps'] });
+    const curl = makeExercise({ id: 'curl', priority: 1, mechanic: 'isolation', primaryMuscles: ['biceps'] });
+
+    // Abs sits in the middle of the input (its slot order), and comes out last.
+    const result = finalizeFullBodyComposition([slot('quadriceps', squat), slot('abdominals', abs), slot('biceps', curl)]);
+    expect(result.map((e) => e.id)).toEqual(['squat', 'curl', 'crunch']);
+  });
+
+  test('returns an empty session for no slots', () => {
+    expect(finalizeFullBodyComposition([])).toEqual([]);
+  });
+
+  test('budgets more exercises than a rotation session', () => {
+    expect(FULL_BODY_SESSION_EXERCISES).toBeGreaterThan(MAX_SESSION_EXERCISES);
   });
 });

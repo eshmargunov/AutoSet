@@ -21,7 +21,7 @@ import { useHomeState } from '@/features/workout/hooks/useHomeState';
 import { useHomeWorkout } from '@/features/workout/hooks/useHomeWorkout';
 import { useRotationExplanation } from '@/features/workout/hooks/useRotationExplanation';
 import { useWhyExplainer } from '@/features/workout/hooks/useWhyExplainer';
-import { matchRotationKey, MUSCLE_GROUP_ROTATION } from '@/features/workout/rotation';
+import { MUSCLE_GROUP_ROTATION, sessionPlanKey } from '@/features/workout/rotation';
 import type { CompletedSessionSummary } from '@/features/workout/types';
 import { translateMuscleGroupNames } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -239,7 +239,7 @@ export default function WorkoutsScreen() {
                       <ListRow
                         key={item.id}
                         leading={
-                          matchRotationKey(item.muscleGroupNames) ? (
+                          sessionPlanKey(item) ? (
                             <View style={{ width: 3, height: 36, borderRadius: radii.pill, backgroundColor: colors.historyIndicator }} />
                           ) : undefined
                         }
@@ -281,8 +281,8 @@ export default function WorkoutsScreen() {
 }
 
 function historyTitle(item: CompletedSessionSummary, t: TFunc): string {
-  const rotationKey = matchRotationKey(item.muscleGroupNames);
-  return rotationKey ? t(`workout:rotationLabel.${rotationKey}`) : translateMuscleGroupNames(t, item.muscleGroupNames);
+  const planKey = sessionPlanKey(item);
+  return planKey ? t(`workout:rotationLabel.${planKey}`) : translateMuscleGroupNames(t, item.muscleGroupNames);
 }
 
 function historySubtitle(item: CompletedSessionSummary, language: string, t: TFunc): string {

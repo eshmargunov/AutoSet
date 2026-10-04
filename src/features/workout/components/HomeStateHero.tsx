@@ -14,7 +14,9 @@ import type { HomeState } from '../homeState';
 import type { MuscleHeatmapEntry } from '../muscleHeatmap';
 import { orderMuscleNamesByStatus } from '../muscleHeatmap';
 import type { NextRotationPreview } from '../hooks/useHomeWorkout';
-import type { RotationKey } from '../rotation';
+import { FULL_BODY_DISPLAY_CLUSTERS } from '../rotation';
+import type { SessionPlanKey } from '../rotation';
+import { FULL_BODY_SESSION_EXERCISES } from '../scoring';
 import { WorkoutHighlight } from './WorkoutHighlight';
 
 type TFunc = ReturnType<typeof useTranslation>['t'];
@@ -24,7 +26,10 @@ type TFunc = ReturnType<typeof useTranslation>['t'];
 // transparent-background cutouts, one per gender × rotation. No image is
 // shown if gender is unavailable (e.g. still onboarding) rather than
 // guessing.
-const HERO_IMAGES: Record<Gender, Record<RotationKey, ImageSource>> = {
+// Partial over the plan keys: the full-body plan has no cutout of its own,
+// so its card renders image-less — the same path a card already takes while
+// gender is still unknown, rather than borrowing a rotation day's athlete.
+const HERO_IMAGES: Record<Gender, Partial<Record<SessionPlanKey, ImageSource>>> = {
   male: {
     push: require('../../../../assets/hero/male-push.webp'),
     pull: require('../../../../assets/hero/male-pull.webp'),
@@ -83,12 +88,12 @@ export function HomeStateHero({
   onViewPlan,
   onViewWorkout,
 }: Props) {
-  const { t } = useTranslation(['home', 'workout', 'muscleGroups', 'common', 'exercises']);
+  const { t } = useTranslation(['home', 'workout', 'muscleGroups', 'common', 'exercises', 'catalog']);
 
   switch (state.type) {
     case 'ready':
       return (
-        <RotationHeroCard rotation={state.rotation} gender={gender} t={t} onOpenWhy={onOpenWhy}>
+        <RotationHeroCard rotation={state.rotation} gender={gender} t={t} language={language} onOpenWhy={onOpenWhy}>
           <View style={{ marginTop: spacing.lg }}>
             <Button label={isStarting ? t('home:starting') : t('home:startWorkout')} onPress={onPress} disabled={isStarting} />
           </View>
@@ -102,6 +107,7 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
+          language={language}
           onOpenWhy={onOpenWhy}
           titleOverride={t('home:hero.deloadSuggestedTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           message={t('home:hero.deloadSuggestedMessage')}
@@ -132,6 +138,7 @@ export function HomeStateHero({
           rotation={state.rotation}
           gender={gender}
           t={t}
+          language={language}
           onOpenWhy={onOpenWhy}
           titleOverride={t('home:hero.deloadActiveTitle', { rotation: t(`workout:rotationLabel.${state.rotation.key}`) })}
           caption={t('home:hero.deloadActiveCaption')}
@@ -255,6 +262,7 @@ type RotationHeroCardProps = {
   rotation: NextRotationPreview;
   gender: Gender | null;
   t: TFunc;
+  language: string;
   onOpenWhy: () => void;
   titleOverride?: string;
   caption?: string;
@@ -266,7 +274,7 @@ type RotationHeroCardProps = {
 // muscle summary, gendered image. deload variants swap in a different
 // title/caption/message but keep the same card so "today" never reads as a
 // jump-cut to a different UI, just a different message on the same surface.
-function RotationHeroCard({ rotation, gender, t, onOpenWhy, titleOverride, caption, message, children }: RotationHeroCardProps) {
+function RotationHeroCard({ rotation, gender, t, language, onOpenWhy, titleOverride, caption, message, children }: RotationHeroCardProps) {
   const heroImage = gender ? HERO_IMAGES[gender][rotation.key] : undefined;
 
   return (
@@ -348,7 +356,10 @@ function RotationHeroCard({ rotation, gender, t, onOpenWhy, titleOverride, capti
             </Text>
           ) : (
             <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
-              {t('home:exerciseRange')} · {t('home:autoSelected')}
+              {rotation.key === 'full_body'
+                ? tCount(t, language, 'workout:preview.exercisesCount', FULL_BODY_SESSION_EXERCISES)
+                : t('home:exerciseRange')}{' '}
+              · {t('home:autoSelected')}
             </Text>
           )}
         </View>
@@ -385,6 +396,32 @@ type MuscleSummaryProps = {
 // signal instead of the "13 identical Fresh chips" noise a first attempt at
 // this ran into (see ALGORITHM.md §7b).
 function MuscleSummary({ rotation, t }: MuscleSummaryProps) {
+  // Full body touches nine muscle groups — naming them all is the "wall of
+  // identical chips" ALGORITHM.md §7b reverted, just as a run-on text line.
+  // Six coarse body regions say the same thing in one readable line, and the
+  // recovery exceptions collapse into a single count (at the once-a-week
+  // frequency this plan is for there are none at all; back-to-back sessions
+  // are what surface it).
+  if (rotation.key === 'full_body') {
+    const exceptions = rotation.muscleStatus.filter((entry) => entry.bucket !== 'fresh');
+    const hasFatigued = exceptions.some((entry) => entry.bucket === 'fatigued');
+    return (
+      <>
+        <Text variant="body" color="textSecondary" style={{ marginTop: spacing.xs }}>
+          {FULL_BODY_DISPLAY_CLUSTERS.map((cluster) => t(`catalog:muscleClusters.${cluster}`)).join(' · ')}
+        </Text>
+        {exceptions.length > 0 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
+            <Pill
+              tone={hasFatigued ? 'warning' : 'neutral'}
+              label={t('home:muscleStatus.someRecovering', { n: exceptions.length })}
+            />
+          </View>
+        )}
+      </>
+    );
+  }
+
   const ordered = orderMuscleNamesByStatus(rotation.muscleNames, rotation.muscleStatus);
   const plain: string[] = [];
   const exceptional: { name: string; bucket: 'recovering' | 'fatigued' }[] = [];

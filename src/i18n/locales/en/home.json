@@ -22,7 +22,8 @@
   "volumeUnit": "kg volume",
   "muscleStatus": {
     "recovering": "Recovering",
-    "fatigued": "Fatigued"
+    "fatigued": "Fatigued",
+    "someRecovering": "Recovering: {{n}}"
   },
   "deload": {
     "title": "Consider a deload week",
@@ -65,16 +66,31 @@
       "yesterday": "yesterday",
       "daysAgo_one": "{{count}} day ago",
       "daysAgo_other": "{{count}} days ago",
-      "footnote": "Want something else? Start any group — the cycle shifts from there."
+      "footnote": "Want something else? Start any group — the cycle shifts from there.",
+      "fullBodyTitle": "One session, whole body",
+      "fullBodyLead": "Your plan is set to full body, so every workout covers the whole body instead of rotating Push/Pull/Legs: {{n}} exercises — six compound movements (squat, hinge, horizontal and overhead press, vertical and horizontal pull) plus abs and arms.",
+      "fullBodyFootnote": "Best suited to training about once a week — a rotation would leave each muscle group three weeks between sessions."
     },
     "page2": {
       "title": "How exercises are chosen",
       "lead": "For each day, the app scores every movement that fits and picks from the best — with a bit of variety so workouts don't repeat.",
       "factors": {
-        "goal": { "name": "Goal & level", "desc": "Set which movements and how many sets suit you." },
-        "equipment": { "name": "Your equipment", "desc": "Only exercises your available equipment can do are used." },
-        "recovery": { "name": "What's had time to rest", "desc": "Muscles you haven't trained in a while, and new movements, get priority." },
-        "preferences": { "name": "Your ratings", "desc": "\"Like\" boosts an exercise, \"don't show\" removes it entirely." }
+        "goal": {
+          "name": "Goal & level",
+          "desc": "Set which movements and how many sets suit you."
+        },
+        "equipment": {
+          "name": "Your equipment",
+          "desc": "Only exercises your available equipment can do are used."
+        },
+        "recovery": {
+          "name": "What's had time to rest",
+          "desc": "Muscles you haven't trained in a while, and new movements, get priority."
+        },
+        "preferences": {
+          "name": "Your ratings",
+          "desc": "\"Like\" boosts an exercise, \"don't show\" removes it entirely."
+        }
       },
       "exampleEyebrow": "Example · {{rotation}} today",
       "goalTag": "your goal",

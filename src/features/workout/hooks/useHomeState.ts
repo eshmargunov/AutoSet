@@ -4,7 +4,7 @@ import { getWorkoutHighlights, getWorkoutSession } from '../api';
 import type { DeloadStatus } from '../deload';
 import type { HomeState } from '../homeState';
 import { isSessionCompletedToday, selectHomeStateType } from '../homeState';
-import { matchRotationKey } from '../rotation';
+import { sessionPlanKey } from '../rotation';
 import { getCurrentSetDisplay, getSessionStats } from '../sessionStats';
 import type { CompletedSessionSummary } from '../types';
 import type { NextRotationPreview } from './useHomeWorkout';
@@ -58,7 +58,7 @@ export function useHomeState(input: UseHomeStateInput): HomeState {
           exerciseTotal: detail.exercises.length,
           setIndex: current,
           setTotal: total,
-          rotationKey: matchRotationKey(detail.muscleGroupNames),
+          rotationKey: sessionPlanKey(detail),
           startedAt: detail.startedAt,
         });
         return;
@@ -73,7 +73,7 @@ export function useHomeState(input: UseHomeStateInput): HomeState {
         setState({
           type: 'completed_today',
           sessionId: detail.id,
-          rotationKey: matchRotationKey(detail.muscleGroupNames),
+          rotationKey: sessionPlanKey(detail),
           durationMinutes: stats.durationMinutes,
           totalSets: stats.totalSets,
           totalVolumeKg: stats.totalVolumeKg,

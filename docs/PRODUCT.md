@@ -49,6 +49,10 @@ This turns the app from a passive logbook (like Strong/Hevy/Jefit) into an activ
 9. Exercise catalog browsing — a dedicated tab to search/filter the full
    exercise database directly (not just the auto-generated session list),
    with a personal favorites shortlist — see "Exercise catalog" below
+10. Workout plan choice — a toggle between the automatic Push/Pull/Legs
+    rotation and a **full-body** plan where every session covers the whole
+    body, for people who train about once a week — see "Muscle group
+    rotation" below
 
 ## Non-MVP / backlog
 
@@ -139,7 +143,7 @@ Core use case: user arrives at the gym and starts a workout.
 
 1. **Muscle group selection** — fully automatic, based on training history (see "Exercise selection algorithm" below) rather than a fixed day-of-week schedule.
 2. **Loading** — the app runs the exercise-selection algorithm locally (SQLite, no network). This is a brief UX pause rather than a real wait; can be a short animation or skipped entirely — decide during UI implementation. Optionally, before committing to it, the user can tap "View plan" on the Home tab's plan card to see this same generated list read-only — see "Workout preview" below; the session is only actually created once "Start workout" is pressed, from the card or from that preview.
-3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. For dumbbell/kettlebell exercises, the weight entry is labeled "per hand" or "one hand" and, for two-implement exercises, shows a derived combined-weight line underneath (2026-08-09) — the app has always logged the per-implement figure, but a bare number was ambiguous about whether it meant one dumbbell or the pair. The active (expanded) exercise card can be collapsed back to a plain row (2026-08-07) to scan the rest of the list without losing track of which exercise is active; tapping any row re-expands it. An "Add exercise" affordance at the bottom of the list (2026-08-05) opens a search over the full catalog to append extra exercises to the in-progress session, beyond the auto-generated 5–7 — a manual escape hatch, not routed through the selection algorithm's scoring. Tapping a row there opens that exercise's detail screen (2026-08-09), matching the Exercises tab's catalog; adding/removing it from the selection is a separate button on the row. There is a "swap this exercise" control on the active card itself (machine busy/broken) — see "Exercise likes/dislikes" below for the other way a swap can trigger (disliking).
+3. **Workout screen (main)** — the generated exercise list for the session (5–7 exercises spanning that session's muscle groups, e.g. a Push day of ~2 chest + 2 shoulders + 1 triceps + 1 abs; 9 whole-body exercises on the full-body plan — see "Muscle group rotation" below). This is where the user spends most of the workout: mark each exercise as done and log weight / number of sets / reps per set, without leaving this screen. For dumbbell/kettlebell exercises, the weight entry is labeled "per hand" or "one hand" and, for two-implement exercises, shows a derived combined-weight line underneath (2026-08-09) — the app has always logged the per-implement figure, but a bare number was ambiguous about whether it meant one dumbbell or the pair. The active (expanded) exercise card can be collapsed back to a plain row (2026-08-07) to scan the rest of the list without losing track of which exercise is active; tapping any row re-expands it. An "Add exercise" affordance at the bottom of the list (2026-08-05) opens a search over the full catalog to append extra exercises to the in-progress session, beyond the auto-generated 5–7 — a manual escape hatch, not routed through the selection algorithm's scoring. Tapping a row there opens that exercise's detail screen (2026-08-09), matching the Exercises tab's catalog; adding/removing it from the selection is a separate button on the row. There is a "swap this exercise" control on the active card itself (machine busy/broken) — see "Exercise likes/dislikes" below for the other way a swap can trigger (disliking).
 4. **Exercise detail** — opened from the workout screen, with two tabs:
    - **Instructions** — a static preview image (first frame from free-exercise-db's image sequence — the dataset has no real GIFs, just a few JPG frames per exercise; animating them is deferred post-MVP), step-by-step instructions, target sets/reps, and Like / "Don't suggest again" buttons (see "Exercise likes/dislikes" below). Disliking an exercise that belongs to the *active* session immediately swaps it for a replacement — see "Exercise likes/dislikes" below and `ALGORITHM.md` §1c. A dedicated swap control independent of disliking is still out of MVP scope.
    - **History** — per-exercise trend: PR weight, most recent weight, session count, and a line chart of max weight over time. This is where the per-exercise half of the "progress view" MVP feature lives; there's no standalone Progress *tab* (an earlier design had one, replaced once a per-exercise view proved more useful than picking an exercise out of a long list first) — but see "Progress trends" below for the separate cross-exercise screen pushed from Profile.
@@ -176,6 +180,31 @@ workout), default to entry 1 — **Push**.
 This requires no schedule setup and no user input: it's derived entirely from
 workout history, so a skipped or reordered session just shifts the rotation
 rather than breaking it.
+
+### Full-body alternative (2026-10-04)
+
+That same history-derived design has one blind spot: it can't tell how
+*often* the user trains. At one session a week the rotation gives each muscle
+group a session every three weeks — too little to matter. So the rotation is
+the default, not the only option: a **"Workout plan" toggle** in Profile >
+Training switches to a full-body plan where every session covers the whole
+body — 9 exercises, built from six fundamental compound movements (squat,
+hip hinge, horizontal press, vertical pull, overhead press, horizontal pull)
+plus direct work for abs and arms.
+
+It's an explicit choice rather than something inferred from history: a plan
+that silently reshapes itself based on how often someone showed up last month
+would be unpredictable exactly when a missed week matters most. The toggle
+affects **new sessions only** — past workouts keep reading as the plan they
+were built with, and switching back resumes the Push/Pull/Legs cycle where it
+left off.
+
+Honest framing, stated in the app: at one session a week this is the best
+available structure, not a route to fast progress. The weekly-volume targets
+on the Progress trends screen assume the rotation at several sessions a week,
+so on a full-body plan most muscle groups stay under target — expected at
+that frequency, and the screen says so instead of suggesting volume the user
+can't add. See `ALGORITHM.md` §1i.
 
 ## Exercise selection algorithm
 

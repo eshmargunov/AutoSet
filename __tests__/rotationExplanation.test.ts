@@ -12,6 +12,7 @@ function session(overrides: Partial<CompletedSessionSummary> & { muscleGroupName
     id: 1,
     startedAt: new Date(2026, 7, 1),
     endedAt: new Date(2026, 7, 1),
+    mode: 'rotation',
     totalVolumeKg: 0,
     ...overrides,
   };

@@ -347,6 +347,19 @@ export function buildWorkout(
 export const MIN_SESSION_EXERCISES = 5;
 export const MAX_SESSION_EXERCISES = 7;
 
+// Full-body sessions (rotation.ts's FULL_BODY_SLOTS, users.workoutMode ===
+// 'full_body') get their own fixed budget instead of the [5, 7] band above:
+// six of those nine are the compound skeleton that makes the session
+// whole-body at all, leaving three residual isolation slots. Deliberately
+// *not* paid for with extra sets per exercise — api.ts's full-body branch
+// passes volumeStatus: null to targetsFor for the same reason. A once-a-week
+// session is permanently under MEV, so weightEstimation.ts's
+// VOLUME_SET_ADJUSTMENT would otherwise add its +1 to all nine exercises
+// every single time, stacking with the larger exercise count: 6x5 + 3x4 = 42
+// sets, which estimateSessionMinutes puts at 63 minutes before warm-ups or
+// transitions. At 9 exercises the volume comes from the exercise count.
+export const FULL_BODY_SESSION_EXERCISES = 9;
+
 /**
  * Spreads a session's exercise budget across `groupCount` muscle groups as
  * evenly as possible, so every group gets at least one exercise (this holds
@@ -486,6 +499,34 @@ export function finalizeSessionComposition(groups: GroupSelection[], ctx: Workou
   };
 
   return [...finalSlots].sort((a, b) => rank(a) - rank(b)).map((s) => s.exercise);
+}
+
+/**
+ * Full-body counterpart to finalizeSessionComposition: flattens one pick per
+ * slot in slot order, with ALWAYS_LAST_MUSCLE_GROUPS (abs) still forced to
+ * the end.
+ *
+ * Deliberately skips both of the session-wide corrections above, because
+ * each of them actively fights a full-body session:
+ *
+ *  - The staple quota would *remove* staples. A full-body session's six
+ *    compound slots are squat/hinge/press/pull movements, i.e. mostly
+ *    priority-3 STAPLES by construction, so enforceStapleCount would see 5-6
+ *    staples against TARGET_STAPLE_COUNT = 2 and swap the big basics out for
+ *    whatever non-staple alternatives their pools happen to hold.
+ *  - "Staples first" would reorder the slots. Slot order is the session
+ *    plan (legs and the heaviest compounds first, isolation last); sorting
+ *    by staple-ness instead could put a staple curl ahead of the squat.
+ *
+ * `groups` is one GroupSelection per slot, already in slot order.
+ */
+export function finalizeFullBodyComposition(groups: GroupSelection[]): Exercise[] {
+  const slots = groups.flatMap((g, gi) => g.picked.map((exercise) => ({ groupIdx: gi, exercise })));
+  const rank = (groupIdx: number) => (ALWAYS_LAST_MUSCLE_GROUPS.has(groups[groupIdx].groupName) ? 1 : 0);
+  return [...slots]
+    // Stable sort on a 0/1 key: everything else keeps its slot order.
+    .sort((a, b) => rank(a.groupIdx) - rank(b.groupIdx))
+    .map((s) => s.exercise);
 }
 
 // ---------- Preference rows -> WorkoutContext.likes / .dislikes ----------

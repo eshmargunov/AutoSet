@@ -18,6 +18,7 @@ One row — MVP is single-user (local, offline-first, no auth/multi-account in s
 | birth_date | timestamp | age is derived from this at read time (`calculateAge` in `src/utils/date.ts`) — there is no stored `age` column, to avoid it going stale. Age feeds both the selection algorithm's `ageFit` term and `weightEstimation.ts`'s starting-weight/target-set estimates — see ALGORITHM.md §1d |
 | fitness_level | enum(beginner, intermediate, advanced) | feeds the selection algorithm's `levelFit` term (penalizes exercises above the user's level) — see ALGORITHM.md §1/§6. Not "informational only" despite an earlier draft of this doc saying so |
 | goal | enum(strength, hypertrophy, endurance) | feeds the selection algorithm's `goalFit` term (strength favors compounds, endurance favors isolation) — see ALGORITHM.md §1/§6 |
+| workout_mode | enum(rotation, full_body) | which plan generates sessions: `rotation` (default) cycles Push/Pull/Legs, `full_body` builds every session from one whole-body movement-pattern template — see ALGORITHM.md §1i. Added in migration `0015_zippy_absorbing_man.sql`. Exists because the rotation is derived from history with no calendar state, so nothing in the data distinguishes a once-a-week lifter (for whom PPL means each muscle group every 3 weeks) from a daily one. A text enum rather than a boolean so a third plan needs no second migration |
 | created_at | timestamp | |
 
 ### muscle_groups
@@ -123,6 +124,7 @@ One row per gym visit. This **is** the "workout history" — history is just a q
 | ended_at | timestamp, nullable | null while the workout is in progress |
 | status | enum(in_progress, completed) | needed to distinguish an unfinished session from history |
 | feedback | enum(poor, average, excellent), nullable | self-reported rating captured on the summary screen after finishing; null until set. Feeds autoregulation of the *next* session's exercise selection, target sets, and starting-weight estimate — see ALGORITHM.md §1b. Added in migration `0005_loose_blink.sql`, after the initial schema draft |
+| mode | enum(rotation, full_body) | the plan this session was built with (`users.workout_mode` at creation time), migration `0015_zippy_absorbing_man.sql`. Stored per session, not read back off the user row, because the toggle only applies to new sessions. Two things need it: `matchRotationKey` can't recognize a full-body session from its muscle groups (they overlap all three rotation entries by exactly 4, so every one would be labelled "Push"), and `determineNextRotationEntry` has to skip full-body sessions so switching back to `rotation` resumes the cycle where it left off — see ALGORITHM.md §1i |
 
 ### workout_session_muscle_groups
 Join table: which muscle group(s) the user picked on screen 1 for this session (may differ from the exercises' own tags if the fallback logic kicks in).

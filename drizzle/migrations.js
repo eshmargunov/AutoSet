@@ -16,6 +16,7 @@ import m0011 from './0011_ambitious_wrecker.sql';
 import m0012 from './0012_bitter_gressill.sql';
 import m0013 from './0013_natural_blue_marvel.sql';
 import m0014 from './0014_dear_korath.sql';
+import m0015 from './0015_zippy_absorbing_man.sql';
 
   export default {
     journal,
@@ -34,7 +35,8 @@ m0010,
 m0011,
 m0012,
 m0013,
-m0014
+m0014,
+m0015
     }
   }
   

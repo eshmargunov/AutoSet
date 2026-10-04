@@ -445,6 +445,87 @@ Being built in Claude Code, pointed at the repo with all four markdown files alr
        midnight-crossing bugs above — fixed and re-verified, no open
        caveats remain here.
 
+22. [x] **Full-body plan toggle** (2026-10-04, ALGORITHM.md §1i) — a
+       "Workout plan" segmented control in Profile > Training switches
+       `users.workoutMode` between `rotation` (Push/Pull/Legs, the default,
+       unchanged) and `full_body`, where every session covers the whole
+       body. Built for the once-a-week case: the rotation advances off
+       completed-session history with no calendar state, which is what makes
+       it skip-proof, but also means nothing in the data separates a lifter
+       training six times a week from one training once — and at one session
+       a week PPL gives each muscle group a session every *three* weeks, far
+       under MEV (8 weekly sets for a large muscle at intermediate).
+       - **Not a fourth rotation entry**, for two independent reasons:
+         `determineNextRotationEntry` cycles, so a `full_body` entry would
+         come up once every four sessions; and `distributeExerciseCounts`
+         can't allocate it — spreading the `[5, 7]` budget across the 12
+         muscle tags a whole-body session touches gives
+         `base = floor(7/12) = 0`, handing everything to the first 7 tags in
+         the array and silently dropping the last 5 (every leg tag).
+       - **Slots by movement pattern instead** (`FULL_BODY_SLOTS`,
+         `rotation.ts`): six compound slots (squat, hip hinge, horizontal
+         press, vertical pull, overhead press, horizontal pull) covering the
+         body, then a ranked residual queue (abs → biceps → triceps →
+         calves → side delts) until `FULL_BODY_SESSION_EXERCISES = 9`. The
+         residual *order* is the real decision — the six compounds give abs
+         nothing and the arms only synergist work. Residual slots select by
+         muscle group, not pattern, because abs legitimately carry
+         `pattern: null` (`enrichment.ts`'s `PATTERNED_MUSCLES`).
+       - **Degradation**: a slot's patterns are a preference, not a filter —
+         no squat-pattern exercise for this user's equipment falls back to
+         the quad pool, and a slot that can't be filled at all passes its
+         place down the residual queue, so the session stays full-size
+         instead of losing an exercise.
+       - **Two things the full-body path deliberately skips**: the
+         exactly-2-staples quota (`enforceStapleCount` would have *swapped
+         out* the big compounds, since the six slots are mostly priority-3
+         staples by construction) and the under-MEV `+1` set bonus (a
+         once-a-week session is permanently under MEV, so it would hit all
+         nine exercises every session — 6×5 + 3×4 = 42 sets ≈ 63 min by
+         `estimateSessionMinutes` before warm-ups; suppressed it's 33 sets
+         ≈ 50 min). `finalizeFullBodyComposition` replaces the staple pass
+         with slot-order + abs-last.
+       - **Second column was not optional**: `workout_sessions.mode`
+         (migration `0015_zippy_absorbing_man.sql`, alongside
+         `users.workout_mode`). A full-body session's muscle groups overlap
+         all three rotation entries by exactly 4, so `matchRotationKey`'s
+         first-best tie-break labelled every one of them "Push" across six
+         display sites, and `determineNextRotationEntry` resolved the cycle
+         off it arbitrarily. `sessionPlanKey(session)` now reads `mode`
+         first, and the rotation lookup filters to `mode = 'rotation'` so
+         flipping the toggle off resumes Push/Pull/Legs where it left off.
+       - Applies to **new sessions only** (per the product decision), so no
+         history or landmark data is reinterpreted. The MEV/MAV/MRV targets
+         on Progress trends are *not* rescaled, but in full-body mode the
+         "add a set or two to these groups" recommendation is replaced by a
+         note explaining that being under target is expected at this
+         frequency — advice the user can't act on is worse than none.
+       - Also: Home's hero shows six coarse body regions instead of naming
+         nine muscle groups (reusing the Exercises filter sheet's
+         `catalog:muscleClusters.*` labels) and collapses recovery
+         exceptions into one count, since naming all nine is the same "wall
+         of identical chips" ALGORITHM.md §7b reverted; the "Why this
+         workout" sheet gets a full-body page 1 (no cycle diagram, no
+         per-day rest list); the weekly consistency highlight uses
+         `goalPerWeek = 1`; switching the toggle clears any
+         `plannedSessionStore` composition, which Home's quick-start button
+         would otherwise consume to create one more session of the plan the
+         user just left.
+       - 26 new tests (379 total, all green): `rotation.test.ts` (slot
+         template, `sessionPlanKey`), `scoring.test.ts`
+         (`finalizeFullBodyComposition`), `workoutApi.test.ts`'s
+         `full-body plan` describe (integration against the real in-memory
+         DB — budget, persisted mode, pattern coverage per slot, set
+         targets vs. the rotation baseline, pattern fallback, slot
+         degradation, rotation continuity, consistency goal).
+       - **Not built, deliberately**: A/B variants of the template
+         (alternating squat/horizontal-press and hinge/vertical-press
+         emphasis), which would also make 2×/week work properly. The slot
+         machinery supports it, but telling variant A from B in history
+         needs a variant key on the session row — their muscle groups are
+         identical. Frequency-scaled volume landmarks are the other open
+         follow-up. **Not yet verified on a device** — lint/typecheck/tests
+         pass, but no emulator run yet.
 Note: tech stack was bumped from Expo SDK 52 (as originally planned in CLAUDE.md-era) to SDK 57 partway through Stage 4, since that's what's actually current now — package versions in this repo reflect SDK 57, not the older baseline implied by earlier docs.
 
 Note: the original onboarding design (item 3) included a weekly schedule step — assigning muscle groups to specific days of the week, backed by a `schedule` DB table. This was removed before Stage 4 item 4 was built: nothing guarantees a user actually trains on the days they picked, so the mapping broke the first time a session was skipped or moved. Replaced with a fully automatic, history-based muscle group rotation (see PRODUCT.md and DATABASE.md) — no schedule table, no onboarding step for it.

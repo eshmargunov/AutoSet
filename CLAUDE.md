@@ -189,6 +189,18 @@ npm run typecheck    # type check
    respectively; see [ALGORITHM.md](./ALGORITHM.md) §1a for the rationale. Do
    not reintroduce a hardcoded per-group exercise count — that's what
    produced 4/8/14-exercise sessions before this was fixed.
+   **Both rules are scoped to the default `rotation` plan.** A user on
+   `users.workoutMode = 'full_body'` (Profile > Training toggle) gets one
+   whole-body session built from `FULL_BODY_SLOTS` — six compound
+   movement-pattern slots plus a ranked residual queue, fixed budget
+   `FULL_BODY_SESSION_EXERCISES = 9`, no rotation at all. See
+   [ALGORITHM.md](./ALGORITHM.md) §1i. When touching session generation,
+   check both paths: `buildRotationComposition` and
+   `buildFullBodyComposition` in `src/features/workout/api.ts` (they share
+   `assembleComposition` for targets/display grouping). Label a session with
+   `sessionPlanKey(session)`, never `matchRotationKey` alone — a full-body
+   session's muscle groups overlap all three rotation entries equally and
+   would render as "Push".
 
 ## Current MVP status
 
@@ -221,6 +233,21 @@ npm run typecheck    # type check
       screen explains why; the API throws as a backstop), so a session
       never finishes into an empty history row. `ListRow` gained an
       `onLongPress` prop for this.
+- [x] Full-body plan toggle (2026-10-04) — "Workout plan" segmented
+      control in Profile > Training switches `users.workoutMode` between
+      `rotation` (Push/Pull/Legs, the default) and `full_body`: every
+      session then covers the whole body, 9 exercises, built from
+      movement-pattern slots (`FULL_BODY_SLOTS` in
+      `src/features/workout/rotation.ts`) rather than an even per-muscle
+      split, which can't allocate 12 muscle tags across a 5–7 budget. For
+      lifters training ~once a week, where the rotation means each muscle
+      group waits three weeks. Applies to **new sessions only** — each
+      session stores its plan (`workout_sessions.mode`), which is also what
+      lets history label it correctly and lets the PPL cycle resume
+      untouched when the toggle goes back. Deliberately suppresses the
+      under-MEV +1 set bonus (9 exercises already carry the volume) and the
+      exactly-2-staples quota (it would swap the big compounds out). See
+      [ALGORITHM.md](./ALGORITHM.md) §1i.
 - [x] Save history
 - [x] Progress view — per-exercise history/trend on the exercise detail screen's
       "History" tab (not a standalone Progress *tab* — that was tried and

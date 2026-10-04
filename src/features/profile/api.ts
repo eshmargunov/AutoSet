@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { exercisePreferences, exercises, userEquipment, users } from '@/db/schema';
 
-import type { NewProfile, User } from './types';
+import type { NewProfile, User, WorkoutMode } from './types';
 
 export async function getUser(): Promise<User | null> {
   const rows = await db.select().from(users).limit(1);
@@ -20,6 +20,15 @@ export async function createUser(input: NewProfile): Promise<User> {
 
 export async function updateUser(id: number, input: NewProfile): Promise<User> {
   const [user] = await db.update(users).set(input).where(eq(users.id, id)).returning();
+  return user;
+}
+
+// Single-field update for the workout-mode toggle (Profile > Training).
+// Separate from updateUser, which takes a whole NewProfile from the edit
+// form — the toggle saves on tap, with no form to validate, same shape as
+// updateUserAvatar below.
+export async function updateUserWorkoutMode(id: number, workoutMode: WorkoutMode): Promise<User> {
+  const [user] = await db.update(users).set({ workoutMode }).where(eq(users.id, id)).returning();
   return user;
 }
 

@@ -40,6 +40,15 @@ export default function TrendsScreen() {
 
   const hasVolumeData = needsAttention.length > 0 || onTarget.length > 0;
   const showAllOnTarget = hasVolumeData && needsAttention.length === 0;
+  // The MEV/MAV/MRV landmarks these sections measure against are weekly
+  // targets sized for the Push/Pull/Legs rotation at a typical gym-going
+  // frequency. A full-body plan exists for training about once a week, where
+  // every muscle group sits under MEV permanently — a physical ceiling of
+  // that frequency, not something the user is doing wrong — so the "add a
+  // set or two to these groups" recommendation would be advice they can't
+  // act on. It's replaced with the explanation instead; the per-group
+  // numbers below stay exactly as measured.
+  const isFullBodyPlan = user?.workoutMode === 'full_body';
 
   function muscleName(name: string): string {
     return t(`muscleGroups:${name}`, { defaultValue: name });
@@ -59,7 +68,13 @@ export default function TrendsScreen() {
         <>
           <ProgressOverviewRow overview={overview} t={t} />
 
-          {recommendationGroupNames.length > 0 ? (
+          {isFullBodyPlan ? (
+            <View style={{ marginBottom: spacing.xl }}>
+              <Callout tone="neutral" title={t('profile:workoutMode.fullBody')}>
+                {t('profile:trends.fullBodyNote')}
+              </Callout>
+            </View>
+          ) : recommendationGroupNames.length > 0 ? (
             <View style={{ marginBottom: spacing.xl }}>
               <Callout tone="warning" title={t('profile:trends.weekOverline')}>
                 {t('profile:trends.recommendation', {

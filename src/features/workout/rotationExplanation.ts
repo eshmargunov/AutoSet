@@ -7,7 +7,7 @@
 
 import { daysAgo } from '@/utils/date';
 
-import { MUSCLE_GROUP_ROTATION, matchRotationKey, type RotationKey } from './rotation';
+import { MUSCLE_GROUP_ROTATION, sessionPlanKey, type RotationKey } from './rotation';
 import type { CompletedSessionSummary } from './types';
 
 export type RestDaysByRotationKey = Record<RotationKey, number | null>;
@@ -18,7 +18,14 @@ export type RestDaysByRotationKey = Record<RotationKey, number | null>;
 // (nothing to honestly claim happened "last time").
 export function getLastCompletedRotationKey(history: readonly CompletedSessionSummary[]): RotationKey | null {
   const mostRecent = history[0];
-  return mostRecent ? matchRotationKey(mostRecent.muscleGroupNames) : null;
+  return mostRecent ? asRotationKey(sessionPlanKey(mostRecent)) : null;
+}
+
+// The sheet this module feeds explains the Push/Pull/Legs cycle, so a
+// full-body session (which belongs to no cycle entry) reads the same as
+// "no rotation session yet" rather than being forced into one of the three.
+function asRotationKey(key: ReturnType<typeof sessionPlanKey>): RotationKey | null {
+  return key === null || key === 'full_body' ? null : key;
 }
 
 // For each of the three rotation entries, how many days ago its most recent
@@ -29,7 +36,7 @@ export function getLastCompletedRotationKey(history: readonly CompletedSessionSu
 export function getRestDaysByRotationKey(history: readonly CompletedSessionSummary[], now: Date): RestDaysByRotationKey {
   const mostRecentByKey = new Map<RotationKey, CompletedSessionSummary>();
   for (const session of history) {
-    const key = matchRotationKey(session.muscleGroupNames);
+    const key = asRotationKey(sessionPlanKey(session));
     if (key && !mostRecentByKey.has(key)) mostRecentByKey.set(key, session);
   }
 

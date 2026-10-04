@@ -30,11 +30,18 @@ import type { HighlightCandidate, WorkoutHighlightData } from './highlight';
 import { buildMuscleHeatmap } from './muscleHeatmap';
 import type { MuscleHeatmapEntry } from './muscleHeatmap';
 import { estimateSessionMinutes } from './restDuration';
-import { MUSCLE_GROUP_ROTATION, resolvePoolGroupNames } from './rotation';
-import type { RotationKey } from './rotation';
+import {
+  FULL_BODY_MUSCLE_NAMES,
+  FULL_BODY_SLOTS,
+  MUSCLE_GROUP_ROTATION,
+  resolvePoolGroupNames,
+} from './rotation';
+import type { FullBodySlot, SessionPlanKey, WorkoutMode } from './rotation';
 import {
   distributeExerciseCounts,
+  finalizeFullBodyComposition,
   finalizeSessionComposition,
+  FULL_BODY_SESSION_EXERCISES,
   orderSession,
   pickForGroup,
   RECENCY_HISTORY_LENGTH,
@@ -107,7 +114,19 @@ async function determineNextRotationEntry(userId: number) {
   const [lastCompleted] = await db
     .select({ id: workoutSessions.id })
     .from(workoutSessions)
-    .where(and(eq(workoutSessions.userId, userId), eq(workoutSessions.status, 'completed')))
+    // Full-body sessions (workoutMode === 'full_body') are skipped, not just
+    // unmatched: their muscle groups overlap all three rotation entries by
+    // exactly 4, so the tie-break below would resolve every one of them to
+    // Push and hand back Pull. Ignoring them means switching the mode off
+    // resumes the Push/Pull/Legs cycle from the last session that was
+    // actually part of it.
+    .where(
+      and(
+        eq(workoutSessions.userId, userId),
+        eq(workoutSessions.status, 'completed'),
+        eq(workoutSessions.mode, 'rotation'),
+      ),
+    )
     // id as a tiebreaker: startedAt alone can collide (e.g. two sessions
     // created within the same millisecond), and an ambiguous "most recent"
     // pick here would desync the rotation.
@@ -149,11 +168,32 @@ async function determineNextRotationEntry(userId: number) {
 // "fresh" for a muscle the algorithm itself is treating as fatigued.
 export async function previewNextRotation(
   userId: number,
-): Promise<{ key: RotationKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] }> {
-  const entry = await determineNextRotationEntry(userId);
+): Promise<{ key: SessionPlanKey; muscleNames: string[]; muscleStatus: MuscleHeatmapEntry[] }> {
+  const mode = await getWorkoutMode(userId);
   const recoveryByMuscle = await getMuscleGroupRecoveryContext(userId, Date.now());
+
+  // Full-body mode has no rotation to advance — every session is the same
+  // plan — so the card previews the plan's own muscle list instead.
+  if (mode === 'full_body') {
+    const muscleNames = [...FULL_BODY_MUSCLE_NAMES];
+    return { key: 'full_body', muscleNames, muscleStatus: buildMuscleHeatmap(muscleNames, recoveryByMuscle) };
+  }
+
+  const entry = await determineNextRotationEntry(userId);
   const muscleNames = [...entry.muscleNames];
   return { key: entry.key, muscleNames, muscleStatus: buildMuscleHeatmap(muscleNames, recoveryByMuscle) };
+}
+
+// users.workoutMode — which plan generates this user's next session (see
+// rotation.ts). Defaults to 'rotation' when there's no user row yet, matching
+// the column default, so session generation behaves exactly as it did before
+// the toggle existed.
+async function getWorkoutMode(userId: number): Promise<WorkoutMode> {
+  const [user] = await db
+    .select({ workoutMode: users.workoutMode })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user?.workoutMode ?? 'rotation';
 }
 
 // free-exercise-db's `level` vocabulary (see scoring.ts) uses 'expert' where
@@ -571,16 +611,32 @@ async function buildScoringPool(
   return { scoringPool, poolById: new Map(pool.map((e) => [e.id, e])) };
 }
 
+// `patterns` (full-body slots only, see rotation.ts's FullBodySlot) narrows
+// the pool to those movement patterns — that's what makes a slot a *squat*
+// slot rather than any quad exercise. It's a preference, not a filter: if no
+// candidate survives it (a user with no barbell/rack has no squat-pattern
+// exercise at all, and pattern coverage itself is deliberately incomplete —
+// enrichment.ts leaves exotic movements and every abs exercise at null), the
+// group's whole pool is used instead, so the slot still contributes an
+// exercise for that muscle rather than silently dropping out of the session.
 async function selectExercisesForMuscleGroup(
   ctx: WorkoutContext,
   muscleGroupIds: number[],
   count: number,
   excludeIds: ReadonlySet<string>,
+  patterns?: readonly Pattern[],
 ): Promise<{ picked: ScoringExercise[]; candidates: ScoringExercise[]; poolById: Map<string, Exercise> }> {
   const { scoringPool, poolById } = await buildScoringPool(muscleGroupIds, excludeIds);
   if (scoringPool.length === 0) return { picked: [], candidates: [], poolById };
 
-  const picked = orderSession(pickForGroup(scoringPool, ctx, count));
+  const narrowed =
+    patterns && patterns.length > 0
+      // != null: ScoringExercise.pattern is optional *and* nullable.
+      ? scoringPool.filter((e) => e.pattern != null && patterns.includes(e.pattern))
+      : scoringPool;
+  const pool = narrowed.length > 0 ? narrowed : scoringPool;
+
+  const picked = orderSession(pickForGroup(pool, ctx, count));
   return {
     picked,
     // Full eligible-by-equipment pool (superset of picked) — lets
@@ -589,7 +645,7 @@ async function selectExercisesForMuscleGroup(
     // leaner Exercise shape (has primaryMuscles, needed by scoreExercise) —
     // poolById below resolves a final pick back to the DB-row shape
     // targetsFor/storage need.
-    candidates: scoringPool,
+    candidates: pool,
     poolById,
   };
 }
@@ -641,6 +697,9 @@ export async function getCompletedSessions(userId: number): Promise<CompletedSes
     id: session.id,
     startedAt: session.startedAt,
     endedAt: session.endedAt,
+    // Needed by sessionPlanKey (rotation.ts) to label the session: a
+    // full-body one can't be recognized from muscleGroupNames alone.
+    mode: session.mode,
     muscleGroupNames: groupRows.filter((g) => g.sessionId === session.id).map((g) => g.name),
     totalVolumeKg: volumeBySessionId.get(session.id) ?? 0,
   }));
@@ -721,13 +780,102 @@ export type WorkoutPreviewGroup = { groupName: string; exercises: WorkoutPreview
 // doc comment for why this matters — reusing it, rather than recomputing, is
 // what guarantees the preview and the persisted session actually match).
 export type WorkoutSessionComposition = {
-  rotationKey: RotationKey;
+  // Which plan built this — persisted on the session row (see schema.ts's
+  // workout_sessions.mode) so it stays interpretable after the user flips
+  // the toggle.
+  mode: WorkoutMode;
+  planKey: SessionPlanKey;
   muscleGroupIds: number[];
   orderedExerciseIds: string[];
   combinedPoolById: Map<string, Exercise>;
   targetsByExerciseId: Map<string, { targetSets: number; targetReps: number }>;
   groups: WorkoutPreviewGroup[];
 };
+
+// Everything the two selection paths below produce before targets and
+// display grouping are computed from it — that shared tail lives in
+// assembleComposition so the rotation and full-body paths can't drift apart
+// on how targets are estimated or how the preview is grouped.
+type CompositionDraft = {
+  mode: WorkoutMode;
+  planKey: SessionPlanKey;
+  muscleGroupIds: number[];
+  // One entry per muscle group (rotation) or per slot (full body), in the
+  // order they should appear in the session.
+  groupSelections: GroupSelection[];
+  orderedExerciseIds: string[];
+  combinedPoolById: Map<string, Exercise>;
+  // Which groupSelections entry each exercise belongs to. Built differently
+  // per path — see each path's comment at the point it's assembled.
+  groupIndexByExerciseId: Map<string, number>;
+  // Parallel to groupSelections. null means "apply no weekly-volume
+  // correction to this group's set count" (full-body mode passes all nulls).
+  volumeStatusByGroupIndex: (VolumeStatus | null)[];
+  userBody: UserBody | null;
+  recentFeedback: WorkoutFeedback | null;
+  deloadActive: boolean;
+};
+
+function assembleComposition(draft: CompositionDraft): WorkoutSessionComposition {
+  // Computed once here (pure function, no DB access) and reused by both the
+  // preview screen's display and startWorkoutSession's insert below — so a
+  // precomputed composition persists exactly the targets it showed, not a
+  // freshly recomputed value.
+  const targetsByExerciseId = new Map<string, { targetSets: number; targetReps: number }>();
+  for (const exerciseId of draft.orderedExerciseIds) {
+    const exercise = draft.combinedPoolById.get(exerciseId)!;
+    const groupIndex = draft.groupIndexByExerciseId.get(exerciseId)!;
+    targetsByExerciseId.set(
+      exerciseId,
+      targetsFor(
+        exercise,
+        draft.userBody,
+        draft.recentFeedback,
+        draft.volumeStatusByGroupIndex[groupIndex],
+        draft.deloadActive,
+      ),
+    );
+  }
+
+  // Display grouping for the preview screen: one section per muscle group,
+  // each listing its exercises in the same relative order they'll be
+  // persisted in (orderedExerciseIds, filtered — not resorted). Sections are
+  // keyed by group *name*, so the two full-body slots that can draw on the
+  // same muscle group (overhead press / side delts) merge into one section
+  // rather than producing two with the same heading.
+  const groups: WorkoutPreviewGroup[] = [];
+  const sectionIndexByName = new Map<string, number>();
+  draft.groupSelections.forEach((selection, groupIndex) => {
+    const exercises = draft.orderedExerciseIds
+      .filter((id) => draft.groupIndexByExerciseId.get(id) === groupIndex)
+      .map((id) => ({
+        exerciseId: id,
+        name: draft.combinedPoolById.get(id)!.name,
+        ...targetsByExerciseId.get(id)!,
+      }));
+    // A group whose pool came back empty contributes no section rather than
+    // an empty one under a "· 0" heading.
+    if (exercises.length === 0) return;
+
+    const existing = sectionIndexByName.get(selection.groupName);
+    if (existing !== undefined) {
+      groups[existing].exercises.push(...exercises);
+      return;
+    }
+    sectionIndexByName.set(selection.groupName, groups.length);
+    groups.push({ groupName: selection.groupName, exercises });
+  });
+
+  return {
+    mode: draft.mode,
+    planKey: draft.planKey,
+    muscleGroupIds: draft.muscleGroupIds,
+    orderedExerciseIds: draft.orderedExerciseIds,
+    combinedPoolById: draft.combinedPoolById,
+    targetsByExerciseId,
+    groups,
+  };
+}
 
 // The read-only exercise-selection half of session creation — everything
 // startWorkoutSession used to do before its `db.transaction` call, pulled
@@ -741,6 +889,11 @@ export type WorkoutSessionComposition = {
 // composition object this returns rather than calling this again (see
 // previewWorkoutSession).
 async function buildSessionComposition(userId: number): Promise<WorkoutSessionComposition> {
+  const mode = await getWorkoutMode(userId);
+  return mode === 'full_body' ? buildFullBodyComposition(userId) : buildRotationComposition(userId);
+}
+
+async function buildRotationComposition(userId: number): Promise<WorkoutSessionComposition> {
   const entry = await determineNextRotationEntry(userId);
   // Paired id+name (not just getMuscleGroupIdsByNames' ids) so each group's
   // weekly-volume landmark lookup below can key off its name — see
@@ -789,7 +942,9 @@ async function buildSessionComposition(userId: number): Promise<WorkoutSessionCo
   // Built from `candidates` (not `picked`) since finalizeSessionComposition
   // can swap in an exercise that wasn't in the original per-group pick —
   // always from that same group's candidate pool, though, so every possible
-  // post-swap exercise is guaranteed to resolve here.
+  // post-swap exercise is guaranteed to resolve here. Collision-free because
+  // rotation groups are disjoint by primary muscle: an exercise appears in
+  // exactly one group's pool (unlike the full-body slots below).
   const groupIndexByExerciseId = new Map<string, number>();
   groupSelections.forEach((g, gi) => {
     for (const e of g.candidates) groupIndexByExerciseId.set(e.id, gi);
@@ -798,40 +953,125 @@ async function buildSessionComposition(userId: number): Promise<WorkoutSessionCo
   // One volumeStatus per group (not per exercise) — every exercise selected
   // for a given DB muscle group shares that group's weekly-volume standing,
   // see ALGORITHM.md §1g.
-  const volumeStatusByGroup: (VolumeStatus | null)[] = muscleGroupRows.map((group) =>
+  const volumeStatusByGroupIndex: (VolumeStatus | null)[] = muscleGroupRows.map((group) =>
     userBody ? classifyVolume(weeklyVolume.get(group.name) ?? 0, getVolumeLandmark(group.name, userBody.fitnessLevel)) : null,
   );
 
-  // Computed once here (pure function, no DB access) and reused by both the
-  // preview screen's display and startWorkoutSession's insert below — so a
-  // precomputed composition persists exactly the targets it showed, not a
-  // freshly recomputed value.
-  const targetsByExerciseId = new Map<string, { targetSets: number; targetReps: number }>();
-  for (const exerciseId of orderedExerciseIds) {
-    const exercise = combinedPoolById.get(exerciseId)!;
-    const groupIdx = groupIndexByExerciseId.get(exerciseId)!;
-    targetsByExerciseId.set(
-      exerciseId,
-      targetsFor(exercise, userBody, ctx.recentFeedback ?? null, volumeStatusByGroup[groupIdx], deloadState.status === 'active'),
+  return assembleComposition({
+    mode: 'rotation',
+    planKey: entry.key,
+    muscleGroupIds,
+    groupSelections,
+    orderedExerciseIds,
+    combinedPoolById,
+    groupIndexByExerciseId,
+    volumeStatusByGroupIndex,
+    userBody,
+    recentFeedback: ctx.recentFeedback ?? null,
+    deloadActive: deloadState.status === 'active',
+  });
+}
+
+/**
+ * Full-body selection (users.workoutMode === 'full_body', ALGORITHM.md §1i):
+ * one exercise per slot from rotation.ts's FULL_BODY_SLOTS — six compound
+ * patterns that cover the whole body, then the ranked residual queue — until
+ * FULL_BODY_SESSION_EXERCISES is reached.
+ *
+ * Walking one flat slot list (compounds, then residuals) is what makes the
+ * budget degrade gracefully: a slot whose pool is empty even after its
+ * pattern preference falls back (no chest exercise at all for this user's
+ * equipment) contributes nothing and the budget passes down the queue to the
+ * next residual slot, so the session still comes back at full size wherever
+ * the catalog allows it.
+ */
+async function buildFullBodyComposition(userId: number): Promise<WorkoutSessionComposition> {
+  const ctx = await buildWorkoutContext(userId);
+  const userBody = await getUserBody(userId);
+  const deloadState = await getDeloadState(userId);
+
+  // Every muscle group the plan can touch, resolved in one query up front —
+  // including those only reachable through a pool merge (glutes absorbing
+  // adductors/abductors, rotation.ts's MUSCLE_GROUP_POOL_MERGES).
+  const planGroupNames = [...new Set(FULL_BODY_MUSCLE_NAMES.flatMap((name) => resolvePoolGroupNames(name)))];
+  const idByName = new Map((await getMuscleGroupsByNames(planGroupNames)).map((r) => [r.name, r.id]));
+
+  const usedExerciseIds = new Set<string>();
+  const groupSelections: GroupSelection[] = [];
+  const combinedPoolById = new Map<string, Exercise>();
+  const groupIndexByExerciseId = new Map<string, number>();
+  const trainedGroupNames = new Set<string>();
+  let filled = 0;
+
+  for (const slot of FULL_BODY_SLOTS) {
+    if (filled >= FULL_BODY_SESSION_EXERCISES) break;
+
+    const poolGroupIds = slotPoolGroupIds(slot, idByName);
+    if (poolGroupIds.length === 0) continue;
+
+    const { picked, candidates, poolById } = await selectExercisesForMuscleGroup(
+      ctx,
+      poolGroupIds,
+      1,
+      usedExerciseIds,
+      slot.patterns,
     );
+    if (picked.length === 0) continue;
+
+    const slotIndex = groupSelections.length;
+    for (const exercise of picked) {
+      usedExerciseIds.add(exercise.id);
+      // Mapped from `picked`, not `candidates` (the rotation path's choice):
+      // full-body slots draw on overlapping pools — the vertical- and
+      // horizontal-pull slots both include lats — so one candidate id can
+      // legitimately appear in two slots' pools, and a candidates-wide map
+      // would reassign an already-picked exercise to the later slot.
+      groupIndexByExerciseId.set(exercise.id, slotIndex);
+      // The muscle groups actually trained, read off the picks themselves
+      // rather than the slot's nominal groups (a hinge slot can land on a
+      // glute-primary movement) — this is what gets persisted as the
+      // session's muscle groups and what swapWorkoutExercise matches against.
+      for (const muscleName of exercise.primaryMuscles) {
+        if (idByName.has(muscleName)) trainedGroupNames.add(muscleName);
+      }
+    }
+    for (const [id, exercise] of poolById) combinedPoolById.set(id, exercise);
+    groupSelections.push({ groupName: slot.muscleGroupNames[0], picked, candidates });
+    filled += picked.length;
   }
 
-  // Display grouping for the preview screen: one section per DB muscle
-  // group, in the rotation entry's group order, each listing its exercises
-  // in the same relative order they'll be persisted in (orderedExerciseIds,
-  // filtered — not resorted).
-  const groups: WorkoutPreviewGroup[] = muscleGroupRows.map((group, gi) => ({
-    groupName: group.name,
-    exercises: orderedExerciseIds
-      .filter((id) => groupIndexByExerciseId.get(id) === gi)
-      .map((id) => ({ exerciseId: id, name: combinedPoolById.get(id)!.name, ...targetsByExerciseId.get(id)! })),
-  }));
+  const orderedExerciseIds = finalizeFullBodyComposition(groupSelections).map((e) => e.id);
 
-  return { rotationKey: entry.key, muscleGroupIds, orderedExerciseIds, combinedPoolById, targetsByExerciseId, groups };
+  return assembleComposition({
+    mode: 'full_body',
+    planKey: 'full_body',
+    muscleGroupIds: [...trainedGroupNames].map((name) => idByName.get(name)!),
+    groupSelections,
+    orderedExerciseIds,
+    combinedPoolById,
+    groupIndexByExerciseId,
+    // Deliberately all null — see FULL_BODY_SESSION_EXERCISES in scoring.ts.
+    // A once-a-week full-body session is permanently under MEV for every
+    // muscle group, so VOLUME_SET_ADJUSTMENT's +1 would apply to all nine
+    // exercises every session; nine exercises already *is* the extra volume.
+    volumeStatusByGroupIndex: groupSelections.map(() => null),
+    userBody,
+    recentFeedback: ctx.recentFeedback ?? null,
+    deloadActive: deloadState.status === 'active',
+  });
+}
+
+// A full-body slot's pool ids: its own muscle groups plus anything merged
+// into them (rotation.ts's MUSCLE_GROUP_POOL_MERGES), skipping names absent
+// from the DB rather than asserting — muscle_groups is seeded data, and a
+// missing row should cost one slot, not throw on session creation.
+function slotPoolGroupIds(slot: FullBodySlot, idByName: Map<string, number>): number[] {
+  const names = new Set(slot.muscleGroupNames.flatMap((name) => resolvePoolGroupNames(name)));
+  return [...names].map((name) => idByName.get(name)).filter((id): id is number => id !== undefined);
 }
 
 export type WorkoutPreview = {
-  key: RotationKey;
+  key: SessionPlanKey;
   groups: WorkoutPreviewGroup[];
   totalExercises: number;
   totalTargetSets: number;
@@ -854,7 +1094,7 @@ export async function previewWorkoutSession(
   const totalTargetSets = [...composition.targetsByExerciseId.values()].reduce((sum, t) => sum + t.targetSets, 0);
   return {
     preview: {
-      key: composition.rotationKey,
+      key: composition.planKey,
       groups: composition.groups,
       totalExercises,
       totalTargetSets,
@@ -877,7 +1117,7 @@ export type WhyExplainerWeight =
   | { isFirstTime: false; lastKg: number; lastReps: number; todayKg: number | null; todayReps: number };
 
 export type WhyExplainerExample = {
-  rotationKey: RotationKey;
+  planKey: SessionPlanKey;
   exerciseId: string;
   exerciseName: string;
   groupName: string;
@@ -923,7 +1163,7 @@ export async function previewWhyExplainerExample(userId: number, deloadActive: b
   }
 
   return {
-    rotationKey: composition.rotationKey,
+    planKey: composition.planKey,
     exerciseId,
     exerciseName: exercise.name,
     groupName: group?.groupName ?? '',
@@ -951,13 +1191,23 @@ export async function startWorkoutSession(userId: number, precomputed?: WorkoutS
   return db.transaction((tx) => {
     const [session] = tx
       .insert(workoutSessions)
-      .values({ userId, startedAt: new Date(), status: 'in_progress' })
+      // `mode` comes from the composition, not a fresh read of
+      // users.workoutMode: a composition precomputed by the preview screen
+      // must persist as the plan it was actually built from, even if the
+      // toggle changed in between.
+      .values({ userId, startedAt: new Date(), status: 'in_progress', mode: composition.mode })
       .returning()
       .all();
 
-    tx.insert(workoutSessionMuscleGroups)
-      .values(composition.muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })))
-      .run();
+    // Guarded because the full-body path derives these from the exercises it
+    // actually picked, so an exhausted catalog can leave it empty — and
+    // drizzle's .values([]) throws rather than inserting nothing. The
+    // rotation path always has its entry's groups, empty pools or not.
+    if (composition.muscleGroupIds.length > 0) {
+      tx.insert(workoutSessionMuscleGroups)
+        .values(composition.muscleGroupIds.map((muscleGroupId) => ({ sessionId: session.id, muscleGroupId })))
+        .run();
+    }
 
     let position = 0;
     for (const exerciseId of composition.orderedExerciseIds) {
@@ -1183,13 +1433,18 @@ export async function getWorkoutHighlights(
   }
 
   // Consistency fallback: this week's completed-session count (including the
-  // session just finished) against the same weekly goal WeeklyFrequency
-  // already shows on Home (one session per rotation entry).
+  // session just finished) against the weekly goal the session's own plan
+  // implies — one session per rotation entry (3) in rotation mode, but a
+  // single session in full-body mode, which is the frequency that plan
+  // exists for. Keyed off the finished session's mode rather than the
+  // current toggle so a highlight describes the week that was actually
+  // trained.
   const completedSessions = await getCompletedSessions(userId);
   const weekStart = getWeekStart(new Date()).getTime();
   const workoutsThisWeek = completedSessions.filter((s) => s.startedAt.getTime() >= weekStart).length;
+  const goalPerWeek = session.mode === 'full_body' ? 1 : MUSCLE_GROUP_ROTATION.length;
 
-  return selectHighlights(candidates, { workoutsThisWeek, goalPerWeek: MUSCLE_GROUP_ROTATION.length });
+  return selectHighlights(candidates, { workoutsThisWeek, goalPerWeek });
 }
 
 // Every set logged for this exercise in the user's most recently *completed*

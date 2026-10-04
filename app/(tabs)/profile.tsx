@@ -25,6 +25,8 @@ import { useEquipmentSelection } from '@/features/profile/hooks/useEquipmentSele
 import { useProfileAvatar } from '@/features/profile/hooks/useProfileAvatar';
 import { useProfileEditor } from '@/features/profile/hooks/useProfileEditor';
 import { useProfileStats } from '@/features/profile/hooks/useProfileStats';
+import { useWorkoutModeSetting } from '@/features/profile/hooks/useWorkoutModeSetting';
+import type { WorkoutMode } from '@/features/profile/types';
 import { MAX_HEIGHT_CM, MAX_WEIGHT_KG } from '@/features/profile/validation';
 import { setAppLanguage, type SupportedLanguage } from '@/i18n';
 import { colors, radii, spacing } from '@/theme/tokens';
@@ -37,6 +39,16 @@ const HEIGHT_STEP = 1;
 const WEIGHT_STEP = 0.5;
 const DEFAULT_HEIGHT_CM = 175;
 const DEFAULT_WEIGHT_KG = 75;
+
+// Push/Pull/Legs rotation vs. one whole-body session per workout — see
+// src/features/workout/rotation.ts. Labels are translated at render time
+// (unlike LANGUAGE_OPTIONS' endonyms below, which are deliberately not).
+// `as const` so each labelKey stays a literal type — react-i18next types
+// t() against the known key union, which a widened `string` wouldn't satisfy.
+const WORKOUT_MODE_OPTIONS = [
+  { value: 'rotation', labelKey: 'profile:workoutMode.rotation' },
+  { value: 'full_body', labelKey: 'profile:workoutMode.fullBody' },
+] as const satisfies readonly { value: WorkoutMode; labelKey: string }[];
 
 // Language names are shown in their own language (endonym), not translated —
 // that's how a reader who doesn't yet understand the active language can
@@ -54,6 +66,7 @@ export default function ProfileScreen() {
   const avatar = useProfileAvatar(user, refetch);
   const { totalWorkouts } = useProfileStats(user?.id);
   const equipment = useEquipmentSelection(user?.id);
+  const workoutMode = useWorkoutModeSetting(user, refetch);
   const fitnessLevelOptions = useFitnessLevelOptions();
   const goalOptions = useGoalOptions();
   const genderOptions = useGenderOptions();
@@ -266,6 +279,24 @@ export default function ProfileScreen() {
       <View style={{ marginTop: spacing.xl }}>
         <SectionHeader label={t('profile:sectionTraining')} />
         <ListGroup>
+          {/* Same label-above-control layout as the language setting below,
+              since there's no Switch primitive in the design system and a
+              two-option SegmentedControl reads the same way. First row of
+              the section because every other setting here (goal, level,
+              equipment) feeds the plan this picks. */}
+          <View style={{ paddingHorizontal: spacing.md + 2, paddingVertical: spacing.md }}>
+            <Text variant="caption" color="textSecondary" style={{ marginBottom: spacing.sm }}>
+              {t('profile:workoutMode.label')}
+            </Text>
+            <SegmentedControl
+              options={WORKOUT_MODE_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+              value={workoutMode.mode}
+              onChange={workoutMode.setMode}
+            />
+            <Text variant="caption" color="textTertiary" style={{ marginTop: spacing.sm }}>
+              {t(`profile:workoutMode.hint.${workoutMode.mode}`)}
+            </Text>
+          </View>
           <ListRow
             title={<Text color="textSecondary">{t('common:goal')}</Text>}
             trailing={<Text variant="bodyStrong">{t(`enums:goal.${user.goal}`)}</Text>}

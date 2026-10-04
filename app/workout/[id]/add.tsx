@@ -20,7 +20,7 @@ import { useExerciseCatalog } from '@/features/exercises/hooks/useExerciseCatalo
 import type { ExerciseCatalogItem } from '@/features/exercises/types';
 import { useCurrentUser } from '@/features/profile/hooks/useCurrentUser';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
-import { matchRotationKey } from '@/features/workout/rotation';
+import { sessionPlanKey } from '@/features/workout/rotation';
 import { tCount, translateMuscleGroupNames } from '@/i18n';
 import { colors, opacity, radii, spacing } from '@/theme/tokens';
 
@@ -36,7 +36,7 @@ export default function AddExerciseScreen() {
   const [isCommitting, setIsCommitting] = useState(false);
 
   const existingIds = new Set(session?.exercises.map((e) => e.exerciseId) ?? []);
-  const rotationKey = session ? matchRotationKey(session.muscleGroupNames) : null;
+  const rotationKey = session ? sessionPlanKey(session) : null;
   const sessionName = session
     ? rotationKey
       ? t(`workout:rotationLabel.${rotationKey}`)

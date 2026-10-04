@@ -4,7 +4,8 @@
   "rotationLabel": {
     "push": "Push",
     "pull": "Pull",
-    "legs": "Legs"
+    "legs": "Legs",
+    "full_body": "Full body"
   },
   "finishWorkout": "Finish Workout",
   "upNext": "Up next",

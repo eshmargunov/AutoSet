@@ -111,6 +111,10 @@ inside MMR), so useful values are small (~0.15–0.3).
 
 ## 1a. Muscle-group rotation & session volume
 
+This is the **default** plan (`users.workout_mode = 'rotation'`); §1i covers
+the full-body alternative for lifters training about once a week, where this
+rotation would leave each muscle group three weeks between sessions.
+
 `src/features/workout/rotation.ts`'s `MUSCLE_GROUP_ROTATION` groups by
 **movement pattern**, not raw body part — shoulders sit on Push (heavily
 recruited by bench/overhead press), not Legs:
@@ -142,9 +146,13 @@ full-body floor.
 `api.ts`'s `determineNextRotationEntry` finds which entry the most recent
 **completed** session best overlaps muscle-group-wise, then advances
 (wrapping). No completed session yet → defaults to Push. A skipped/reordered
-session just shifts the rotation, no calendar state to desync.
+session just shifts the rotation, no calendar state to desync. Sessions built
+by the full-body plan are excluded from that lookup (§1i) — they overlap all
+three entries equally and would otherwise resolve the cycle arbitrarily.
 
 ### Session volume: always 5–7 exercises total
+
+(In rotation mode. Full-body sessions use a fixed budget of 9 — §1i.)
 
 Regardless of how many DB muscle-group tags the entry touches (this replaced
 a fixed "2 per tag" rule that swung sessions from 4 to 14 exercises purely
@@ -422,6 +430,144 @@ multiplicative rather than additive):
   `estimateProgressedWeightKg`. Unlike sets, weight suggestions are computed
   **client-side, live** (§1e), so this needed its own `useDeloadStatus` hook
   in the workout screen rather than flowing through session generation.
+
+---
+
+## 1i. Full-body plan (the once-a-week case)
+
+`users.workout_mode` picks which plan generates sessions: `rotation`
+(default, §1a's Push/Pull/Legs) or `full_body`. A **"Workout plan" toggle**
+on the Profile screen's Training section is the only way it changes, and it
+applies to **new sessions only** — each session stores the plan it was built
+with (`workout_sessions.mode`).
+
+**Why it exists.** The rotation advances off completed-session history with
+no calendar state (§1a), which is what makes it robust to skipped sessions —
+but also means nothing in the data distinguishes a lifter training six times
+a week from one training once. At one session per week, PPL gives each muscle
+group **one session every three weeks**: far below MEV (8 weekly sets for a
+large muscle at intermediate, see `volumeLandmarks.ts`), i.e. a stimulus that
+barely counts. A whole-body session is the right structure at that frequency,
+so this is a user choice rather than something inferred.
+
+### It is not a fourth rotation entry
+
+Two independent reasons:
+
+1. `determineNextRotationEntry` advances through `MUSCLE_GROUP_ROTATION`
+   cyclically, so a fourth `full_body` entry would come up once every four
+   sessions — the opposite of the point.
+2. `distributeExerciseCounts` can't allocate it. It spreads a `[5, 7]` budget
+   evenly across the entry's muscle-group tags; for the 12 tags a whole-body
+   session touches it computes `base = floor(7/12) = 0` and hands the whole
+   budget to the **first 7 tags in the array**, silently dropping the last 5
+   (every leg tag, in rotation order). No even per-tag split can cover the
+   body in a sane number of exercises.
+
+### Slots by movement pattern, not by muscle tag
+
+`rotation.ts`'s `FULL_BODY_SLOTS` is one flat, ordered list: six compound
+slots that cover the body, then a ranked residual queue. A slot draws from
+its muscle groups' combined primary-muscle pool, narrowed to its `patterns`
+(the `pattern` enrichment field, `taxonomy.ts`).
+
+| # | Slot | Patterns | Pool |
+|---|---|---|---|
+| 1 | squat | `squat`, `leg_press`, `lunge` | quadriceps |
+| 2 | hinge | `hip_hinge`, `hip_thrust` | hamstrings, glutes |
+| 3 | horizontal press | `horizontal_press`, `incline_press`, `decline_press` | chest |
+| 4 | vertical pull | `vertical_pull` | lats |
+| 5 | overhead press | `overhead_press` | shoulders |
+| 6 | horizontal pull | `horizontal_pull` | middle back, lats |
+| 7+ | residual queue | — (by muscle group) | abs → biceps → triceps → calves → side delts |
+
+There is no seventh fundamental pattern; a larger budget buys residual
+isolation slots, not another compound. The residual **order is the decision**
+about what gets direct work: the six compounds give abs nothing and the arms
+only synergist work, while calves and side delts — genuinely uncovered too —
+lose the tie-break for being small. Residual slots select by muscle group
+rather than pattern because abs legitimately carry `pattern: null`
+(`enrichment.ts`'s `PATTERNED_MUSCLES`), so a pattern filter can't see them.
+
+**Budget: `FULL_BODY_SESSION_EXERCISES = 9`** (vs. `[5, 7]` for rotation) —
+six compounds plus three residuals.
+
+**Degradation.** `patterns` is a preference, not a filter: if nothing
+survives it (a user with no barbell or rack has no squat-pattern exercise at
+all), the slot falls back to its muscle group's whole pool, so it still
+trains quads. If even that is empty, the slot contributes nothing and the
+budget passes down the queue to the next residual — so the session comes back
+at full size wherever the catalog allows it, instead of losing an exercise.
+
+### What the full-body path deliberately skips
+
+- **The staple quota.** `enforceStapleCount` targets *exactly*
+  `TARGET_STAPLE_COUNT = 2` staples. A full-body session's compound slots are
+  squat/hinge/press/pull movements, i.e. mostly priority-3 `STAPLES` by
+  construction, so that pass would **swap the big basics out** for non-staple
+  alternatives. `finalizeFullBodyComposition` replaces it: slot order, with
+  `ALWAYS_LAST_MUSCLE_GROUPS` (abs) still forced to the end.
+- **"Staples first" ordering**, for the same reason — slot order *is* the
+  session plan (heaviest compounds first), and sorting by staple-ness could
+  put a staple curl ahead of the squat.
+- **The under-MEV set bonus.** A once-a-week session is permanently under MEV
+  for every muscle group, so `VOLUME_SET_ADJUSTMENT`'s `+1` (§1g) would apply
+  to all nine exercises every single session. Stacked with the larger
+  exercise count that is 6×5 + 3×4 = **42 sets ≈ 63 min** by
+  `estimateSessionMinutes` *before* warm-ups or transitions. The full-body
+  path passes `volumeStatus: null` instead: at nine exercises the volume
+  comes from the exercise count (6×4 + 3×3 = 33 sets ≈ 50 min).
+
+The rest of the algorithm is untouched — `scoreExercise`, softmax sampling,
+MMR, recency/recovery penalties, preferences and equipment filtering all run
+exactly as in rotation mode, just per slot with `count: 1`.
+
+### Consequences elsewhere
+
+- **Session muscle groups** are derived from the picks' own primary muscles,
+  not the slot template (a hinge slot can land on a glute-primary movement),
+  so history and `swapWorkoutExercise` see what was actually trained.
+- **Labelling.** `sessionPlanKey(session)` reads `mode` first and only falls
+  back to `matchRotationKey`; without it every full-body session renders as
+  "Push" (4/4/4 overlap, first-best tie-break).
+- **Rotation continuity.** `determineNextRotationEntry` filters to
+  `mode = 'rotation'`, so flipping the toggle off resumes Push/Pull/Legs from
+  the last session that was actually part of it.
+- **Weekly consistency highlight** uses `goalPerWeek = 1` for a full-body
+  session instead of `MUSCLE_GROUP_ROTATION.length` (3), keyed off the
+  finished session's own mode.
+- **MEV/MAV/MRV display** (`app/profile/trends.tsx`) keeps measuring against
+  the rotation-sized weekly landmarks — they are *not* rescaled — but in
+  full-body mode the "add a set or two to these groups" recommendation is
+  replaced by a note explaining that being under target is expected at this
+  frequency. Advice the user can't act on is worse than no advice.
+- **Home hero** shows six coarse body regions (`FULL_BODY_DISPLAY_CLUSTERS`,
+  reusing the Exercises filter sheet's `catalog:muscleClusters.*` labels)
+  rather than naming nine muscle groups, and collapses recovery exceptions
+  into a single count — naming all nine is the same "wall of identical chips"
+  §7b reverted. The "Why this workout" sheet's page 1 drops the cycle diagram
+  and per-day rest list (both rotation-specific) for a description of the
+  plan.
+- **Deload**: the volume rule (`isMajorityOverMrv`) can never fire in
+  full-body mode; the feedback-streak and 1RM-regression rules work normally.
+
+**Honest expectation**: at one session a week, full body is the best
+available structure, not a route to fast progress — maintenance plus slow
+gains on the compounds (more for a beginner). The app says so rather than
+letting permanently-under-MEV metrics read as "you're doing it wrong".
+
+**Status:** shipped 2026-10-04 — `rotation.test.ts` (slot template,
+`sessionPlanKey`), `scoring.test.ts` (`finalizeFullBodyComposition`),
+`workoutApi.test.ts`'s `full-body plan` describe (integration, real DB:
+budget, persisted mode, pattern coverage, set targets, pattern fallback, slot
+degradation, rotation continuity, consistency goal).
+
+**Not built (deliberately):** A/B variants of the template (alternating
+squat/horizontal-press and hinge/vertical-press emphasis), which would also
+cover 2×/week properly — the slot machinery already supports it, but
+distinguishing variant A from B in history needs a variant key on the session
+row, since their muscle groups are identical. Frequency-scaled volume
+landmarks are the other open follow-up.
 
 ---
 

@@ -56,6 +56,16 @@
       "in_range": "On target",
       "near_mrv": "Near limit",
       "over_mrv": "Over limit"
+    },
+    "fullBodyNote": "Weekly targets below assume the Push/Pull/Legs rotation at several workouts a week. On a full-body plan most groups stay under target — expected at this frequency, not a mistake."
+  },
+  "workoutMode": {
+    "label": "Workout plan",
+    "rotation": "Rotation",
+    "fullBody": "Full body",
+    "hint": {
+      "rotation": "Push / Pull / Legs in turn — best if you train several times a week.",
+      "full_body": "Every workout covers the whole body, 9 exercises — best if you train about once a week."
     }
   }
 }

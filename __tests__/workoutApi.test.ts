@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 
 import { sets, userDeloadState, workoutExercises, workoutSessionMuscleGroups, workoutSessions } from '@/db/schema';
 
-import { setUserEquipment } from '../src/features/profile/api';
+import { setUserEquipment, updateUserWorkoutMode } from '../src/features/profile/api';
 import {
   acceptDeload,
   addWorkoutExercises,
@@ -27,6 +27,7 @@ import {
   NoReplacementAvailableError,
   previewNextRotation,
   previewWhyExplainerExample,
+  previewWorkoutSession,
   removeWorkoutExercise,
   setExerciseCompleted,
   setExercisePreference,
@@ -37,8 +38,19 @@ import {
   WEEKLY_VOLUME_WINDOW_DAYS,
 } from '../src/features/workout/api';
 import { DELOAD_FEEDBACK_STREAK } from '../src/features/workout/deload';
-import { MUSCLE_GROUP_ROTATION } from '../src/features/workout/rotation';
-import { MAX_SESSION_EXERCISES, MIN_SESSION_EXERCISES, RECOVERY_WINDOW_HOURS } from '../src/features/workout/scoring';
+import {
+  FULL_BODY_COMPOUND_SLOTS,
+  FULL_BODY_MUSCLE_NAMES,
+  matchRotationKey,
+  MUSCLE_GROUP_ROTATION,
+  sessionPlanKey,
+} from '../src/features/workout/rotation';
+import {
+  FULL_BODY_SESSION_EXERCISES,
+  MAX_SESSION_EXERCISES,
+  MIN_SESSION_EXERCISES,
+  RECOVERY_WINDOW_HOURS,
+} from '../src/features/workout/scoring';
 import { estimateTargetSetsReps } from '../src/features/workout/weightEstimation';
 import type { UserBody } from '../src/features/workout/weightEstimation';
 
@@ -166,7 +178,7 @@ describe('workout/api', () => {
       const example = await previewWhyExplainerExample(userId, false);
 
       expect(example).not.toBeNull();
-      expect(example!.rotationKey).toBe(MUSCLE_GROUP_ROTATION[0].key); // push, no history yet
+      expect(example!.planKey).toBe(MUSCLE_GROUP_ROTATION[0].key); // push, no history yet
       expect(example!.weight.isFirstTime).toBe(true);
       if (example!.weight.isFirstTime) {
         expect(example!.weight.todayKg).not.toBeNull();
@@ -200,7 +212,7 @@ describe('workout/api', () => {
       // two cycles ago above.
       const example = await previewWhyExplainerExample(userId, false);
       expect(example).not.toBeNull();
-      expect(example!.rotationKey).toBe(MUSCLE_GROUP_ROTATION[1].key); // pull
+      expect(example!.planKey).toBe(MUSCLE_GROUP_ROTATION[1].key); // pull
       expect(example!.weight.isFirstTime).toBe(false);
       if (!example!.weight.isFirstTime) {
         expect(example!.weight.lastKg).toBe(60);
@@ -1073,6 +1085,243 @@ describe('workout/api', () => {
       await startWorkoutSession(userId);
 
       expect(await getWorkoutHistoryExport(userId)).toEqual([]);
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  // Full-body plan (users.workoutMode === 'full_body', ALGORITHM.md §1i)
+  // ---------------------------------------------------------------------
+
+  describe('full-body plan', () => {
+    // Matches insertUser's defaults, same reasoning as the MRV test above:
+    // a baseline has to be computed from the UserBody getUserBody builds.
+    const fixtureUser: UserBody = {
+      heightCm: 180,
+      weightKg: 80,
+      fitnessLevel: 'intermediate',
+      gender: 'male',
+      birthDate: new Date('1995-01-01'),
+      goal: 'hypertrophy',
+    };
+
+    // One pattern-tagged exercise pool per muscle group the plan draws on,
+    // which seedDefaultWorld can't provide: its fixtures leave `pattern`
+    // null, and the compound slots select *by* pattern. `skip` leaves a
+    // muscle group out of the catalog entirely, for the degradation tests.
+    // Everything is inserted as a compound so a target-set assertion doesn't
+    // depend on which mechanic a slot happened to pick.
+    const PATTERNS_BY_GROUP: [string, string | null][] = [
+      ['quadriceps', 'squat'],
+      ['hamstrings', 'hip_hinge'],
+      ['glutes', 'hip_thrust'],
+      ['chest', 'horizontal_press'],
+      ['lats', 'vertical_pull'],
+      ['middle back', 'horizontal_pull'],
+      ['shoulders', 'overhead_press'],
+      ['abdominals', null],
+      ['biceps', null],
+      ['triceps', null],
+      ['calves', 'calf_raise'],
+    ];
+
+    async function seedFullBodyWorld(
+      options: { workoutMode?: 'rotation' | 'full_body'; skip?: string[]; patternOverrides?: Record<string, string | null> } = {},
+    ): Promise<number> {
+      const userId = await insertUser({ workoutMode: options.workoutMode ?? 'full_body' });
+      // ALL_MUSCLE_NAMES (the rotation's groups) plus anything only the
+      // full-body plan touches, so muscle_groups is complete either way.
+      const names = [...new Set([...ALL_MUSCLE_NAMES, ...PATTERNS_BY_GROUP.map(([name]) => name)])];
+      const muscleGroupIds = await insertMuscleGroups(names);
+      for (const [name, defaultPattern] of PATTERNS_BY_GROUP) {
+        if (options.skip?.includes(name)) continue;
+        const pattern = options.patternOverrides && name in options.patternOverrides
+          ? options.patternOverrides[name]
+          : defaultPattern;
+        await insertExercisesForMuscleGroup(muscleGroupIds.get(name)!, name, 3, { pattern, mechanic: 'compound' });
+      }
+      return userId;
+    }
+
+    test('builds a whole-body session at the full-body budget', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+
+      expect(detail!.exercises).toHaveLength(FULL_BODY_SESSION_EXERCISES);
+      expect(detail!.exercises.length).toBeGreaterThan(MAX_SESSION_EXERCISES);
+      // Every compound slot is filled from its own pattern list — the "one
+      // session covers the whole body" claim. Asserted per slot rather than
+      // against fixed pattern names because a slot's list is a set of
+      // alternatives: the hinge slot is equally well filled by a hip_hinge
+      // or a hip_thrust, and which one the softmax draws is random.
+      const patterns = new Set(detail!.exercises.map((e) => e.exercise.pattern));
+      for (const slot of FULL_BODY_COMPOUND_SLOTS) {
+        expect(slot.patterns!.some((pattern) => patterns.has(pattern))).toBe(true);
+      }
+      // No duplicates across slots, including the two that share a pool
+      // (vertical/horizontal pull both draw on lats).
+      const exerciseIds = detail!.exercises.map((e) => e.exerciseId);
+      expect(new Set(exerciseIds).size).toBe(exerciseIds.length);
+    });
+
+    test('persists the plan on the session and labels it as full body', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+
+      expect(detail!.mode).toBe('full_body');
+      expect(sessionPlanKey(detail!)).toBe('full_body');
+      // Without the stored mode this would come back 'push': a full-body
+      // session's muscle groups overlap all three rotation entries equally.
+      expect(matchRotationKey(detail!.muscleGroupNames)).toBe('push');
+    });
+
+    test('records only the muscle groups its exercises actually train', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+
+      // Read off the picks, not the slot template: 'lower back', 'traps' and
+      // the rest of the rotation's groups are never trained here.
+      expect(detail!.muscleGroupNames).not.toContain('lower back');
+      expect(detail!.muscleGroupNames).not.toContain('traps');
+      expect(detail!.muscleGroupNames.length).toBeGreaterThan(0);
+      for (const name of detail!.muscleGroupNames) {
+        expect(FULL_BODY_MUSCLE_NAMES).toContain(name);
+      }
+    });
+
+    test('orders abs last and the leg compounds first', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+
+      const names = detail!.exercises.map((e) => e.exercise.name);
+      expect(names[0].startsWith('quadriceps')).toBe(true);
+      expect(names[names.length - 1].startsWith('abdominals')).toBe(true);
+    });
+
+    test('does not add the under-MEV set bonus the rotation plan adds', async () => {
+      // A session with no logged history is under MEV for every muscle group,
+      // so the rotation path's VOLUME_SET_ADJUSTMENT gives every exercise
+      // +1 set. The full-body path suppresses that: nine exercises already
+      // carry the extra volume (see FULL_BODY_SESSION_EXERCISES).
+      const baseline = estimateTargetSetsReps({ equipment: 'barbell', mechanic: 'compound' }, fixtureUser, null, null);
+
+      const fullBodyUserId = await seedFullBodyWorld();
+      const fullBodyDetail = await getWorkoutSession(await startWorkoutSession(fullBodyUserId));
+      for (const exercise of fullBodyDetail!.exercises) {
+        expect(exercise.targetSets).toBe(baseline.sets);
+      }
+
+      // A second user over the *same* catalog (seeding the world twice would
+      // collide on muscle_groups.name) — identical pools, different plan.
+      const rotationUserId = await insertUser({ workoutMode: 'rotation' });
+      const rotationDetail = await getWorkoutSession(await startWorkoutSession(rotationUserId));
+      for (const exercise of rotationDetail!.exercises) {
+        expect(exercise.targetSets).toBe(baseline.sets + 1);
+      }
+    });
+
+    test('previews the plan instead of the next rotation entry', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const preview = await previewNextRotation(userId);
+
+      expect(preview.key).toBe('full_body');
+      expect(preview.muscleNames).toEqual(FULL_BODY_MUSCLE_NAMES);
+      expect(preview.muscleStatus).toHaveLength(FULL_BODY_MUSCLE_NAMES.length);
+    });
+
+    test('previewWorkoutSession hands back the full-body composition it displayed', async () => {
+      const userId = await seedFullBodyWorld();
+
+      const { preview, composition } = await previewWorkoutSession(userId);
+      expect(preview.key).toBe('full_body');
+      expect(preview.totalExercises).toBe(FULL_BODY_SESSION_EXERCISES);
+      // Every section carries at least one exercise (no "· 0" headings), and
+      // each muscle group appears as exactly one section.
+      const sectionNames = preview.groups.map((g) => g.groupName);
+      expect(new Set(sectionNames).size).toBe(sectionNames.length);
+      for (const group of preview.groups) expect(group.exercises.length).toBeGreaterThan(0);
+
+      const sessionId = await startWorkoutSession(userId, composition);
+      const detail = await getWorkoutSession(sessionId);
+      expect(detail!.exercises.map((e) => e.exerciseId)).toEqual(composition.orderedExerciseIds);
+      expect(detail!.mode).toBe('full_body');
+    });
+
+    test('a full-body session does not shift the Push/Pull/Legs rotation', async () => {
+      const userId = await seedFullBodyWorld({ workoutMode: 'rotation' });
+
+      // A real rotation session first — Push, with no history.
+      const pushSessionId = await startWorkoutSession(userId);
+      const pushDetail = await getWorkoutSession(pushSessionId);
+      expect(matchRotationKey(pushDetail!.muscleGroupNames)).toBe('push');
+      await finishWorkoutSession(pushSessionId);
+
+      // Then a full-body one, completed.
+      await updateUserWorkoutMode(userId, 'full_body');
+      await finishWorkoutSession(await startWorkoutSession(userId));
+
+      // Back to rotation: the cycle resumes after Push rather than being
+      // thrown by the full-body session's all-three-entries overlap (which
+      // on its own would resolve to Push and hand back Pull — the same
+      // answer, so the next session after *that* is what proves it: Legs).
+      await updateUserWorkoutMode(userId, 'rotation');
+      const pullSessionId = await startWorkoutSession(userId);
+      const pullDetail = await getWorkoutSession(pullSessionId);
+      expect(matchRotationKey(pullDetail!.muscleGroupNames)).toBe('pull');
+      await finishWorkoutSession(pullSessionId);
+
+      const legsDetail = await getWorkoutSession(await startWorkoutSession(userId));
+      expect(matchRotationKey(legsDetail!.muscleGroupNames)).toBe('legs');
+    });
+
+    test('falls back to the whole muscle group when no exercise matches a slot pattern', async () => {
+      // This user's only quad exercises are leg extensions — no squat
+      // pattern anywhere in the catalog. The slot must still train quads.
+      const userId = await seedFullBodyWorld({ patternOverrides: { quadriceps: 'knee_extension' } });
+
+      const detail = await getWorkoutSession(await startWorkoutSession(userId));
+
+      expect(detail!.exercises).toHaveLength(FULL_BODY_SESSION_EXERCISES);
+      expect(detail!.muscleGroupNames).toContain('quadriceps');
+      expect(detail!.exercises.some((e) => e.exercise.pattern === 'knee_extension')).toBe(true);
+    });
+
+    test('passes an unfillable slot budget down the residual queue', async () => {
+      // No chest exercises at all (not even an unpatterned one), so the
+      // horizontal-press slot can't be filled — the session should still
+      // come back at full size by reaching further down the residual queue,
+      // rather than losing an exercise.
+      const userId = await seedFullBodyWorld({ skip: ['chest'] });
+
+      const detail = await getWorkoutSession(await startWorkoutSession(userId));
+
+      expect(detail!.exercises).toHaveLength(FULL_BODY_SESSION_EXERCISES);
+      expect(detail!.muscleGroupNames).not.toContain('chest');
+      expect(detail!.muscleGroupNames).toContain('calves');
+    });
+
+    test('counts a finished full-body session toward a one-per-week consistency goal', async () => {
+      const userId = await seedFullBodyWorld();
+      const sessionId = await startWorkoutSession(userId);
+      const detail = await getWorkoutSession(sessionId);
+      // One logged set, no PR/progression to beat (nothing prior), so the
+      // consistency highlight is the one that can surface.
+      await logSet(detail!.exercises[0].id, 40, 10);
+      await finishWorkoutSession(sessionId);
+
+      const highlights = await getWorkoutHighlights(userId, (await getWorkoutSession(sessionId))!);
+
+      // goalPerWeek is 1 in full-body mode (3 — one per rotation entry — in
+      // rotation mode), so a single session crosses the weekly goal.
+      expect(highlights).toEqual([{ type: 'consistency', workoutsThisWeek: 1, goalPerWeek: 1 }]);
     });
   });
 });

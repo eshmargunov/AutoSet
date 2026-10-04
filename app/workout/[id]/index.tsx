@@ -43,7 +43,7 @@ import { useLastSessionSets } from '@/features/workout/hooks/useLastSessionSets'
 import { useLastWorkoutFeedback } from '@/features/workout/hooks/useLastWorkoutFeedback';
 import { useRestTimer } from '@/features/workout/hooks/useRestTimer';
 import { loadLayout, type LoadLayout } from '@/features/workout/loadLayout';
-import { matchRotationKey } from '@/features/workout/rotation';
+import { sessionPlanKey } from '@/features/workout/rotation';
 import { getCurrentSetDisplay, getSessionStats, groupConsecutiveSets } from '@/features/workout/sessionStats';
 import { useWorkoutSession } from '@/features/workout/hooks/useWorkoutSession';
 import type { ExerciseSet, WorkoutExerciseWithDetails } from '@/features/workout/types';
@@ -144,7 +144,7 @@ export default function WorkoutScreen() {
   }
 
   const isReadOnly = session.status === 'completed';
-  const rotationKey = matchRotationKey(session.muscleGroupNames);
+  const rotationKey = sessionPlanKey(session);
   // Which exercise is active — also which one renders as the expanded
   // ActiveExerciseCard; the active exercise always stays expanded (design
   // handoff §8: no Collapse action).
